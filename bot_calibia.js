@@ -420,7 +420,13 @@
   const lugarAtual = () => ($('.barra-lugar')?.innerText.split('\n')[0] || '').trim();
   // fica na área do contrato até a luta estar liberada (abates + espólios da área)
   const areaAlvo = () => (contrato && !contrato.lutaPronta && contrato.area) || areaCaca;
-  const precisaTrocarArea = () => !!areaAlvo() && estaCacando() && lugarAtual() !== areaAlvo();
+  // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
+  const cacaDoContrato = () => !!(contrato && !contrato.lutaPronta && contrato.area);
+  const precisaTrocarArea = () => {
+    if (!areaAlvo() || foraDaRotina()) return false;
+    if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
+    return estaCacando() && lugarAtual() !== areaAlvo();
+  };
 
   // guarda a área onde você caça normalmente (se não for a área do contrato)
   function lembrarAreaDeCaca() {
@@ -428,7 +434,7 @@
     const lugar = lugarAtual();
     if (!lugar) return;
     if (!areaCaca) { areaCaca = lugar; persistir(); return; }
-    if (contrato && !contrato.lutaPronta && lugar === contrato.area) return; // está caçando pro contrato
+    if (lugar === contrato?.area || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe não vira área de caça
     if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
   }
 
@@ -1396,6 +1402,13 @@
     if (!linhas.length) return;
     const chefes = linhas.map(lerLinhaChefe);
     if (JSON.stringify(chefes.map((c) => [c.nome, c.situacao])) !== JSON.stringify(chefesConhecidos.map((c) => [c.nome, c.situacao]))) guardarChefes(chefes);
+    const ativo = chefes.find((c) => c.ativa);
+    if (ativo && ativo.area && contrato?.chefe !== ativo.nome) {
+      contrato = { chefe: ativo.nome, area: ativo.area, abatesOk: false, espolios: [], lutaPronta: false };
+      stats.contratoTxt = `${ativo.nome} · ${ativo.situacao}`; persistir();
+      status(`contrato ${ativo.nome}: vou caçar em ${ativo.area}`);
+      if (tarefas.contrato.ligada) tarefas.contrato.proxima = Date.now() + 3000;
+    }
   }
   async function lerChefes() {
     status('contratos: lendo…');
