@@ -1,0 +1,102 @@
+# Bot Calibia
+
+Automação para o jogo de navegador [Calibia](https://calibia.com.br). Abre baús, vende equipamentos e espólios, faz as chaves das masmorras, entra nas masmorras, cuida dos contratos de chefes do Tom e mostra as suas Conquistas. Tudo isso a partir de um painel flutuante e de janelas próprias, desenhados com as imagens do próprio jogo.
+
+> ⚠️ Projeto pessoal e não oficial, sem ligação com o Calibia. Automatizar o jogo pode ir contra as regras dele. **Use por sua conta e risco.**
+
+## Instalação
+
+### Tampermonkey (recomendado)
+
+1. Instale a extensão [Tampermonkey](https://www.tampermonkey.net/) no seu navegador.
+2. Abra **[bot_calibia.user.js](https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js)**. O Tampermonkey mostra a tela de instalação; clique em **Instalar**.
+3. Abra o jogo em `calibia.com.br`. O painel aparece sozinho depois do login.
+
+O script tem endereço de atualização: o Tampermonkey busca as versões novas deste repositório sozinho. Também dá para buscar na hora em *Painel do Tampermonkey → Verificar atualizações*.
+
+### Console (sem extensão)
+
+1. Abra o jogo e faça login.
+2. Aperte **F12 → Console**.
+3. Cole todo o conteúdo de [`bot_calibia.js`](bot_calibia.js) e aperte Enter.
+
+Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os contadores ficam salvos no navegador (`localStorage`) e voltam na próxima vez.
+
+## O painel principal
+
+| Seção | O que faz |
+|---|---|
+| 🎁 **Baús** | Abre os baús da mochila assim que aparecem e conta quantos abriu. |
+| 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo fica a **área de caça** lembrada pelo bot. |
+| 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*. |
+| 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. |
+| 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Doa antes de vender, para a venda não levar o que falta. |
+
+O painel pode ser arrastado pela barra de título e minimizado no **–**.
+
+## Ícones e janelas dedicadas
+
+Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janela. A janela abre em *picture-in-picture* quando o navegador permite; senão, flutua dentro da página.
+
+- **Tom**: abre o Tom no jogo e vira **↩ Voltar** para retornar à tela anterior. O botão **⧉ janela** mostra Marcas, espólios, chaves e contrato, com atalhos para vender, entregar, doar, contrato e masmorra.
+- **Chefes** (Contratos): lista os chefes do Tom liberados para o seu nível, com retrato, área, nível de luta e situação. Marque **fazer** nos que o bot deve fazer em rodízio (o *Chefe do dia* sempre vem primeiro). O bot aceita o contrato, caça na área certa, entrega os espólios, luta e volta para a sua área de caça.
+- **Chaves** (das masmorras): lista as chaves que o Tom faz, com quantidade na mochila e progresso da próxima. Marque **fazer** nas chaves que o bot deve montar.
+- **Masmorras**: lista as masmorras liberadas, com imagem, nível, vitórias, selos e chaves. Escolha a **dificuldade** de cada uma e marque **fazer**. O bot entra nas marcadas em rodízio e pula as que estão sem chave ou acima do seu nível. Quando um modo já deu todo o Domínio, ele sobe sozinho para o próximo.
+- **Conquistas**: mostra os Pontos de Encanto, os próximos troféus do **Bestiário** (os monstros da área onde você está caçando aparecem primeiro) e todos os grupos de Conquistas com barra de progresso. Clicando em uma linha, ela abre no jogo. **Atualizar sozinho** relê tudo a cada 30 minutos.
+
+## Regras de segurança da venda
+
+Por padrão, o bot nunca vende:
+
+- itens **travados** ou **selados**;
+- itens com **+** (aprimorados) ou **★** (grau), a não ser que **Com +** / **Com ★** estejam marcados;
+- itens da sua classe que o jogo não marca como piores, a não ser que **"Da minha classe, mesmo não marcados como piores"** esteja marcado. Mesmo com essa opção, os marcados como *Melhor* nunca são vendidos;
+- os itens de classe (arma, escudo, aljava ou livro, nível 10+) que a Chave do Deserto pede: guarda os de menor nível, 2 por classe, a não ser que **"Vender também os itens da Chave"** esteja marcado;
+- os espólios protegidos (`Moeda de Escaravelho`) e os que o contrato de chefe em andamento ainda pede.
+
+Antes de confirmar qualquer venda ou doação, o bot confere se só os itens certos ficaram marcados. Se não bater, ele cancela.
+
+## Comportamento
+
+- O bot faz **uma tarefa por vez** e espera a anterior acabar.
+- Ele não mexe em nada durante uma luta.
+- Depois de cada tarefa, volta para a aba onde você estava e retoma a caça na sua área.
+- Se não conseguir voltar a caçar, tenta de novo com espera crescente (1, 2, 4… até 10 minutos), em vez de ficar preso tentando.
+
+## Configuração
+
+Os intervalos e limites ficam no objeto `CONFIG`, no começo do script:
+
+| Opção | Padrão | Para quê |
+|---|---|---|
+| `vendaACadaMin` | 10 | intervalo da venda de equipamentos |
+| `chaveACadaMin` | 5 | intervalo das entregas de chave ao Tom |
+| `espolioACadaMin` | 15 | intervalo da venda de espólios |
+| `colecaoACadaMin` | 15 | intervalo das doações à coleção |
+| `masmorraACadaMin` | 10 | intervalo das tentativas de entrar em masmorra |
+| `contratoACadaMin` | 5 | intervalo das checagens de contrato |
+| `conquistasACadaMin` | 30 | intervalo do "Atualizar sozinho" das Conquistas |
+| `reservaPorClasse` | 2 | itens de classe guardados para a Chave do Deserto |
+| `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
+| `espoliosProtegidos` | `['Moeda de Escaravelho']` | espólios que nunca são vendidos |
+| `lutaMaxMin` | 25 | tempo máximo esperando uma luta acabar |
+
+## Pelo console
+
+Com o bot rodando, o objeto `botCalibia` fica disponível no console:
+
+```js
+botCalibia.venderAgora()        // roda a venda agora
+await botCalibia.simular()      // mostra o que seria vendido, sem vender
+await botCalibia.simularEspolios()
+await botCalibia.simularColecao()
+botCalibia.parar()              // desliga tudo
+botCalibia.destruir()           // desliga e remove o painel e os ícones
+```
+
+## Arquivos
+
+| Arquivo | Uso |
+|---|---|
+| [`bot_calibia.user.js`](bot_calibia.user.js) | versão para Tampermonkey (carrega sozinha e se atualiza pelo GitHub) |
+| [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |

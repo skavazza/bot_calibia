@@ -2,6 +2,9 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @version      1.23
+// @homepageURL  https://github.com/skavazza/bot_calibia
+// @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
+// @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @description  Abre baús, faz a Chave do Deserto, entra na masmorra, faz o contrato do Chefe do dia e vende equipamentos e espólios.
 // @match        https://calibia.com.br/*
 // @match        https://www.calibia.com.br/*
@@ -52,7 +55,8 @@
       masmorraId: 'masmorra-ankra',  // Masmorra do Deserto
       masmorraDificuldade: 'normal', // normal | dificil | pesadelo
       chavesDeReserva: 0,            // não usa as últimas N chaves
-      contratoACadaMin: 5, conquistasACadaMin: 30,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
+      contratoACadaMin: 5,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
+      conquistasACadaMin: 30,        // com "Atualizar sozinho" ligado, relê as Conquistas
       lutaMaxMin: 25,                // tempo máximo esperando uma masmorra/luta terminar
     };
 
