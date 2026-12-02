@@ -288,7 +288,8 @@
       await sleep(300);
       ultimaVisita = Date.now();
       ocupado = false; tarefaAtual = null;
-      if (t.ligada) t.proxima = Date.now() + t.aCadaMin() * 60000;
+      if (t.ligada) t.proxima = Date.now() + (t.logo ? 5000 : t.aCadaMin() * 60000); // logo: repete em 5 s (ex.: pegar o próximo contrato)
+      t.logo = false;
       render();
     }
   }
@@ -1042,6 +1043,7 @@
     if (/venceu|vitória/i.test(resultado)) { stats.chefes++; status(`venceu ${info.chefe}! 👹🏆`); }
     else status(`perdeu para ${info.chefe}`);
     ultimoChefe = info.chefe; contrato = null; stats.contratoTxt = '—';
+    tarefas.contrato.logo = true; // já pega o próximo contrato
     persistir();
     await fecharResultados();
   }
