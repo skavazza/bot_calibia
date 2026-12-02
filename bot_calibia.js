@@ -1,0 +1,2066 @@
+// Bot Calibia — abre baús, faz a Chave do Deserto, entra na Masmorra do Deserto,
+// faz o contrato do Chefe do dia, vende equipamentos ao Comerciante e espólios ao Tom.
+// Cole no console do navegador (F12 > Console) com o jogo aberto em calibia.com.br,
+// ou use a versão Tampermonkey (bot_calibia.user.js), que carrega sozinha.
+// Aparece um painel flutuante para ligar/desligar cada tarefa e ver os contadores.
+//
+// Regra de venda de equipamentos: só vende o que o próprio jogo marca como
+// "Pior que o seu" ou "Não é da sua classe". Itens travados e selados nunca são
+// vendidos. Itens de classe (arma, escudo, aljava ou livro, nível 10+) que a
+// Chave do Deserto pede ficam guardados: os de menor nível, até CONFIG.reservaPorClasse.
+// Com "Vender também os itens da Chave" marcado no painel, nada é guardado.
+// Itens com + ou ★ só são vendidos se "Com +" / "Com ★" estiverem marcados no painel.
+//
+// Regra de venda de espólios: só vende as raridades marcadas no painel
+// (Comum / Incomum / Raro). Espólios travados e os de CONFIG.espoliosProtegidos nunca são vendidos.
+//
+// Coleção do Tom: doa os espólios que a coleção ainda aceita (antes de vender, se ligada).
+
+(() => {
+  // Remove versões anteriores (se colou de novo)
+  for (const v of ['botBaus', 'botCalibia']) {
+    try { window[v]?.destruir ? window[v].destruir() : window[v]?.parar?.(); } catch {}
+  }
+  document.getElementById('bot-baus-painel')?.remove();
+  document.getElementById('bot-calibia-painel')?.remove();
+  document.getElementById('bot-calibia-tom')?.remove();
+  document.getElementById('bot-calibia-janela-tom')?.remove();
+  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
+  document.getElementById('bot-calibia-chefes')?.remove();
+  document.getElementById('bot-calibia-janela-chefes')?.remove();
+  document.getElementById('bot-calibia-chaves')?.remove();
+  document.getElementById('bot-calibia-janela-chaves')?.remove();
+  document.getElementById('bot-calibia-masmorras')?.remove();
+  document.getElementById('bot-calibia-janela-masmorras')?.remove();
+
+  const CONFIG = {
+    intervaloMs: 1500,             // ritmo do loop de baús
+    checarMochilaACadaMs: 60000,   // passa na mochila mesmo sem badge
+    tentativasSemBotao: 4,
+    vendaACadaMin: 10,             // de quanto em quanto tempo roda a venda
+    chaveACadaMin: 5,              // de quanto em quanto tempo tenta entregar no Tom
+    masmorra: 'Masmorra do Deserto',
+    reservaPorClasse: 2,           // itens de guerreiro/arqueiro/mago guardados para a chave
+    vereditosParaVender: ['detalhe-item__veredito--pior', 'detalhe-item__veredito--classe'],
+    espolioACadaMin: 15,           // de quanto em quanto tempo vende espólios ao Tom
+    colecaoACadaMin: 15,           // de quanto em quanto tempo doa à coleção do Tom
+    espoliosProtegidos: ['Moeda de Escaravelho'], // nunca vende (usada na Chave do Deserto)
+    masmorraACadaMin: 10,          // de quanto em quanto tempo tenta entrar na masmorra
+    masmorraId: 'masmorra-ankra',  // Masmorra do Deserto
+    masmorraDificuldade: 'normal', // normal | dificil | pesadelo
+    chavesDeReserva: 0,            // não usa as últimas N chaves
+    contratoACadaMin: 5, conquistasACadaMin: 30,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
+    lutaMaxMin: 25,                // tempo máximo esperando uma masmorra/luta terminar
+  };
+
+  // imagens do próprio jogo
+  const IMG_TOM = location.origin + '/assets/cidade/tom.webp';
+  const IMG_CALIBIA = location.origin + '/assets/ui/favicon.png';
+
+  // ---------- util ----------
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (sel, raiz = document) => raiz.querySelector(sel);
+  const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
+  const g = (guia) => $(`[data-guia="${guia}"]`);
+  const visivel = (e) => !!e && e.offsetParent !== null;
+  const clicavel = (e) => visivel(e) && !e.disabled;
+  const numero = (txt) => parseInt(String(txt).replace(/\D/g, ''), 10) || 0;
+  const abaAtual = () => $('[aria-current="page"][data-guia]')?.getAttribute('data-guia') || null;
+  // pode haver mais de uma .tela__conteudo visível (tela larga): prefere a tela interna
+  // (Tom, Chave, Comerciante… têm o botão "voltar"); senão, a primeira visível
+  const telaAtual = () => {
+    const telas = $$('.tela__conteudo').filter(visivel);
+    return telas.find((t) => $$('.botao-voltar', t).some(visivel)) || telas[0] || null;
+  };
+  const textoTela = () => telaAtual()?.innerText || '';
+  async function esperar(fn, ms = 3000) {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) { const r = fn(); if (r) return r; await sleep(100); }
+    return null;
+  }
+
+  // ---------- estado salvo ----------
+  const CHAVE = 'botCalibia.v1';
+  const salvo = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(CHAVE)) || {};
+      const antigo = JSON.parse(localStorage.getItem('botBaus.v1')) || {};
+      if (s.baus == null && antigo.total) s.baus = antigo.total;
+      return s;
+    } catch { return {}; }
+  })();
+  const stats = {
+    baus: salvo.baus || 0, bausSessao: 0,
+    vendidos: salvo.vendidos || 0, ouro: salvo.ouro || 0,
+    chaves: salvo.chaves || 0, chavesNaMochila: null, progresso: '—',
+    espolios: salvo.espolios || 0, marcas: salvo.marcas || 0, doados: salvo.doados || 0,
+    masmorras: salvo.masmorras || 0, vitorias: salvo.vitorias || 0, derrotas: salvo.derrotas || 0,
+    chefes: salvo.chefes || 0, chavesMasmorra: null, contratoTxt: '—',
+    marcasTom: null, espoliosTom: null,
+    pos: salvo.pos || null,
+    posTom: salvo.posTom || null,
+    posChefes: salvo.posChefes || null,
+    posChaves: salvo.posChaves || null,
+    posMasmorras: salvo.posMasmorras || null,
+    conquistas: salvo.conquistas || null,
+    bestiario: salvo.bestiario || null,
+    posConq: salvo.posConq || null,
+  };
+  // área onde você caça normalmente (o bot volta pra ela depois de masmorra/contrato)
+  let areaCaca = salvo.areaCaca || null;
+  // contrato em andamento: { chefe, area, abatesOk, espolios: [nomes que ainda faltam] }
+  let contrato = salvo.contrato || null;
+  // o bot tirou você da caça (masmorra/luta) e precisa religar
+  let retomarCaca = !!salvo.retomarCaca;
+  // raridades de espólio que podem ser vendidas (escolhidas no painel)
+  const raridades = Object.assign({ comum: true, incomum: false, raro: false }, salvo.raridades);
+  // vender também os itens que a Chave do Deserto pede (desliga a reserva)
+  let venderChave = !!salvo.venderChave;
+  // equipamentos com + (aprimorado) ou ★ (grau) só são vendidos se marcado no painel
+  const venderQualidade = Object.assign({ mais: false, grau: false, classe: false }, salvo.venderQualidade);
+  // dificuldade da masmorra escolhida no painel (sobe sozinho se o jogo disser "Domínio completo")
+  let masmorraModo = salvo.masmorraModo || CONFIG.masmorraDificuldade;
+  // chefes do Tom marcados no painel (além do Chefe do dia) e o último feito (rodízio)
+  let chefesMarcados = salvo.chefesMarcados || [];
+  let chefesConhecidos = salvo.chefesConhecidos || [];
+  let ultimoChefe = salvo.ultimoChefe || null;
+  // masmorras cujas chaves o bot faz (marcadas na janela das Chaves) e o que a lista do Tom mostra
+  let masmorrasChave = salvo.masmorrasChave || [CONFIG.masmorra];
+  let masmorrasConhecidas = salvo.masmorrasConhecidas || [];
+  // masmorras em que o bot entra (rodízio), a dificuldade de cada uma e o que o Mapa mostra
+  let masmorrasEntrar = salvo.masmorrasEntrar || [CONFIG.masmorraId];
+  const masmorraModos = salvo.masmorraModos || {};
+  let dungeonsConhecidas = salvo.dungeonsConhecidas || [];
+  let ultimaMasmorra = salvo.ultimaMasmorra || null;
+  // o que estava ligado da última vez (para o Tampermonkey religar igual)
+  const ligados = Object.assign({ baus: true, chave: true, venda: true, espolios: true, masmorra: true, contrato: true, colecao: false }, salvo.ligados);
+  const persistir = () => {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({
+        baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
+        espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
+        masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq,
+      }));
+    } catch {}
+  };
+
+  // ---------- painel ----------
+  const painel = document.createElement('div');
+  painel.id = 'bot-calibia-painel';
+  painel.innerHTML = `
+    <style>
+      #bot-calibia-painel{position:fixed;z-index:2147483647;width:220px;font:13px/1.35 system-ui,sans-serif;
+        color:#f3e9d2;background:#2a2118ee;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;user-select:none}
+      #bot-calibia-painel .bc-topo{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:move;
+        background:#3a2c1a;border-radius:8px 8px 0 0;font-weight:700}
+      #bot-calibia-painel .bc-topo span{flex:1}
+      #bot-calibia-painel .bc-min{cursor:pointer;background:none;border:0;color:inherit;font-size:16px;padding:0 2px}
+      #bot-calibia-painel .bc-corpo{padding:8px 10px 10px;max-height:80vh;overflow:auto}
+      #bot-calibia-painel.bc-minimizado .bc-corpo{display:none}
+      #bot-calibia-painel h4{margin:6px 0 4px;font-size:12px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em}
+      #bot-calibia-painel .bc-toggle{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}
+      #bot-calibia-painel .bc-toggle.on{background:#2f7a3a}
+      #bot-calibia-painel .bc-linha{display:flex;justify-content:space-between;margin-top:4px}
+      #bot-calibia-painel .bc-linha b{color:#ffd36b}
+      #bot-calibia-painel .bc-sep{border-top:1px solid #8a6a2f66;margin:8px 0 2px}
+      #bot-calibia-painel .bc-acoes{display:flex;justify-content:space-between;margin-top:6px}
+      #bot-calibia-painel .bc-link{background:none;border:0;color:#c9b48a;font-size:11px;cursor:pointer;text-decoration:underline;padding:0}
+      #bot-calibia-painel .bc-status{margin-top:8px;font-size:11px;opacity:.85;min-height:15px}
+      #bot-calibia-painel .bc-raridades{display:flex;gap:8px;margin-top:6px;font-size:12px}
+      #bot-calibia-painel .bc-raridades label{display:flex;align-items:center;gap:3px;cursor:pointer}
+      #bot-calibia-painel .bc-raridades input{accent-color:#c9a04a;margin:0}
+      #bot-calibia-painel .bc-mod{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
+      #bot-calibia-painel .bc-sw{flex:none;width:30px;padding:2px 0;border:0;border-radius:9px;font:700 9px system-ui,sans-serif;color:#fff;background:#7a2b2b;cursor:pointer}
+      #bot-calibia-painel .bc-sw.on{background:#2f7a3a}
+      #bot-calibia-painel .bc-mn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+      #bot-calibia-painel .bc-mn small{font-size:10px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #bot-calibia-painel .bc-mod b{color:#ffd36b;font-size:11px;white-space:nowrap}
+      #bot-calibia-painel .bc-ab{flex:none;background:#3a2c1a;border:1px solid #8a6a2f;border-radius:5px;color:#ffd36b;font-size:12px;padding:0 5px;cursor:pointer}
+      #bot-calibia-painel .bc-dica{font-size:11px;opacity:.7}
+      #bot-calibia-painel select{background:#3a2c1a;color:inherit;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px}
+    </style>
+    <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia</span><button class="bc-min" title="Minimizar">–</button></div>
+    <div class="bc-corpo">
+      <h4>🎁 Baús</h4>
+      <button class="bc-toggle" data-t="baus">DESLIGADO</button>
+      <div class="bc-linha"><span>Nesta sessão</span><b data-v="bausSessao">0</b></div>
+      <div class="bc-linha"><span>Total</span><b data-v="baus">0</b></div>
+
+      <div class="bc-sep"></div>
+      <h4>🧩 Módulos</h4>
+      <div class="bc-dica">Cada um tem a sua janela com os detalhes e as escolhas (⧉ ou o ícone redondo).</div>
+      <div class="bc-mod"><button class="bc-sw" data-sw="chave" title="Ligar/desligar"></button><span class="bc-mn">🗝️ Chaves<small data-ms="chave"></small></span><b data-mv="chave">—</b><button class="bc-ab" data-ab="chave" title="Abrir a janela das Chaves">⧉</button></div>
+      <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
+      <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
+      <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
+      <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div>
+
+      <div class="bc-sep"></div>
+      <h4>💰 Venda de equipamentos</h4>
+      <button class="bc-toggle" data-t="venda">DESLIGADO</button>
+      <div class="bc-linha"><span>Itens vendidos</span><b data-v="vendidos">0</b></div>
+      <div class="bc-linha"><span>Ouro recebido</span><b data-v="ouro">0</b></div>
+      <div class="bc-linha"><span>Próxima venda</span><b data-v="proxVenda">—</b></div>
+      <div class="bc-raridades"><label title="Vende também os itens de guerreiro/arqueiro/mago que o Tom pede na Chave do Deserto"><input type="checkbox" data-o="venderChave">Vender também os itens da Chave</label></div>
+      <div class="bc-raridades"><span class="bc-dica">Vender também:</span><label title="itens aprimorados (+1, +2…)"><input type="checkbox" data-q="mais">Com +</label><label title="itens com grau (★)"><input type="checkbox" data-q="grau">Com ★</label></div>
+<div class="bc-raridades"><label title="Vende também os itens da sua classe que o jogo não marca como piores (ex.: iguais ao que você usa). Nunca vende os marcados como Melhor."><input type="checkbox" data-q="classe">Da minha classe, mesmo não marcados como piores</label></div>
+      <div class="bc-acoes"><button class="bc-link" data-a="vender">vender agora</button></div>
+
+      <div class="bc-sep"></div>
+      <h4>🦴 Espólios pro Tom</h4>
+      <button class="bc-toggle" data-t="espolios">DESLIGADO</button>
+      <div class="bc-raridades">
+        <label><input type="checkbox" data-r="comum">Comum</label>
+        <label><input type="checkbox" data-r="incomum">Incomum</label>
+        <label><input type="checkbox" data-r="raro">Raro</label>
+      </div>
+      <div class="bc-linha"><span>Espólios vendidos</span><b data-v="espolios">0</b></div>
+      <div class="bc-linha"><span>Marcas recebidas</span><b data-v="marcas">0</b></div>
+      <div class="bc-linha"><span>Próxima venda</span><b data-v="proxEspolios">—</b></div>
+      <div class="bc-acoes"><button class="bc-link" data-a="espolios">vender agora</button><button class="bc-link" data-a="zerar">zerar contadores</button></div>
+
+      <div class="bc-sep"></div>
+      <h4>🏆 Coleção do Tom</h4>
+      <button class="bc-toggle" data-t="colecao">DESLIGADO</button>
+      <div class="bc-linha"><span>Espólios doados</span><b data-v="doados">0</b></div>
+      <div class="bc-linha"><span>Próxima doação</span><b data-v="proxColecao">—</b></div>
+      <div class="bc-dica">Doa antes de vender espólios, para a venda não levar o que falta na coleção.</div>
+      <div class="bc-acoes"><button class="bc-link" data-a="colecao">doar agora</button></div>
+
+      <div class="bc-status">—</div>
+    </div>`;
+  document.body.appendChild(painel);
+
+  const el = (s) => painel.querySelector(s);
+  const status = (txt) => { el('.bc-status').textContent = `${new Date().toLocaleTimeString().slice(0, 5)} · ${txt}`; console.log('[bot-calibia]', txt); };
+  const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : n ?? '—');
+
+  // ---------- agendador ----------
+  // Venda e chave usam o mesmo "ocupado" para nunca rodarem juntas nem brigarem com os baús.
+  let timerBaus = null, timerRelogio = null, ocupado = false, tarefaAtual = null;
+  // se voltar pra caça falhar, espera 1, 2, 4… até 10 min antes de tentar de novo
+  let esperaRetomar = 0, falhasRetomar = 0;
+  const tarefas = {
+    chave: { ligada: false, proxima: null, aCadaMin: () => CONFIG.chaveACadaMin, fn: () => fazerChave() },
+    venda: { ligada: false, proxima: null, aCadaMin: () => CONFIG.vendaACadaMin, fn: () => vender() },
+    espolios: { ligada: false, proxima: null, aCadaMin: () => CONFIG.espolioACadaMin, fn: () => venderEspolios() },
+    colecao: { ligada: false, proxima: null, aCadaMin: () => CONFIG.colecaoACadaMin, fn: () => doarColecao() },
+    contrato: { ligada: false, proxima: null, aCadaMin: () => CONFIG.contratoACadaMin, fn: () => cuidarContrato() },
+    masmorra: { ligada: false, proxima: null, aCadaMin: () => CONFIG.masmorraACadaMin, fn: () => entrarMasmorra() },
+    // interna: religa a caça quando o bot tirou você dela
+    // interna: ↻ atualizar da janela do Tom
+    ler: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerDadosDoTom() },
+    conquistas: { ligada: false, proxima: null, aCadaMin: () => CONFIG.conquistasACadaMin, fn: () => lerConquistas() },
+    chefes: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerChefes() },
+    chaves: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerChaves() },
+    masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
+    retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
+  };
+
+  async function executar(nome) {
+    if (ocupado) return;
+    const t = tarefas[nome];
+    ocupado = true; tarefaAtual = nome; render();
+    const abaOrigem = abaAtual();
+    try {
+      if (clicavel(g('fechar-abertura'))) { g('fechar-abertura').click(); await sleep(500); }
+      await t.fn();
+    } catch (e) {
+      console.error('[bot-calibia]', e);
+      status(`erro (${nome}): ${e.message}`);
+    } finally {
+      await sairDeSubtelas();
+      try {
+        if (!emLuta() && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) {
+          await garantirCaca();
+          falhasRetomar = 0; esperaRetomar = 0;
+        }
+      } catch (e) {
+        console.error('[bot-calibia]', e);
+        falhasRetomar++;
+        const min = Math.min(10, 2 ** (falhasRetomar - 1));
+        esperaRetomar = Date.now() + min * 60000;
+        status(`erro ao voltar pra caça: ${e.message} · tento de novo em ${min} min`);
+      }
+      g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
+      await sleep(300);
+      ultimaVisita = Date.now();
+      ocupado = false; tarefaAtual = null;
+      if (t.ligada) t.proxima = Date.now() + t.aCadaMin() * 60000;
+      render();
+    }
+  }
+
+  function agendador() {
+    if (ocupado) return;
+    lembrarAreaDeCaca();
+    if (emLuta()) return; // masmorra/luta em andamento (ex.: página recarregada no meio)
+    if ((retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
+    for (const [nome, t] of Object.entries(tarefas)) {
+      if (t.ligada && t.proxima && Date.now() >= t.proxima) { executar(nome); return; }
+    }
+  }
+
+  function render() {
+    for (const k of ['bausSessao', 'baus', 'vendidos', 'ouro', 'espolios', 'marcas', 'doados']) {
+      el(`[data-v="${k}"]`).textContent = fmt(stats[k]);
+    }
+    el('[data-v="areaCaca"]').textContent = areaCaca || '—';
+    for (const [nome, campo, texto] of [['venda', 'proxVenda', 'vendendo…'], ['espolios', 'proxEspolios', 'vendendo…'], ['colecao', 'proxColecao', 'doando…']]) {
+      const t = tarefas[nome], alvo = el(`[data-v="${campo}"]`);
+      if (tarefaAtual === nome) alvo.textContent = texto;
+      else if (!t.ligada || !t.proxima) alvo.textContent = '—';
+      else {
+        const s = Math.max(0, Math.round((t.proxima - Date.now()) / 1000));
+        alvo.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+    }
+    const estados = { baus: !!timerBaus, venda: tarefas.venda.ligada, espolios: tarefas.espolios.ligada, colecao: tarefas.colecao.ligada };
+    for (const [t, on] of Object.entries(estados)) {
+      const b = el(`[data-t="${t}"]`);
+      b.textContent = on ? 'LIGADO' : 'DESLIGADO';
+      b.classList.toggle('on', on);
+    }
+    // linhas dos módulos (Chaves, Masmorras, Contratos, Conquistas)
+    const resumo = {
+      chave: `${masmorrasChave.length} marcada${masmorrasChave.length === 1 ? '' : 's'} · ${fmt(stats.chaves)} feitas`,
+      masmorra: `${masmorrasEntrar.length} marcada${masmorrasEntrar.length === 1 ? '' : 's'} · ${fmt(stats.vitorias)}V / ${fmt(stats.derrotas)}D`,
+      contrato: stats.contratoTxt && stats.contratoTxt !== '—' ? stats.contratoTxt : `${fmt(stats.chefes)} chefes vencidos`,
+      conquistas: stats.conquistas?.encanto ? `✨ ${stats.conquistas.encanto.pontos} Encanto · ${stats.conquistas.encanto.prox}/${stats.conquistas.encanto.meta}` : 'ainda não lidas',
+    };
+    const acao = { chave: 'entregando…', masmorra: 'na masmorra…', contrato: 'cuidando…', conquistas: 'lendo…' };
+    for (const m of Object.keys(resumo)) {
+      const on = tarefas[m].ligada, sw = el(`[data-sw="${m}"]`);
+      sw.textContent = on ? 'ON' : 'OFF'; sw.classList.toggle('on', on);
+      el(`[data-ms="${m}"]`).textContent = resumo[m];
+      el(`[data-mv="${m}"]`).textContent = relogio(tarefas[m], m, acao[m]);
+    }
+  }
+
+  // arrastar / minimizar / botões
+  const posicionar = (x, y) => {
+    x = Math.max(0, Math.min(x, innerWidth - painel.offsetWidth));
+    y = Math.max(0, Math.min(y, innerHeight - 40));
+    painel.style.left = x + 'px'; painel.style.top = y + 'px';
+    stats.pos = { x, y };
+  };
+  stats.pos ? posicionar(stats.pos.x, stats.pos.y) : posicionar(innerWidth - 240, 80);
+  el('.bc-topo').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.bc-min')) return;
+    const dx = e.clientX - painel.offsetLeft, dy = e.clientY - painel.offsetTop;
+    const mover = (ev) => posicionar(ev.clientX - dx, ev.clientY - dy);
+    const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); persistir(); };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+  });
+  el('.bc-min').addEventListener('click', () => {
+    painel.classList.toggle('bc-minimizado');
+    el('.bc-min').textContent = painel.classList.contains('bc-minimizado') ? '+' : '–';
+  });
+  el('[data-t="baus"]').addEventListener('click', () => (timerBaus ? api.pararBaus() : api.iniciarBaus()));
+  el('[data-t="venda"]').addEventListener('click', () => (tarefas.venda.ligada ? api.pararVenda() : api.iniciarVenda()));
+  el('[data-a="vender"]').addEventListener('click', () => api.venderAgora());
+  el('[data-t="espolios"]').addEventListener('click', () => (tarefas.espolios.ligada ? api.pararEspolios() : api.iniciarEspolios()));
+  el('[data-a="espolios"]').addEventListener('click', () => api.espoliosAgora());
+  el('[data-t="colecao"]').addEventListener('click', () => (tarefas.colecao.ligada ? api.pararColecao() : api.iniciarColecao()));
+  el('[data-a="colecao"]').addEventListener('click', () => api.colecaoAgora());
+  // módulos: liga/desliga e abre a janela dedicada
+  const LIGAR_MOD = { chave: ['iniciarChave', 'pararChave'], masmorra: ['iniciarMasmorra', 'pararMasmorra'], contrato: ['iniciarContrato', 'pararContrato'], conquistas: ['iniciarConquistas', 'pararConquistas'] };
+  for (const b of painel.querySelectorAll('[data-sw]')) b.addEventListener('click', () => { const [on, off] = LIGAR_MOD[b.dataset.sw]; api[tarefas[b.dataset.sw].ligada ? off : on](); });
+  for (const b of painel.querySelectorAll('[data-ab]')) b.addEventListener('click', () => ({ chave: abrirJanelaChaves, masmorra: abrirJanelaMasmorras, contrato: abrirJanelaChefes, conquistas: abrirJanelaConquistas })[b.dataset.ab]());
+  for (const cx of painel.querySelectorAll('[data-r]')) {
+    cx.checked = !!raridades[cx.dataset.r];
+    cx.addEventListener('change', () => {
+      raridades[cx.dataset.r] = cx.checked; persistir();
+      const lista = Object.keys(raridades).filter((r) => raridades[r]);
+      status(`espólios: vende ${lista.length ? lista.join(', ') : 'nenhuma raridade'}`);
+    });
+  }
+  const cxChave = el('[data-o=\"venderChave\"]');
+  cxChave.checked = venderChave;
+  cxChave.addEventListener('change', () => {
+    venderChave = cxChave.checked; persistir();
+    status(venderChave ? 'venda: vende também os itens da Chave' : `venda: guarda ${CONFIG.reservaPorClasse} de cada classe p/ Chave`);
+  });
+  for (const cx of painel.querySelectorAll('[data-q]')) {
+    cx.checked = !!venderQualidade[cx.dataset.q];
+    cx.addEventListener('change', () => {
+      venderQualidade[cx.dataset.q] = cx.checked; persistir();
+      status(cx.dataset.q === 'classe' ? `venda: itens da sua classe não marcados como piores ${cx.checked ? 'são vendidos (menos os melhores)' : 'ficam guardados'}` : `venda: itens com ${cx.dataset.q === 'mais' ? '+' : '★'} ${cx.checked ? 'são vendidos' : 'ficam guardados'}`);
+    });
+  }
+  el('[data-a="zerar"]').addEventListener('click', () => {
+    if (!confirm('Zerar todos os contadores?')) return;
+    Object.assign(stats, { baus: 0, bausSessao: 0, vendidos: 0, ouro: 0, chaves: 0, espolios: 0, marcas: 0, doados: 0, masmorras: 0, vitorias: 0, derrotas: 0, chefes: 0 }); persistir(); render();
+  });
+
+  // ---------- navegação ----------
+  // Sai de telas internas (Comerciante, Tom...) clicando em "voltar"
+  async function sairDeSubtelas() {
+    for (let i = 0; i < 4; i++) {
+      const voltar = $$('.botao-voltar').find(visivel);
+      if (!voltar) return;
+      voltar.click();
+      await sleep(400);
+    }
+  }
+
+  // ----- estado do herói (cabeçalho: "Mago · Nv. 44 · Caçando" / "· Masmorra" / "· Na cidade") -----
+  const infoCabecalho = () => $('.cabecalho__info')?.innerText.replace(/\s+/g, ' ') || '';
+  const meuNivel = () => numero((infoCabecalho().match(/Nv\.\s*(\d+)/) || [])[1]);
+  // o que vem depois do nível: "Caçando", "Masmorra", "Na cidade"...
+  const estadoTxt = () => (infoCabecalho().match(/Nv\.\s*\d+\s*·\s*([^\d]+?)\s+\d/) || [])[1] || '';
+  const estaCacando = () => /Caçando/i.test(estadoTxt());
+  const estaNaCidade = () => /Na cidade/i.test(estadoTxt());
+  // masmorra ou luta com chefe em andamento (não mexer em nada)
+  const emLuta = () => /masmorra|lutando|luta/i.test(document.title) || /Masmorra|Lut|Chefe|Combate|Desafio/i.test(estadoTxt());
+  // fora da caça e fora da cidade (usado só enquanto espera uma luta que o bot começou)
+  const foraDaRotina = () => !!estadoTxt() && !estaCacando() && !estaNaCidade();
+  const lugarAtual = () => ($('.barra-lugar')?.innerText.split('\n')[0] || '').trim();
+  // fica na área do contrato até a luta estar liberada (abates + espólios da área)
+  const areaAlvo = () => (contrato && !contrato.lutaPronta && contrato.area) || areaCaca;
+  const precisaTrocarArea = () => !!areaAlvo() && estaCacando() && lugarAtual() !== areaAlvo();
+
+  // guarda a área onde você caça normalmente (se não for a área do contrato)
+  function lembrarAreaDeCaca() {
+    if (!estaCacando()) return;
+    const lugar = lugarAtual();
+    if (!lugar) return;
+    if (!areaCaca) { areaCaca = lugar; persistir(); return; }
+    if (contrato && !contrato.lutaPronta && lugar === contrato.area) return; // está caçando pro contrato
+    if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
+  }
+
+  // clica nos avisos "Antes de entrar" (Continuar → Entrar/Lutar)
+  async function confirmarAvisos() {
+    // o aviso "Antes de entrar" pode levar alguns segundos para aparecer (e entre um passo e outro)
+    for (let i = 0; i < 5; i++) {
+      const aviso = await esperar(() => $$('.aviso-novidades').find(visivel), i === 0 ? 8000 : 4000);
+      if (!aviso) return;
+      const ok = $$('button', aviso).filter(visivel)
+        .find((b) => !b.classList.contains('botao--secundario') && /^(Continuar|Entrar|Lutar|Enfrentar|Começar|Confirmar|Trocar)$/i.test(b.innerText.trim()));
+      if (!ok) return;
+      const antes = aviso.innerText;
+      ok.click();
+      // espera o aviso sumir ou mudar de passo, para não clicar duas vezes no mesmo
+      await esperar(() => { const a = $$('.aviso-novidades').find(visivel); return !a || a.innerText !== antes; }, 4000);
+      await sleep(300);
+    }
+  }
+
+  // fecha a tela de resultado ("Você venceu") e o resumo "Enquanto você estava fora"
+  async function fecharResultados() {
+    for (let i = 0; i < 4; i++) {
+      const b = $$('.tela__conteudo button, .aviso-novidades button').filter(visivel)
+        .find((x) => /^(Fechar|Continuar)$/i.test(x.innerText.trim()));
+      if (!b) return;
+      b.click();
+      await sleep(700);
+    }
+  }
+
+  // espera a masmorra/luta começar e terminar; devolve o texto do resultado
+  async function esperarLuta() {
+    const rodando = () => emLuta() || foraDaRotina();
+    const comecou = await esperar(rodando, 10000);
+    if (!comecou) throw new Error('a luta não começou');
+    const fim = Date.now() + CONFIG.lutaMaxMin * 60000;
+    while (rodando() && Date.now() < fim) await sleep(3000);
+    if (rodando()) throw new Error('a luta passou do tempo máximo');
+    await sleep(1500);
+    return textoTela() || document.body.innerText;
+  }
+
+  // põe o herói caçando na área certa (área do contrato ou a sua de sempre)
+  async function garantirCaca() {
+    const alvo = areaAlvo();
+    await fecharResultados();
+    if (!alvo) { retomarCaca = false; persistir(); return; }
+    if (estaCacando() && lugarAtual() === alvo) { retomarCaca = false; persistir(); return; }
+    g('aba-mapa')?.click();
+    await sleep(400);
+    await sairDeSubtelas();
+    if (!(await esperar(() => visivel(g('aba-mapa-caca'))))) throw new Error('mapa não abriu');
+    g('aba-mapa-caca').click();
+    await sleep(500);
+    const card = await esperar(() => $$('.card-area').find((c) => visivel(c) && $('.card-area__nome', c)?.innerText.trim() === alvo));
+    if (!card) throw new Error(`área "${alvo}" não encontrada no mapa`);
+    card.click();
+    // parado: "Iniciar caça"; já caçando em outra área: "Trocar para esta área"
+    const iniciar = await esperar(() => [g('iniciar-caca'), g('trocar-area')].find(clicavel) || null);
+    if (!iniciar) throw new Error('botão de caçar nesta área não apareceu');
+    iniciar.click();
+    await sleep(1200);
+    await confirmarAvisos();
+    if (await esperar(() => estaCacando() && lugarAtual() === alvo, 5000)) {
+      retomarCaca = false; persistir();
+      status(`caçando em ${alvo}`);
+    } else throw new Error(`não consegui caçar em ${alvo}`);
+  }
+
+  async function abrirMochila() {
+    g('aba-mochila')?.click();
+    await sleep(500);
+    await sairDeSubtelas();
+    if (!(await esperar(() => visivel(g('atalho-tom'))))) throw new Error('mochila não abriu');
+  }
+
+  // ---------- BAÚS ----------
+  let abaAnterior = null, semBotao = 0, qtdIgnorada = null, ultimaVisita = 0, esperaBaus = 0;
+
+  function voltarAbaAnterior() {
+    if (!abaAnterior) return;
+    const aba = g(abaAnterior); abaAnterior = null;
+    aba?.click();
+  }
+
+  function tickBaus() {
+    if (ocupado || emLuta() || Date.now() < esperaBaus) return;
+    if (abaAntesDoTom || emTom()) { abaAnterior = null; return; } // você está no Tom: não mexe na tela
+    try {
+      const fechar = g('fechar-abertura');
+      if (clicavel(fechar)) { fechar.click(); return; }
+
+      const abaMochila = g('aba-mochila');
+      if (!abaMochila) return;
+      const qtd = numero($('.nav__marca', abaMochila)?.textContent || 0);
+      if (qtd !== qtdIgnorada) qtdIgnorada = null;
+      const temBadge = qtd > 0 && qtdIgnorada === null;
+      const naMochila = abaMochila.getAttribute('aria-current') === 'page';
+
+      if (naMochila) {
+        ultimaVisita = Date.now();
+        const abrir = $('[data-guia="abrir-todos"], .mochila__abrir-baus');
+        if (clicavel(abrir)) {
+          const n = numero(abrir.textContent) || 1;
+          abrir.click();
+          esperaBaus = Date.now() + 3500; // o botão ainda aparece por um instante: não conta 2x
+          stats.bausSessao += n; stats.baus += n; persistir(); render();
+          status(`abriu ${n} baú${n > 1 ? 's' : ''}`);
+          semBotao = 0;
+          return;
+        }
+        if (temBadge && ++semBotao < CONFIG.tentativasSemBotao) return;
+        if (temBadge) qtdIgnorada = qtd;
+        semBotao = 0;
+        voltarAbaAnterior();
+        return;
+      }
+
+      if (temBadge || Date.now() - ultimaVisita >= CONFIG.checarMochilaACadaMs) {
+        abaAnterior = abaAtual();
+        abaMochila.click();
+      }
+    } catch (e) { console.error('[bot-calibia]', e); status('erro (baús): ' + e.message); }
+  }
+
+  // ---------- CHAVE DO DESERTO ----------
+  async function abrirTelaDaChave(nome = CONFIG.masmorra) {
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-masmorras'))))) throw new Error('Tom não abriu');
+    g('servico-masmorras').click();
+    const linha = await esperar(() => $$('.linha-encomenda').find((l) => visivel(l) && $('.linha-encomenda__nome', l)?.innerText.trim() === nome));
+    if (!linha) throw new Error(`"${nome}" não encontrada no Tom`);
+    linha.click();
+    if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela da chave não abriu');
+    await sleep(300);
+  }
+
+  function lerTelaDaChave() {
+    const tela = textoTela();
+    const naMochila = (tela.match(/na mochila:\s*(\d+)/) || [])[1];
+    const pedidos = [...tela.matchAll(/(\d+)\/(\d+)\s*\n\s*na mochila/g)];
+    const entregues = pedidos.filter((m) => m[1] === m[2]).length;
+    return {
+      chaves: naMochila != null ? +naMochila : null,
+      progresso: pedidos.length ? `${entregues}/${pedidos.length}` : '—',
+    };
+  }
+
+  // faz as chaves de todas as masmorras marcadas (janela das Chaves)
+  async function fazerChave() {
+    const alvos = masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
+    const msgs = [];
+    for (const nome of alvos) {
+      try { msgs.push(await fazerChaveDe(nome)); } catch (e) { msgs.push(`${nome}: ${e.message}`); }
+    }
+    status(msgs.join(' · '));
+  }
+
+  async function fazerChaveDe(nome) {
+    status(`indo no Tom (${nome})…`);
+    await abrirTelaDaChave(nome);
+    let info = lerTelaDaChave();
+    const chavesAntes = info.chaves;
+    let entregas = 0;
+
+    for (let i = 0; i < 20; i++) {
+      const botao = $('.bancada__acao', telaAtual() || document);
+      if (!clicavel(botao) || botao.classList.contains('botao--falta')) break;
+      botao.click();
+      entregas++;
+      await sleep(1200);
+      // fecha qualquer janela de "chave pronta"
+      if (clicavel(g('fechar-abertura'))) { g('fechar-abertura').click(); await sleep(500); }
+      // se a tela saiu da chave, volta pra ela
+      if (!visivel($('.bancada__acao', telaAtual() || document))) await abrirTelaDaChave(nome);
+    }
+
+    info = lerTelaDaChave();
+    const feitas = chavesAntes != null && info.chaves != null ? Math.max(0, info.chaves - chavesAntes) : 0;
+    stats.chaves += feitas;
+    if (nome === CONFIG.masmorra) { stats.chavesNaMochila = info.chaves; stats.progresso = info.progresso; }
+    persistir();
+    // volta pra lista: a janela das Chaves lê as quantidades atualizadas
+    $$('.botao-voltar').find(visivel)?.click();
+    await sleep(500);
+    lerTelaChaves();
+
+    const curto = nome.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '');
+    if (feitas) return `${curto}: fez ${feitas} chave${feitas > 1 ? 's' : ''} 🗝️`;
+    if (entregas) return `${curto}: entregou ${entregas}x (${info.progresso})`;
+    return `${curto}: nada para entregar (${info.progresso})`;
+  }
+
+  // ---------- VENDA ----------
+  const CLASSES = ['guerreiro', 'arqueiro', 'mago'];
+  const TIPOS_DE_CLASSE = ['arma', 'escudo', 'aljava', 'livro'];
+  const minhaClasse = () => {
+    const m = document.body.innerText.match(/(Guerreir[oa]|Arqueir[oa]|Mag[oa])\s*·\s*Nv/i);
+    return m ? m[1].toLowerCase().replace(/a$/, 'o') : null;
+  };
+
+  let ultimoAberto = null;
+
+  // Lê cada tipo de equipamento na mochila: veredito, tipo, classe, nível e quantidade
+  async function lerEquipamentos() {
+    ultimoAberto = null;
+    g('categoria-mochila-equipamentos')?.click();
+    await sleep(400);
+    const elementos = $$('.mochila__item[data-guia^="item-"]').filter(visivel);
+    const copias = {};
+    for (const e of elementos) { const n = e.getAttribute('data-guia').slice(5); copias[n] = (copias[n] || 0) + 1; }
+
+    const classeDoHeroi = minhaClasse();
+    const itens = [];
+    for (const nome of Object.keys(copias)) {
+      const item = g('item-' + nome);
+      if (!visivel(item)) continue;
+      item.click();
+      ultimoAberto = nome; // o item aberto perde o data-guia (vira --selecionado)
+      await sleep(250);
+      const veredito = g('veredito');
+      const painelItem = veredito?.closest('.detalhe-item') || $('.detalhe-item');
+      const texto = painelItem?.innerText || '';
+      const linhaTipo = ($('.detalhe-item__texto', painelItem || document)?.innerText.split('\n')[1] || '').toLowerCase();
+      // palavra inteira: "Armadura" não pode contar como "Arma"
+      const primeiraPalavra = linhaTipo.trim().split(/[\s·]+/)[0];
+      const tipo = TIPOS_DE_CLASSE.includes(primeiraPalavra) ? primeiraPalavra : null;
+      let classe = (texto.match(/só para (guerreiro|arqueiro|mago)/i) || [])[1]?.toLowerCase() || null;
+      if (!classe && tipo && veredito && !veredito.classList.contains('detalhe-item__veredito--classe')) classe = classeDoHeroi;
+      const mais = numero((nome.match(/\+(\d+)/) || [])[1]);
+      const grau = numero((nome.match(/\*(\d+)/) || [])[1]);
+      itens.push({
+        nome,
+        copias: copias[nome],
+        vendivel: !!veredito && (CONFIG.vereditosParaVender.some((c) => veredito.classList.contains(c)) || (venderQualidade.classe && !veredito.classList.contains('detalhe-item__veredito--melhor') && !/melhor/i.test(veredito.innerText))) && clicavel(g('destino-comerciante'))
+          && (!mais || venderQualidade.mais) && (!grau || venderQualidade.grau),
+        tipo, classe, mais, grau,
+        nivel: numero((texto.match(/Nível\s*(\d+)/) || [])[1]),
+      });
+    }
+    return itens;
+  }
+
+  // Decide o que vender, reservando itens de classe para a chave (os de menor nível)
+  function decidirVenda(itens) {
+    const reservados = new Set();
+    if (!venderChave && CONFIG.reservaPorClasse > 0) {
+      for (const classe of CLASSES) {
+        const daClasse = itens
+          .filter((i) => i.vendivel && i.tipo && i.classe === classe && i.nivel >= 10) // travados/selados não contam
+          .sort((a, b) => a.nivel - b.nivel);
+        let guardados = 0;
+        for (const i of daClasse) {
+          if (guardados >= CONFIG.reservaPorClasse) break;
+          reservados.add(i.nome);
+          guardados += i.copias;
+        }
+      }
+    }
+    return {
+      vender: itens.filter((i) => i.vendivel && !reservados.has(i.nome)).map((i) => i.nome),
+      reservados: [...reservados],
+    };
+  }
+
+  async function vender() {
+    status('analisando equipamentos…');
+    await abrirMochila();
+    const itens = await lerEquipamentos();
+    const { vender: lista, reservados } = decidirVenda(itens);
+    if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}`); return; }
+
+    // abre a tela do Comerciante por um item da lista (ele já vem marcado).
+    // Se o último item lido estiver na lista, ele já está aberto (e sem data-guia).
+    const jaAberto = lista.includes(ultimoAberto) ? ultimoAberto : null;
+    const primeiro = jaAberto || lista.find((n) => visivel(g('item-' + n)));
+    if (!primeiro) throw new Error('item para vender não encontrado na mochila');
+    if (!jaAberto) { g('item-' + primeiro).click(); await sleep(300); }
+    const botaoVender = await esperar(() => clicavel(g('destino-comerciante')) && g('destino-comerciante'));
+    if (!botaoVender) throw new Error('botão Vender do item não apareceu');
+    botaoVender.click();
+    if (!(await esperar(() => visivel(g('vender')) && visivel(g('marcar-todos'))))) throw new Error('tela do Comerciante não abriu');
+
+    for (const nome of lista.filter((n) => n !== primeiro)) {
+      const linha = g('oferta-' + nome);
+      if (linha && !linha.classList.contains('linha-espolio--marcada')) { linha.click(); await sleep(150); }
+    }
+    await sleep(300);
+
+    // conferência: só podem estar marcados os itens da lista
+    const marcadas = $$('.linha-espolio--marcada');
+    if (marcadas.length !== lista.length) {
+      status(`conferência falhou (${marcadas.length} marcados, esperado ${lista.length}) — cancelado`);
+      $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
+      return;
+    }
+    const qtdItens = marcadas.reduce((s, l) => s + (numero((l.innerText.match(/(\d+) na mochila/) || [])[1]) || 1), 0);
+    const totalOuro = numero(g('vender').innerText);
+
+    g('vender').click();
+    const confirmar = await esperar(() => clicavel(g('confirmar-venda')) && g('confirmar-venda'));
+    if (!confirmar) throw new Error('confirmação não apareceu');
+    confirmar.click();
+    await sleep(1200);
+
+    stats.vendidos += qtdItens; stats.ouro += totalOuro; persistir();
+    status(`vendeu ${qtdItens} ite${qtdItens > 1 ? 'ns' : 'm'} por ${fmt(totalOuro)} de ouro`);
+  }
+
+  // ---------- ESPÓLIOS PRO TOM ----------
+  // Raridade vem da linha: "Raro · 20 na mochila", "Incomum · 7 na mochila" ou só "33 na mochila" (comum)
+  function lerLinhaEspolio(linha) {
+    const nome = $('.linha-espolio__nome', linha)?.innerText.trim() || '';
+    const sub = $('.linha-espolio__sub', linha)?.innerText.trim() || '';
+    const travado = /Travado/i.test(sub) || !$('.linha-espolio__preco', linha);
+    const raridade = /^Raro/i.test(sub) ? 'raro' : /^Incomum/i.test(sub) ? 'incomum' : 'comum';
+    const qtd = numero((sub.match(/(\d[\d.]*)\s*na mochila/) || [])[1]);
+    return { linha, nome, raridade, qtd, travado };
+  }
+
+  async function venderEspolios(soSimular = false) {
+    const permitidas = Object.keys(raridades).filter((r) => raridades[r]);
+    if (!permitidas.length) { status('espólios: nenhuma raridade marcada'); return; }
+
+    // coleção ligada: doa antes, para a venda não levar o que falta na coleção
+    if (tarefas.colecao.ligada && !soSimular) {
+      try { await doarColecao(); } catch (e) { console.error('[bot-calibia]', e); status('coleção: ' + e.message); }
+    }
+    status('indo vender espólios no Tom…');
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-vender'))))) throw new Error('Tom não abriu');
+    g('servico-vender').click();
+    if (!(await esperar(() => $$('.linha-espolio').some(visivel) && visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela de espólios não abriu');
+    await sleep(300);
+
+    const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || [])].map((n) => n.toLowerCase());
+    const alvos = $$('.linha-espolio').filter(visivel).map(lerLinhaEspolio)
+      .filter((e) => e.nome && !e.travado && raridades[e.raridade] && !protegidos.includes(e.nome.toLowerCase()));
+    if (soSimular) return alvos.map((e) => `${e.nome} (${e.raridade}, ${e.qtd})`);
+    if (!alvos.length) { status(`espólios: nada para vender (${permitidas.join(', ')})`); return; }
+
+    for (const e of alvos) {
+      if (!e.linha.classList.contains('linha-espolio--marcada')) { e.linha.click(); await sleep(120); }
+    }
+    await sleep(300);
+
+    // conferência: só os alvos podem estar marcados
+    const marcadas = $$('.linha-espolio--marcada').filter(visivel).map(lerLinhaEspolio);
+    const nomesAlvo = new Set(alvos.map((e) => e.nome));
+    const intrusos = marcadas.filter((m) => !nomesAlvo.has(m.nome));
+    if (intrusos.length || marcadas.length !== alvos.length) {
+      status(`espólios: conferência falhou (${marcadas.length}/${alvos.length}) — cancelado`);
+      $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
+      return;
+    }
+    const qtdTotal = marcadas.reduce((s, m) => s + m.qtd, 0);
+    const marcas = numero($('.bancada__acao', telaAtual() || document).innerText);
+
+    $('.bancada__acao', telaAtual() || document).click();
+    const confirmar = await esperar(() => clicavel(g('confirmar-venda-tom')) && g('confirmar-venda-tom'));
+    if (!confirmar) throw new Error('confirmação do Tom não apareceu');
+    confirmar.click();
+    await sleep(1200);
+
+    stats.espolios += qtdTotal; stats.marcas += marcas; persistir();
+    status(`vendeu ${fmt(qtdTotal)} espólios (${alvos.length} tipos) por ${fmt(marcas)} Marcas`);
+  }
+
+  // ---------- COLEÇÃO DE ESPÓLIOS DO TOM ----------
+  // Doa ao Tom os espólios que a coleção ainda aceita (cada um conta para os troféus).
+  // Nunca doa os protegidos (CONFIG.espoliosProtegidos) nem os que o contrato ainda pede.
+  function lerLinhaColecao(linha) {
+    const nome = $('.linha-espolio__nome', linha)?.innerText.trim() || '';
+    const sub = $('.linha-espolio__sub', linha)?.innerText.trim() || '';
+    return { linha, nome, travado: /Travado/i.test(sub), qtd: numero((sub.match(/(\d[\d.]*)\s*na mochila/) || [])[1]) };
+  }
+
+  async function doarColecao(soSimular = false) {
+    status('coleção: indo no Tom…');
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-colecao'))))) throw new Error('Tom não abriu');
+    g('servico-colecao').click();
+    if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('coleção não abriu');
+    await sleep(400);
+
+    const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || [])].map((n) => n.toLowerCase());
+    const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
+      .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
+    if (soSimular) return alvos.map((e) => `${e.nome} (${e.qtd})`);
+    if (!alvos.length) { status('coleção: nada para doar'); return; }
+
+    for (const e of alvos) {
+      if (!e.linha.classList.contains('linha-espolio--marcada')) { e.linha.click(); await sleep(150); }
+    }
+    await sleep(300);
+
+    // conferência: só os alvos podem estar marcados
+    const marcadas = $$('.linha-espolio--marcada').filter(visivel).map(lerLinhaColecao);
+    const nomesAlvo = new Set(alvos.map((e) => e.nome));
+    if (marcadas.length !== alvos.length || marcadas.some((m) => !nomesAlvo.has(m.nome))) {
+      status(`coleção: conferência falhou (${marcadas.length}/${alvos.length}) — cancelado`);
+      $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
+      return;
+    }
+    const acao = $('.bancada__acao', telaAtual() || document);
+    if (!acaoLivre(acao) || !/Doar/i.test(acao.innerText)) { status(`coleção: botão Doar indisponível (${acao?.innerText.trim() || '—'})`); return; }
+    const qtd = numero(acao.innerText) || marcadas.reduce((s, m) => s + m.qtd, 0);
+
+    acao.click();
+    const confirmar = await esperar(() => clicavel(g('confirmar-doar')) && g('confirmar-doar'));
+    if (!confirmar) throw new Error('confirmação da doação não apareceu');
+    confirmar.click();
+    await sleep(1200);
+
+    stats.doados += qtd; persistir();
+    status(`coleção: doou ${fmt(qtd)} espólios (${alvos.length} tipo${alvos.length > 1 ? 's' : ''}) 🏆`);
+  }
+
+  // ---------- MASMORRA ----------
+  // entra nas masmorras marcadas (janela das Masmorras), em rodízio, pulando as sem chave
+  async function entrarMasmorra() {
+    if (emLuta()) return;
+    if (contrato?.lutaPronta) { status('masmorra: esperando a luta do chefe'); return; }
+    const nv = meuNivel();
+    const marcadas = masmorrasEntrar.length ? masmorrasEntrar : [CONFIG.masmorraId];
+    const ok = marcadas.filter((id) => {
+      const d = dungeonsConhecidas.find((x) => x.id === id);
+      const k = chavesDe(id);
+      return (!d || (!d.fechada && d.nivel <= nv)) && (k === undefined || k > CONFIG.chavesDeReserva);
+    });
+    if (!ok.length) { status('masmorra: nenhuma marcada com chave'); return; }
+    const id = ok[(ok.indexOf(ultimaMasmorra) + 1) % ok.length];
+    ultimaMasmorra = id; persistir();
+    await entrarNaMasmorra(id);
+  }
+
+  async function entrarNaMasmorra(id) {
+    g('aba-mapa')?.click();
+    await sleep(400);
+    await sairDeSubtelas();
+    if (!(await esperar(() => visivel(g('aba-mapa-dungeons'))))) throw new Error('mapa não abriu');
+    g('aba-mapa-dungeons').click();
+    const card = await esperar(() => clicavel(g(id)) && g(id));
+    if (!card) throw new Error('masmorra não encontrada no mapa');
+    card.click();
+    const MODOS = ['normal', 'dificil', 'pesadelo'];
+    let modo = MODOS.includes(modoDe(id)) ? modoDe(id) : 'normal';
+    if (!(await esperar(() => visivel(g('categoria-' + modo)) || visivel(g('categoria-normal'))))) throw new Error('tela da masmorra não abriu');
+    // modo ainda travado nesta masmorra: usa o maior liberado
+    while (MODOS.indexOf(modo) > 0 && (!g('categoria-' + modo) || g('categoria-' + modo).classList.contains('categorias__item--travada'))) modo = MODOS[MODOS.indexOf(modo) - 1];
+    // se o modo já deu todo o Domínio o jogo bloqueia ("Domínio completo · siga no Difícil"): sobe um modo
+    for (let i = MODOS.indexOf(modo); i < MODOS.length; i++) {
+      modo = MODOS[i];
+      const aba = g('categoria-' + modo);
+      if (!aba || aba.classList.contains('categorias__item--travada')) { status(`masmorra: os modos liberados já deram todo o Domínio (${modo})`); return; }
+      if (aba.getAttribute('aria-selected') !== 'true') { aba.click(); await sleep(500); }
+      // espera o modo ficar selecionado e o botão dele aparecer (a tela troca com atraso)
+      const acao = await esperar(() => {
+        const a = $('.bancada__acao', telaAtual() || document);
+        return aba.getAttribute('aria-selected') === 'true' && visivel(a) && a.innerText.trim() && a;
+      }, 5000);
+      if (!acao) throw new Error(`botão da masmorra não apareceu (${modo})`);
+      if (!/Domínio completo/i.test(acao.innerText)) break;
+    }
+    const tela = await esperar(() => { const t = textoTela(); return /Gasta 1 ao entrar/.test(t) && t; }, 4000);
+    if (!tela) throw new Error('não consegui ler as chaves da masmorra');
+    const chaves = numero((tela.match(/Gasta 1 ao entrar\s*·\s*você tem (\d+)/) || [])[1]);
+    const marcasTenho = numero((tela.match(/Marcas pagas ao entrar\s*·\s*você tem ([\d.]+)/) || [])[1]);
+    const custo = numero((tela.match(/Chave d[aoe]s? [^\n]+ e (\d+)/) || [])[1]) || 60;
+    stats.chavesMasmorra = chaves; render();
+    if (chaves <= CONFIG.chavesDeReserva) { status(`masmorra: sem chaves (${chaves})`); return; }
+    if (marcasTenho < custo) { status(`masmorra: Marcas insuficientes (${marcasTenho}/${custo})`); return; }
+
+    const entrar = $('.bancada__acao', telaAtual() || document);
+    if (!clicavel(entrar) || !/Entrar/.test(entrar.innerText)) { status(`masmorra: botão Entrar indisponível (${modo})`); return; }
+    retomarCaca = true; persistir();
+    entrar.click();
+    await sleep(900);
+    await confirmarAvisos();
+    status(`na ${dungeonsConhecidas.find((d) => d.id === id)?.nome || 'masmorra'} (${modo})…`); render();
+
+    const resultado = await esperarLuta();
+    stats.masmorras++; stats.chavesMasmorra = chaves - 1;
+    // a chave gasta: atualiza a contagem dessa masmorra (janela das Chaves/Masmorras)
+    const kd = masmorrasConhecidas.find((x) => x.nome === dungeonsConhecidas.find((d) => d.id === id)?.nome);
+    if (kd) kd.qtd = chaves - 1;
+    if (/Você venceu/i.test(resultado)) { stats.vitorias++; status('masmorra: vitória! 🏆'); }
+    else { stats.derrotas++; status('masmorra: derrota'); }
+    persistir();
+    await fecharResultados();
+  }
+
+  // ---------- CONTRATO DO CHEFE DO DIA ----------
+  async function abrirContratos() {
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-chefes'))))) throw new Error('Tom não abriu');
+    g('servico-chefes').click();
+    if (!(await esperar(() => $$('.chefe-linha').some(visivel)))) throw new Error('contratos não abriram');
+    await sleep(300);
+  }
+
+  function lerTelaDoContrato() {
+    const tela = textoTela();
+    const chefe = tela.split('\n')[0].trim();
+    const area = (tela.match(/na área: ([^\n]+)/) || [])[1]?.trim() || null;
+    const ab = tela.match(/Abates[^\n]*\n\s*([\d.]+)\/([\d.]+)/);
+    const abates = ab ? [numero(ab[1]), numero(ab[2])] : null;
+    // blocos "Nome\nx/y\nna mochila: n"
+    const espolios = [...tela.matchAll(/([^\n]+)\n\s*([\d.]+)\/([\d.]+)\n\s*na mochila: (\d+)/g)]
+      .map((m) => ({ nome: m[1].trim(), tem: numero(m[2]), precisa: numero(m[3]) }));
+    const acao = $('.bancada__acao', telaAtual() || document);
+    return { chefe, area, abates, espolios, acao, acaoTxt: acao?.innerText.replace(/\s+/g, ' ').trim() || '' };
+  }
+
+  // linha do Tom: "Gorrak Splitskull / Fortaleza dos Orcs · luta no nível 40 / Sem contrato"
+  function lerLinhaChefe(l) {
+    const txt = l.innerText;
+    const nome = ($('.chefe-linha__nome', l)?.innerText || txt.split('\n').map((x) => x.trim()).find(Boolean) || '').split('\n')[0].trim();
+    const situacao = $('.chefe-linha__situacao', l)?.innerText.trim() || '';
+    const sub = $('.chefe-linha__sub', l)?.innerText.trim() || '';
+    const bg = ($('.chefe-linha__retrato', l)?.style.backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1] || '';
+    return {
+      linha: l, nome, situacao,
+      area: sub.split('·')[0].trim(),
+      img: $('.chefe-linha__retrato img', l)?.getAttribute('src') || '',
+      bg,
+      luta: numero((txt.match(/luta no nível (\d+)/) || [])[1]),
+      contratoNv: numero((txt.match(/Contrato a partir do nível (\d+)/) || [])[1]),
+      livre: /Sem contrato/i.test(txt),
+      ativa: !/Sem contrato|Contrato a partir do nível/i.test(txt),
+      doDia: l.classList.contains('chefe-linha--do-dia'),
+    };
+  }
+
+  const acaoLivre = (a) => clicavel(a) && !a.classList.contains('botao--falta');
+
+  async function cuidarContrato() {
+    if (emLuta()) return;
+    status('contrato: indo no Tom…');
+    await abrirContratos();
+    const chefes = $$('.chefe-linha').filter(visivel).map(lerLinhaChefe);
+    guardarChefes(chefes);
+    const nv = meuNivel();
+    let alvo = chefes.find((c) => c.ativa);
+    if (!alvo) {
+      // 1º o Chefe do dia; senão os marcados no painel, em rodízio (do nível mais alto pro mais baixo)
+      const podeFazer = (c) => c.livre && c.luta <= nv;
+      const doDia = chefes.find((c) => c.doDia && podeFazer(c));
+      const marcados = chefes.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.luta - a.luta);
+      const i = marcados.findIndex((c) => c.nome === ultimoChefe);
+      alvo = doDia || (marcados.length ? marcados[(i + 1) % marcados.length] : null);
+    }
+    if (!alvo) {
+      contrato = null; persistir();
+      stats.contratoTxt = chefesMarcados.length ? 'nenhum marcado disponível' : 'chefe do dia acima do nível';
+      status(`contrato: nada para fazer${chefesMarcados.length ? '' : ' (marque chefes no painel)'}`);
+      return;
+    }
+    alvo.linha.click();
+    if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela do chefe não abriu');
+    await sleep(400);
+
+    let info = lerTelaDoContrato();
+    if (/^Aceitar/i.test(info.acaoTxt)) {
+      if (!acaoLivre(info.acao)) { status(`contrato: não deu pra aceitar (${info.acaoTxt})`); return; }
+      info.acao.click();
+      await sleep(1500);
+      info = lerTelaDoContrato();
+      status(`contrato aceito: ${info.chefe}`);
+    }
+
+    // entrega o que der
+    for (let i = 0; i < 5 && /Entregar/i.test(info.acaoTxt) && acaoLivre(info.acao); i++) {
+      info.acao.click();
+      await sleep(1200);
+      info = lerTelaDoContrato();
+    }
+
+    const abatesOk = !info.abates || info.abates[0] >= info.abates[1];
+    const faltam = info.espolios.filter((e) => e.tem < e.precisa).map((e) => e.nome);
+    const lutaPronta = /Lutar|Enfrentar/i.test(info.acaoTxt) && acaoLivre(info.acao);
+    contrato = { chefe: info.chefe, area: info.area, abatesOk, espolios: faltam, lutaPronta };
+    stats.contratoTxt = info.abates
+      ? `${info.chefe} ${fmt(info.abates[0])}/${fmt(info.abates[1])}`
+      : info.chefe;
+    persistir(); render();
+
+    if (!lutaPronta) {
+      status(`contrato ${info.chefe}: ${info.abates ? `${fmt(info.abates[0])}/${fmt(info.abates[1])} abates` : ''}${faltam.length ? ` · faltam ${faltam.join(', ')}` : ''}`);
+      return;
+    }
+
+    // tudo pronto: luta com o chefe
+    status(`lutando com ${info.chefe}…`);
+    retomarCaca = true; persistir();
+    info.acao.click();
+    await sleep(900);
+    await confirmarAvisos();
+    const resultado = await esperarLuta();
+    if (/venceu|vitória/i.test(resultado)) { stats.chefes++; status(`venceu ${info.chefe}! 👹🏆`); }
+    else status(`perdeu para ${info.chefe}`);
+    ultimoChefe = info.chefe; contrato = null; stats.contratoTxt = '—';
+    persistir();
+    await fecharResultados();
+  }
+
+  // ---------- API ----------
+  // ligar/desligar pelo painel fica salvo (o Tampermonkey religa igual na próxima vez)
+  const lembrar = (k, v) => { ligados[k] = v; persistir(); };
+  const ligar = (nome, atrasoMs = 5000) => {
+    const t = tarefas[nome];
+    if (t.ligada) return;
+    t.ligada = true; t.proxima = Date.now() + atrasoMs;
+    status(`${nome}: ligada`); render();
+  };
+  const desligar = (nome, silencioso) => {
+    const t = tarefas[nome]; t.ligada = false; t.proxima = null;
+    if (!silencioso) status(`${nome}: desligada`);
+    render();
+  };
+
+  const api = {
+    iniciarBaus() { lembrar('baus', true); if (timerBaus) return; ultimaVisita = 0; timerBaus = setInterval(tickBaus, CONFIG.intervaloMs); status('baús: ligado'); render(); },
+    pararBaus() { lembrar('baus', false); clearInterval(timerBaus); timerBaus = null; status('baús: desligado'); render(); },
+    iniciarVenda() { lembrar('venda', true); ligar('venda', 20000); },
+    pararVenda() { lembrar('venda', false); desligar('venda'); },
+    iniciarChave() { lembrar('chave', true); ligar('chave', 5000); },
+    pararChave() { lembrar('chave', false); desligar('chave'); },
+    iniciarEspolios() { lembrar('espolios', true); ligar('espolios', 35000); },
+    pararEspolios() { lembrar('espolios', false); desligar('espolios'); },
+    iniciarColecao() { lembrar('colecao', true); ligar('colecao', 25000); },
+    pararColecao() { lembrar('colecao', false); desligar('colecao'); },
+    iniciarMasmorra() { lembrar('masmorra', true); ligar('masmorra', 60000); },
+    pararMasmorra() { lembrar('masmorra', false); desligar('masmorra'); },
+    iniciarContrato() { lembrar('contrato', true); ligar('contrato', 10000); },
+    pararContrato() { lembrar('contrato', false); desligar('contrato'); contrato = null; persistir(); },
+    masmorraAgora() { return executar('masmorra'); },
+    contratoAgora() { return executar('contrato'); },
+    venderAgora() { return executar('venda'); },
+    chaveAgora() { return executar('chave'); },
+    espoliosAgora() { return executar('espolios'); },
+    colecaoAgora() { return executar('colecao'); },
+    atualizarAgora() { return executar('ler'); },
+    conquistasAgora() { return executar('conquistas'); },
+    iniciarConquistas() { lembrar('conquistas', true); ligar('conquistas', 3000); },
+    pararConquistas() { lembrar('conquistas', false); desligar('conquistas'); },
+    chefesAgora() { return executar('chefes'); },
+    chavesAgora() { return executar('chaves'); },
+    masmorrasAgora() { return executar('masmorrasLer'); },
+    // Mostra o que seria vendido/guardado, sem vender: await botCalibia.simular()
+    async simular() {
+      if (ocupado) return 'ocupado';
+      ocupado = true;
+      const abaOrigem = abaAtual();
+      try {
+        await abrirMochila();
+        const itens = await lerEquipamentos();
+        return { itens, ...decidirVenda(itens) };
+      } finally {
+        g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
+        ocupado = false;
+      }
+    },
+    // Mostra o que seria doado à coleção, sem doar: await botCalibia.simularColecao()
+    async simularColecao() {
+      if (ocupado) return 'ocupado';
+      ocupado = true;
+      const abaOrigem = abaAtual();
+      try { return await doarColecao(true); }
+      finally {
+        await sairDeSubtelas();
+        g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
+        ocupado = false;
+      }
+    },
+    // Mostra quais espólios seriam vendidos, sem vender: await botCalibia.simularEspolios()
+    async simularEspolios() {
+      if (ocupado) return 'ocupado';
+      ocupado = true;
+      const abaOrigem = abaAtual();
+      try { return await venderEspolios(true); }
+      finally {
+        await sairDeSubtelas();
+        g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
+        ocupado = false;
+      }
+    },
+    // Para tudo agora, sem mudar o que fica salvo como ligado
+    parar() {
+      clearInterval(timerBaus); timerBaus = null;
+      for (const n of Object.keys(tarefas)) desligar(n, true);
+      status('tudo parado');
+    },
+    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); },
+    config: CONFIG,
+    stats,
+    raridades,
+  };
+  // ---------- atalho flutuante para o Tom ----------
+  // 🧔 Tom: abre o Tom no jogo (vira "↩ Voltar" enquanto você está nele)
+  // ⧉ janela: abre a janela separada do Tom. Arraste o atalho para mudar de lugar.
+  const atalhoTom = document.createElement('div');
+  atalhoTom.id = 'bot-calibia-tom';
+  atalhoTom.innerHTML = '<button class="bt-tom" title="Abrir o Tom (arraste para mudar de lugar)"></button><button class="bt-janela" title="Abrir a janela separada do Tom">⧉ janela</button>';
+  atalhoTom.style.cssText = 'position:fixed;z-index:2147483646;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;user-select:none';
+  const botaoTom = atalhoTom.querySelector('.bt-tom'), botaoJanela = atalhoTom.querySelector('.bt-janela');
+  botaoTom.style.cssText = 'width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee;color:#f3e9d2;'
+    + 'font:22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0';
+  botaoTom.style.position = 'relative'; botaoTom.style.overflow = 'hidden';
+  botaoJanela.style.cssText = 'border:1px solid #8a6a2f;border-radius:10px;background:#2a2118ee;color:#ffd36b;font:700 10px system-ui,sans-serif;padding:2px 7px;cursor:pointer;box-shadow:0 2px 8px #0008';
+  document.body.appendChild(atalhoTom);
+  const posicionarTom = (x, y) => {
+    x = Math.max(0, Math.min(x, innerWidth - 60)); y = Math.max(0, Math.min(y, innerHeight - 110));
+    atalhoTom.style.left = x + 'px'; atalhoTom.style.top = y + 'px';
+    stats.posTom = { x, y };
+  };
+  stats.posTom ? posicionarTom(stats.posTom.x, stats.posTom.y) : posicionarTom(innerWidth - 80, innerHeight - 180);
+  let arrastouTom = false;
+  atalhoTom.addEventListener('pointerdown', (e) => {
+    const x0 = e.clientX, y0 = e.clientY, dx = x0 - atalhoTom.offsetLeft, dy = y0 - atalhoTom.offsetTop;
+    arrastouTom = false;
+    const mover = (ev) => {
+      if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouTom = true;
+      if (arrastouTom) posicionarTom(ev.clientX - dx, ev.clientY - dy);
+    };
+    const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouTom) persistir(); };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+  });
+
+  // está numa tela do Tom (ou de dentro dele): aba Mochila aberta, mas sem a tela principal da mochila
+  const emTom = () => abaAtual() === 'aba-mochila' && !visivel(g('atalho-tom')) && !!telaAtual();
+  let abaAntesDoTom = null;
+  function atualizarAtalhoTom() {
+    if (abaAntesDoTom && !emTom() && !ocupado) abaAntesDoTom = null; // você saiu do Tom por conta própria
+    const voltar = !!(abaAntesDoTom && emTom());
+    const html = `<img src="${IMG_TOM}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 12%;${voltar ? 'filter:brightness(.5)' : ''}">`
+      + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:10px;font-weight:700;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${voltar ? '↩ Voltar' : 'Tom'}</span>`;
+    if (botaoTom.dataset.html !== html) { botaoTom.dataset.html = html; botaoTom.innerHTML = html; }
+  }
+  async function esperarBotLivre() {
+    if (!ocupado) return true;
+    status('Tom: esperando o bot terminar…');
+    if (await esperar(() => !ocupado, 30000)) return true;
+    status('Tom: o bot ainda está ocupado, tente de novo');
+    return false;
+  }
+  async function abrirTomNoJogo() {
+    if (!(await esperarBotLivre())) return;
+    if (emLuta()) { status('Tom: não dá para abrir durante a luta'); return; }
+    const origem = abaAtual();
+    try {
+      await abrirMochila();
+      g('atalho-tom').click();
+      // só vira "Voltar" depois que a tela do Tom abriu de fato
+      if (await esperar(emTom, 4000)) abaAntesDoTom = origem && origem !== 'aba-mochila' ? origem : 'aba-caca';
+    } catch (e) { status('não consegui abrir o Tom: ' + e.message); }
+    atualizarAtalhoTom();
+  }
+  async function voltarDoTom() {
+    const destino = abaAntesDoTom; abaAntesDoTom = null;
+    await sairDeSubtelas();
+    g(destino)?.click();
+    atualizarAtalhoTom();
+  }
+  botaoTom.addEventListener('click', () => {
+    if (arrastouTom) return;
+    if (abaAntesDoTom && emTom()) voltarDoTom(); else abrirTomNoJogo();
+  });
+  botaoJanela.addEventListener('click', () => { if (!arrastouTom) abrirJanelaTom(); });
+
+  // ---------- janela separada do Tom ----------
+  // Usa uma janela "picture-in-picture" do Chrome (fica por cima de tudo). Se o navegador
+  // não tiver, abre como janela flutuante dentro da página.
+  let janelaTom = null; // { raiz, win }
+  const HTML_JANELA_TOM = `
+    <style>
+      .jt{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}
+      .jt h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}
+      .jt .l{display:flex;justify-content:space-between;gap:8px;margin-top:3px}
+      .jt .l b{color:#ffd36b;text-align:right}
+      .jt .bts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+      .jt button{padding:7px 4px;border:1px solid #8a6a2f;border-radius:6px;background:#3a2c1a;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+      .jt button:hover{background:#4a3822}
+      .jt .st{margin-top:8px;font-size:11px;opacity:.85;min-height:15px}
+      .jt .x{background:none;border:0;font-size:15px;padding:0 4px}
+    </style>
+    <div class="jt">
+      <h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_TOM}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;border:1px solid #8a6a2f">Tom</span><span><button class="x" data-jt="atualizar" title="Atualizar os dados">↻</button><button class="x" data-jt="fechar" title="Fechar">✕</button></span></h3>
+      <div class="l"><span>Marcas</span><b data-jt="marcasTom">—</b></div>
+      <div class="l"><span>Espólios na mochila</span><b data-jt="espoliosTom">—</b></div>
+      <div class="l"><span>Chave do Deserto</span><b data-jt="chaveTxt">—</b></div>
+      <div class="l"><span>Chaves da masmorra</span><b data-jt="chavesMasmorra">—</b></div>
+      <div class="l"><span>Contrato</span><b data-jt="contratoTxt">—</b></div>
+      <div class="bts">
+        <button data-jt="espolios">🦴 Vender espólios</button>
+        <button data-jt="chave">🗝️ Entregar chave</button>
+        <button data-jt="contrato">👹 Contrato</button>
+        <button data-jt="masmorra">⚔️ Masmorra</button>
+        <button data-jt="colecao">🏆 Doar à coleção</button>
+        <button data-jt="abrir">Abrir o Tom no jogo</button>
+      </div>
+      <div class="st" data-jt="status">—</div>
+    </div>`;
+
+  // Marcas e espólios são lidos da tela do Tom sempre que ela aparece (sua ou do bot)
+  function lerTelaTom() {
+    const vender = g('servico-vender');
+    if (!visivel(vender)) return;
+    // lê da própria tela do Tom (em tela larga o jogo mostra mais de uma tela ao mesmo tempo)
+    const tela = vender.closest('.tela__conteudo') || telaAtual();
+    const m = (tela?.innerText || '').match(/^\s*Tom\s*\n\s*([\d.]+)\s*\n/);
+    if (m) stats.marcasTom = numero(m[1]);
+    // "Vender espólios · 775 espólios": o número está no próprio botão
+    const e = vender.innerText.match(/(\d[\d.]*)\s+espólios/);
+    if (e) stats.espoliosTom = numero(e[1]);
+  }
+
+  // ↻ atualizar: passa pelo Tom e lê Marcas, espólios, Chave do Deserto e contrato
+  async function lerDadosDoTom() {
+    status('Tom: lendo os dados…');
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-vender'))))) throw new Error('Tom não abriu');
+    await sleep(300);
+    lerTelaTom();
+    // Chave do Deserto (as mesmas chaves que abrem a masmorra)
+    g('servico-masmorras')?.click();
+    const linha = await esperar(() => $$('.linha-encomenda').find((l) => visivel(l) && l.innerText.includes(CONFIG.masmorra)));
+    if (linha) {
+      linha.click();
+      if (await esperar(() => visivel($('.bancada__acao', telaAtual() || document)))) {
+        await sleep(300);
+        const info = lerTelaDaChave();
+        stats.chavesNaMochila = info.chaves; stats.progresso = info.progresso;
+        if (info.chaves != null) stats.chavesMasmorra = info.chaves;
+      }
+    }
+    // contrato (só lê a lista, não aceita nada)
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (await esperar(() => visivel(g('servico-chefes')))) {
+      g('servico-chefes').click();
+      if (await esperar(() => $$('.chefe-linha').some(visivel))) {
+        const chefes = $$('.chefe-linha').filter(visivel).map(lerLinhaChefe);
+        guardarChefes(chefes);
+        const ativa = chefes.find((c) => c.ativa);
+        const situacao = ativa && ativa.linha.innerText.split('\n').map((x) => x.trim()).filter((x) => x && x !== '▶').pop();
+        stats.contratoTxt = ativa ? `${ativa.nome} · ${situacao}` : 'sem contrato';
+      }
+    }
+    persistir(); render();
+    status('Tom: dados atualizados');
+  }
+
+  async function abrirJanelaTom() {
+    if (janelaTom) { janelaTom.win?.focus(); return; }
+    let win = null, raiz;
+    if (window.documentPictureInPicture && !documentPictureInPicture.window) { // só uma por vez
+      try {
+        win = await documentPictureInPicture.requestWindow({ width: 280, height: 320 });
+        win.document.title = 'Tom';
+        win.document.body.style.cssText = 'margin:0;background:#2a2118';
+        raiz = win.document.body;
+        win.addEventListener('pagehide', () => { janelaTom = null; });
+      } catch (e) { win = null; }
+    }
+    if (!win) {
+      raiz = document.createElement('div');
+      raiz.id = 'bot-calibia-janela-tom';
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:260px;border:2px solid #8a6a2f;border-radius:10px;overflow:hidden;box-shadow:0 6px 20px #0008;left:${Math.max(0, innerWidth - 600)}px;top:80px`;
+      document.body.appendChild(raiz);
+    }
+    raiz.innerHTML = HTML_JANELA_TOM;
+    janelaTom = { raiz, win };
+    if (!win) { // arrastar pela barra de título
+      raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
+        const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 260)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      });
+    }
+    for (const b of raiz.querySelectorAll('button[data-jt]')) b.addEventListener('click', () => acaoJanelaTom(b.dataset.jt));
+    renderJanelaTom();
+    // faltando algum dado: busca sozinho ao abrir
+    if ([stats.marcasTom, stats.espoliosTom, stats.chavesNaMochila].includes(null) || stats.contratoTxt === '—') acaoJanelaTom('atualizar');
+  }
+  function fecharJanelaTom() {
+    if (!janelaTom) return;
+    if (janelaTom.win) janelaTom.win.close(); else janelaTom.raiz.remove();
+    janelaTom = null;
+  }
+  async function acaoJanelaTom(acao) {
+    if (acao === 'fechar') return fecharJanelaTom();
+    if (acao === 'abrir') return abrirTomNoJogo();
+    if (acao === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return api.atualizarAgora(); }
+    if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
+    const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, contrato: api.contratoAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
+    await fns[acao]?.();
+  }
+  function renderJanelaTom() {
+    if (!janelaTom) return;
+    const q = (k) => janelaTom.raiz.querySelector(`[data-jt="${k}"]`);
+    if (!q('status')) return;
+    q('marcasTom').textContent = fmt(stats.marcasTom);
+    q('espoliosTom').textContent = fmt(stats.espoliosTom);
+    q('chaveTxt').textContent = stats.chavesNaMochila != null ? `${fmt(stats.chavesNaMochila)} · ${stats.progresso}` : '—';
+    q('chavesMasmorra').textContent = fmt(stats.chavesMasmorra);
+    q('contratoTxt').textContent = stats.contratoTxt;
+    q('status').textContent = el('.bc-status').textContent;
+    for (const b of janelaTom.raiz.querySelectorAll('.bts button')) b.disabled = ocupado && b.dataset.jt !== 'abrir';
+  }
+
+  // cria uma janela "picture-in-picture" (fica por cima de tudo); se não der, flutua dentro da página.
+  // Só pode haver uma picture-in-picture por vez: se já houver (ex.: a do Tom), esta abre dentro da página.
+  async function criarJanela(id, largura, altura, html, aoFechar) {
+    let win = null, raiz;
+    if (window.documentPictureInPicture && !documentPictureInPicture.window) {
+      try {
+        win = await documentPictureInPicture.requestWindow({ width: largura, height: altura });
+        win.document.body.style.cssText = 'margin:0;background:#2a2118';
+        raiz = win.document.body;
+        win.addEventListener('pagehide', aoFechar);
+      } catch (e) { win = null; }
+    }
+    if (!win) {
+      raiz = document.createElement('div');
+      raiz.id = id;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${largura - 20}px;max-height:85vh;overflow:auto;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${Math.max(0, innerWidth - largura - 300)}px;top:60px`;
+      document.body.appendChild(raiz);
+    }
+    raiz.innerHTML = html;
+    if (!win) { // arrastar pela barra de título
+      raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
+        const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      });
+    }
+    return { raiz, win };
+  }
+
+  // ---------- janela dos Contratos de chefes ----------
+  // Ícone redondo próprio (imagem do chefe do contrato atual) + janela com todos os chefes que o
+  // seu nível libera: imagem, área, nível, situação e a caixinha "fazer" (a mesma do painel).
+  const IMG_CHEFE_PADRAO = location.origin + '/assets/monstros/skeleton-warrior.webp';
+  const urlJogo = (u) => (u ? new URL(u, location.origin).href : '');
+
+  // guarda tudo que a lista de contratos mostra (usado pela janela e pelo painel)
+  function guardarChefes(chefes) {
+    chefesConhecidos = chefes.map(({ nome, luta, contratoNv, area, situacao, img, bg, doDia, ativa }) => ({ nome, luta, contratoNv, area, situacao, img, bg, doDia, ativa }));
+    persistir();
+  }
+  // lê a lista de contratos sempre que ela aparece na tela (sua ou do bot)
+  function lerTelaContratos() {
+    const linhas = $$('.chefe-linha').filter(visivel);
+    if (!linhas.length) return;
+    const chefes = linhas.map(lerLinhaChefe);
+    if (JSON.stringify(chefes.map((c) => [c.nome, c.situacao])) !== JSON.stringify(chefesConhecidos.map((c) => [c.nome, c.situacao]))) guardarChefes(chefes);
+  }
+  async function lerChefes() {
+    status('contratos: lendo…');
+    await abrirContratos();
+    guardarChefes($$('.chefe-linha').filter(visivel).map(lerLinhaChefe));
+    status('contratos: atualizados');
+  }
+  async function abrirChefeNoJogo(nome) {
+    if (!(await esperarBotLivre())) return;
+    if (emLuta()) { status('não dá para abrir durante a luta'); return; }
+    try {
+      await abrirContratos();
+      $$('.chefe-linha').filter(visivel).map(lerLinhaChefe).find((c) => c.nome === nome)?.linha.click();
+    } catch (e) { status('contratos: ' + e.message); }
+  }
+
+  // ícone flutuante
+  const atalhoChefes = document.createElement('button');
+  atalhoChefes.id = 'bot-calibia-chefes';
+  atalhoChefes.title = 'Contratos de chefes (arraste para mudar de lugar)';
+  atalhoChefes.style.cssText = 'position:fixed;z-index:2147483646;width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee center/cover;'
+    + 'cursor:pointer;box-shadow:0 4px 14px #0008;padding:0;overflow:hidden;touch-action:none;user-select:none';
+  document.body.appendChild(atalhoChefes);
+  const posicionarChefes = (x, y) => {
+    x = Math.max(0, Math.min(x, innerWidth - 60)); y = Math.max(0, Math.min(y, innerHeight - 60));
+    atalhoChefes.style.left = x + 'px'; atalhoChefes.style.top = y + 'px';
+    stats.posChefes = { x, y };
+  };
+  stats.posChefes ? posicionarChefes(stats.posChefes.x, stats.posChefes.y) : posicionarChefes(innerWidth - 80, innerHeight - 250);
+  let arrastouChefes = false;
+  atalhoChefes.addEventListener('pointerdown', (e) => {
+    const x0 = e.clientX, y0 = e.clientY, dx = x0 - atalhoChefes.offsetLeft, dy = y0 - atalhoChefes.offsetTop;
+    arrastouChefes = false;
+    const mover = (ev) => {
+      if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouChefes = true;
+      if (arrastouChefes) posicionarChefes(ev.clientX - dx, ev.clientY - dy);
+    };
+    const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouChefes) persistir(); };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+  });
+  atalhoChefes.addEventListener('click', () => { if (!arrastouChefes) abrirJanelaChefes(); });
+  function atualizarAtalhoChefes() {
+    const ativo = chefesConhecidos.find((c) => c.ativa);
+    const alvo = ativo || chefesConhecidos.find((c) => chefesMarcados.includes(c.nome));
+    const html = `<span style="position:absolute;inset:0;background:${alvo?.bg ? `url('${urlJogo(alvo.bg)}') center/cover` : 'none'};opacity:.55"></span>`
+      + `<img src="${urlJogo(alvo?.img) || IMG_CHEFE_PADRAO}" alt="" style="position:absolute;inset:4px 4px 10px;width:calc(100% - 8px);height:calc(100% - 14px);object-fit:contain;image-rendering:pixelated">`
+      + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${ativo?.situacao && /Pronto/i.test(ativo.situacao) ? '⚔ Lutar!' : 'Chefes'}</span>`;
+    if (atalhoChefes.dataset.html !== html) { atalhoChefes.dataset.html = html; atalhoChefes.style.position = 'fixed'; atalhoChefes.innerHTML = html; }
+  }
+
+  let janelaChefes = null;
+  const HTML_JANELA_CHEFES = `
+    <style>
+      .jch{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}
+      .jch h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}
+      .jch .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+      .jch .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}
+      .jch .tg.on{background:#2f7a3a}
+      .jch .lin{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
+      .jch .lin b{color:#ffd36b;text-align:right}
+      .jch .ch{display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}
+      .jch .ch:hover{background:#3a2c1a}
+      .jch .ch.ativo{border-color:#c9a04a;background:#4a3822}
+      .jch .ret{flex:none;width:44px;height:44px;border-radius:6px;background:#1a140e center/cover;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      .jch .ret img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+      .jch .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+      .jch .tx small{opacity:.75;font-size:11px}
+      .jch .sit{font-size:11px;color:#c9b48a}
+      .jch .sit.pronto{color:#7fe08a;font-weight:700}
+      .jch .fz{display:flex;flex-direction:column;align-items:center;font-size:10px;gap:2px;cursor:pointer}
+      .jch .fz input{accent-color:#c9a04a;margin:0}
+      .jch .dia{font-size:10px;color:#ffd36b}
+      .jch .st{margin-top:6px;font-size:11px;opacity:.75}
+    </style>
+    <div class="jch">
+      <h3><span style="display:flex;align-items:center;gap:6px"><img data-jch="icone" src="${IMG_CHEFE_PADRAO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Contratos de chefes</span><span><button class="x" data-jch="atualizar" title="Atualizar">↻</button><button class="x" data-jch="fechar" title="Fechar">✕</button></span></h3>
+      <button class="tg" data-jch="ligar">BOT DE CONTRATOS: DESLIGADO</button>
+      <div class="lin"><span>Contrato atual</span><b data-jch="atual">—</b></div>
+      <div class="lin"><span>Próxima checagem</span><b data-jch="prox">—</b></div>
+      <div data-jch="lista"><div class="st">lendo os contratos…</div></div>
+      <div class="st" data-jch="status"></div>
+    </div>`;
+
+  async function abrirJanelaChefes() {
+    if (janelaChefes) { janelaChefes.win?.focus(); return; }
+    janelaChefes = await criarJanela('bot-calibia-janela-chefes', 340, 520, HTML_JANELA_CHEFES, () => { janelaChefes = null; });
+    janelaChefes.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jch]');
+      if (b?.dataset.jch === 'fechar') return fecharJanelaChefes();
+      if (b?.dataset.jch === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return executar('chefes'); }
+      if (b?.dataset.jch === 'ligar') return tarefas.contrato.ligada ? api.pararContrato() : api.iniciarContrato();
+      if (e.target.closest('.fz')) return; // a caixinha cuida de si
+      const linha = e.target.closest('[data-chefe]');
+      if (linha) abrirChefeNoJogo(linha.dataset.chefe);
+    });
+    janelaChefes.raiz.addEventListener('change', (e) => {
+      const cx = e.target.closest('input[data-fazer]');
+      if (!cx) return;
+      const nome = cx.dataset.fazer;
+      chefesMarcados = cx.checked ? [...new Set([...chefesMarcados, nome])] : chefesMarcados.filter((n) => n !== nome);
+      persistir();
+      status(chefesMarcados.length ? `contrato: faz ${chefesMarcados.join(', ')}` : 'contrato: só o Chefe do dia');
+    });
+    desenhouChefes = '';
+    renderJanelaChefes();
+    if (!chefesConhecidos.some((c) => c.img)) executar('chefes');
+  }
+  function fecharJanelaChefes() {
+    if (!janelaChefes) return;
+    if (janelaChefes.win) janelaChefes.win.close(); else janelaChefes.raiz.remove();
+    janelaChefes = null;
+  }
+  let desenhouChefes = '';
+  function renderJanelaChefes() {
+    if (!janelaChefes) return;
+    const q = (k) => janelaChefes.raiz.querySelector(`[data-jch="${k}"]`);
+    if (!q('lista')) return;
+    const on = tarefas.contrato.ligada;
+    q('ligar').textContent = `BOT DE CONTRATOS: ${on ? 'LIGADO' : 'DESLIGADO'}`;
+    q('ligar').classList.toggle('on', on);
+    const ativo = chefesConhecidos.find((c) => c.ativa);
+    q('atual').textContent = ativo ? `${ativo.nome} · ${ativo.situacao}` : stats.contratoTxt;
+    const t = tarefas.contrato;
+    q('prox').textContent = tarefaAtual === 'contrato' ? 'cuidando…' : !t.ligada || !t.proxima ? '—'
+      : (() => { const s = Math.max(0, Math.round((t.proxima - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; })();
+    q('status').textContent = el('.bc-status').textContent;
+    if (ativo?.img) q('icone').src = urlJogo(ativo.img);
+
+    const nv = meuNivel();
+    const libera = (c) => Math.max(c.contratoNv || 0, c.luta || 0);
+    const lista = chefesConhecidos.filter((c) => c.ativa || libera(c) <= nv);
+    const bloqueados = chefesConhecidos.filter((c) => !c.ativa && libera(c) > nv).sort((a, b) => libera(a) - libera(b));
+    const chave = JSON.stringify([lista, chefesMarcados, bloqueados.length]);
+    if (chave === desenhouChefes) return;
+    desenhouChefes = chave;
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+    let html = '';
+    for (const c of lista) {
+      html += `<div class="ch${c.ativa ? ' ativo' : ''}" data-chefe="${esc(c.nome)}" title="Clique para abrir no jogo">`
+        + `<span class="ret" style="background-image:url('${esc(urlJogo(c.bg))}')"><img src="${esc(urlJogo(c.img))}" alt=""></span>`
+        + `<span class="tx"><b>${esc(c.nome)}${c.doDia ? ' <span class="dia">★ do dia</span>' : ''}</b><small>${esc(c.area)} · luta nv ${c.luta}</small>`
+        + `<span class="sit${/Pronto/i.test(c.situacao) ? ' pronto' : ''}">${esc(c.situacao)}</span></span>`
+        + `<label class="fz" title="O bot faz este chefe (em rodízio com os outros marcados)"><input type="checkbox" data-fazer="${esc(c.nome)}"${chefesMarcados.includes(c.nome) ? ' checked' : ''}>fazer</label></div>`;
+    }
+    if (!lista.length) html = '<div class="st">nenhum chefe liberado ainda — toque em ↻</div>';
+    if (bloqueados.length) html += `<div class="st">+${bloqueados.length} bloqueados · próximo: ${esc(bloqueados[0].nome)} (nível ${libera(bloqueados[0])})</div>`;
+    q('lista').innerHTML = html;
+  }
+
+  // ---------- janela das Chaves das masmorras ----------
+  // Ícone redondo próprio (imagem da chave) + janela com todas as masmorras do Tom: ícone da chave,
+  // quantas você tem, espólios entregues para a próxima e a caixinha "fazer" (o bot faz essas chaves).
+  function lerLinhaEncomenda(l) {
+    const m = ($('.linha-encomenda__texto', l)?.innerText || '').match(/(\d+)\/(\d+)/);
+    return {
+      linha: l,
+      nome: $('.linha-encomenda__nome', l)?.innerText.trim() || '',
+      chave: $('.linha-encomenda__icone', l)?.getAttribute('title') || '',
+      img: $('.linha-encomenda__icone img', l)?.getAttribute('src') || '',
+      qtd: numero($('.slot__quantidade', l)?.innerText || 0),
+      entregues: m ? +m[1] : 0, total: m ? +m[2] : 0,
+    };
+  }
+  function guardarMasmorras(lista) {
+    masmorrasConhecidas = lista.map(({ nome, chave, img, qtd, entregues, total }) => ({ nome, chave, img, qtd, entregues, total }));
+    const deserto = masmorrasConhecidas.find((m) => m.nome === CONFIG.masmorra);
+    if (deserto) { stats.chavesNaMochila = deserto.qtd; stats.chavesMasmorra = deserto.qtd; stats.progresso = `${deserto.entregues}/${deserto.total}`; }
+    persistir();
+  }
+  // lê a lista de chaves sempre que ela aparece na tela (sua ou do bot)
+  function lerTelaChaves() {
+    const linhas = $$('.linha-encomenda').filter(visivel);
+    if (!linhas.length) return;
+    const lista = linhas.map(lerLinhaEncomenda);
+    if (JSON.stringify(lista.map((m) => [m.nome, m.qtd, m.entregues])) !== JSON.stringify(masmorrasConhecidas.map((m) => [m.nome, m.qtd, m.entregues]))) guardarMasmorras(lista);
+  }
+  async function abrirListaDeChaves() {
+    await abrirMochila();
+    g('atalho-tom').click();
+    if (!(await esperar(() => visivel(g('servico-masmorras'))))) throw new Error('Tom não abriu');
+    g('servico-masmorras').click();
+    if (!(await esperar(() => $$('.linha-encomenda').some(visivel)))) throw new Error('lista de chaves não abriu');
+    await sleep(300);
+  }
+  async function lerChaves() {
+    status('chaves: lendo…');
+    await abrirListaDeChaves();
+    guardarMasmorras($$('.linha-encomenda').filter(visivel).map(lerLinhaEncomenda));
+    status('chaves: atualizadas');
+  }
+  async function abrirChaveNoJogo(nome) {
+    if (!(await esperarBotLivre())) return;
+    if (emLuta()) { status('não dá para abrir durante a luta'); return; }
+    try {
+      await abrirListaDeChaves();
+      $$('.linha-encomenda').filter(visivel).map(lerLinhaEncomenda).find((m) => m.nome === nome)?.linha.click();
+    } catch (e) { status('chaves: ' + e.message); }
+  }
+
+  // ícone flutuante
+  const atalhoChaves = document.createElement('button');
+  atalhoChaves.id = 'bot-calibia-chaves';
+  atalhoChaves.title = 'Chaves das masmorras (arraste para mudar de lugar)';
+  atalhoChaves.style.cssText = 'position:fixed;z-index:2147483646;width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee;'
+    + 'cursor:pointer;box-shadow:0 4px 14px #0008;padding:0;overflow:hidden;touch-action:none;user-select:none';
+  document.body.appendChild(atalhoChaves);
+  const posicionarChaves = (x, y) => {
+    x = Math.max(0, Math.min(x, innerWidth - 60)); y = Math.max(0, Math.min(y, innerHeight - 60));
+    atalhoChaves.style.left = x + 'px'; atalhoChaves.style.top = y + 'px';
+    stats.posChaves = { x, y };
+  };
+  stats.posChaves ? posicionarChaves(stats.posChaves.x, stats.posChaves.y) : posicionarChaves(innerWidth - 80, innerHeight - 320);
+  let arrastouChaves = false;
+  atalhoChaves.addEventListener('pointerdown', (e) => {
+    const x0 = e.clientX, y0 = e.clientY, dx = x0 - atalhoChaves.offsetLeft, dy = y0 - atalhoChaves.offsetTop;
+    arrastouChaves = false;
+    const mover = (ev) => {
+      if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouChaves = true;
+      if (arrastouChaves) posicionarChaves(ev.clientX - dx, ev.clientY - dy);
+    };
+    const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouChaves) persistir(); };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+  });
+  atalhoChaves.addEventListener('click', () => { if (!arrastouChaves) abrirJanelaChaves(); });
+  const IMG_CHAVE_PADRAO = location.origin + '/assets/itens/chave-do-deserto.webp';
+  function atualizarAtalhoChaves() {
+    const alvo = masmorrasConhecidas.find((m) => masmorrasChave.includes(m.nome)) || masmorrasConhecidas[0];
+    const html = `<img src="${urlJogo(alvo?.img) || IMG_CHAVE_PADRAO}" alt="" style="position:absolute;inset:6px 8px 12px;width:calc(100% - 16px);height:calc(100% - 18px);object-fit:contain;image-rendering:pixelated">`
+      + (alvo?.qtd ? `<span style="position:absolute;top:4px;right:7px;font:700 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000">${alvo.qtd}</span>` : '')
+      + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Chaves</span>`;
+    if (atalhoChaves.dataset.html !== html) { atalhoChaves.dataset.html = html; atalhoChaves.innerHTML = html; }
+  }
+
+  let janelaChaves = null;
+  const HTML_JANELA_CHAVES = `
+    <style>
+      .jk{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}
+      .jk h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}
+      .jk .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+      .jk .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}
+      .jk .tg.on{background:#2f7a3a}
+      .jk .lin{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
+      .jk .lin b{color:#ffd36b;text-align:right}
+      .jk .mk{display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}
+      .jk .mk:hover{background:#3a2c1a}
+      .jk .mk.marcada{border-color:#c9a04a}
+      .jk .ic{flex:none;position:relative;width:42px;height:42px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}
+      .jk .ic img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
+      .jk .ic i{position:absolute;right:2px;bottom:0;font:700 11px system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+      .jk .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+      .jk .tx small{opacity:.75;font-size:11px}
+      .jk .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}
+      .jk .bar i{display:block;height:100%;background:#c9a04a}
+      .jk .fz{display:flex;flex-direction:column;align-items:center;font-size:10px;gap:2px;cursor:pointer}
+      .jk .fz input{accent-color:#c9a04a;margin:0}
+      .jk .st{margin-top:6px;font-size:11px;opacity:.75}
+    </style>
+    <div class="jk">
+      <h3><span style="display:flex;align-items:center;gap:6px"><img data-jk="icone" src="${IMG_CHAVE_PADRAO}" alt="" style="width:24px;height:24px;object-fit:contain;image-rendering:pixelated">Chaves das masmorras</span><span><button class="x" data-jk="atualizar" title="Atualizar">↻</button><button class="x" data-jk="fechar" title="Fechar">✕</button></span></h3>
+      <button class="tg" data-jk="ligar">BOT DE CHAVES: DESLIGADO</button>
+      <div class="lin"><span>Próxima entrega</span><b data-jk="prox">—</b></div>
+      <div data-jk="lista"><div class="st">lendo as chaves…</div></div>
+      <div class="st" data-jk="status"></div>
+    </div>`;
+
+  async function abrirJanelaChaves() {
+    if (janelaChaves) { janelaChaves.win?.focus(); return; }
+    janelaChaves = await criarJanela('bot-calibia-janela-chaves', 330, 480, HTML_JANELA_CHAVES, () => { janelaChaves = null; });
+    janelaChaves.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jk]');
+      if (b?.dataset.jk === 'fechar') return fecharJanelaChaves();
+      if (b?.dataset.jk === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return executar('chaves'); }
+      if (b?.dataset.jk === 'ligar') return tarefas.chave.ligada ? api.pararChave() : api.iniciarChave();
+      if (e.target.closest('.fz')) return; // a caixinha cuida de si
+      const linha = e.target.closest('[data-masmorra]');
+      if (linha) abrirChaveNoJogo(linha.dataset.masmorra);
+    });
+    janelaChaves.raiz.addEventListener('change', (e) => {
+      const cx = e.target.closest('input[data-fazer-chave]');
+      if (!cx) return;
+      const nome = cx.dataset.fazerChave;
+      masmorrasChave = cx.checked ? [...new Set([...masmorrasChave, nome])] : masmorrasChave.filter((n) => n !== nome);
+      persistir();
+      status(masmorrasChave.length ? `chaves: faz ${masmorrasChave.join(', ')}` : 'chaves: nenhuma masmorra marcada');
+    });
+    desenhouChaves = '';
+    renderJanelaChaves();
+    if (!masmorrasConhecidas.length) executar('chaves');
+  }
+  function fecharJanelaChaves() {
+    if (!janelaChaves) return;
+    if (janelaChaves.win) janelaChaves.win.close(); else janelaChaves.raiz.remove();
+    janelaChaves = null;
+  }
+  let desenhouChaves = '';
+  function renderJanelaChaves() {
+    if (!janelaChaves) return;
+    const q = (k) => janelaChaves.raiz.querySelector(`[data-jk="${k}"]`);
+    if (!q('lista')) return;
+    const on = tarefas.chave.ligada;
+    q('ligar').textContent = `BOT DE CHAVES: ${on ? 'LIGADO' : 'DESLIGADO'}`;
+    q('ligar').classList.toggle('on', on);
+    const t = tarefas.chave;
+    q('prox').textContent = tarefaAtual === 'chave' ? 'entregando…' : !t.ligada || !t.proxima ? '—'
+      : (() => { const s = Math.max(0, Math.round((t.proxima - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; })();
+    q('status').textContent = el('.bc-status').textContent;
+    const chave = JSON.stringify([masmorrasConhecidas, masmorrasChave]);
+    if (chave === desenhouChaves) return;
+    desenhouChaves = chave;
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+    let html = '';
+    for (const m of masmorrasConhecidas) {
+      const marcada = masmorrasChave.includes(m.nome);
+      html += `<div class="mk${marcada ? ' marcada' : ''}" data-masmorra="${esc(m.nome)}" title="Clique para abrir no jogo">`
+        + `<span class="ic"><img src="${esc(urlJogo(m.img))}" alt="">${m.qtd ? `<i>${m.qtd}</i>` : ''}</span>`
+        + `<span class="tx"><b>${esc(m.nome)}</b><small>${esc(m.chave)} · ${m.qtd || 0} na mochila</small>`
+        + `<small>próxima chave: ${m.entregues}/${m.total} espólios</small>`
+        + `<span class="bar"><i style="width:${m.total ? Math.round((m.entregues / m.total) * 100) : 0}%"></i></span></span>`
+        + `<label class="fz" title="O bot entrega ao Tom o que esta chave pede"><input type="checkbox" data-fazer-chave="${esc(m.nome)}"${marcada ? ' checked' : ''}>fazer</label></div>`;
+    }
+    if (!masmorrasConhecidas.length) html = '<div class="st">nenhuma masmorra lida ainda — toque em ↻</div>';
+    q('lista').innerHTML = html;
+    const primeira = masmorrasConhecidas.find((m) => masmorrasChave.includes(m.nome));
+    if (primeira?.img) q('icone').src = urlJogo(primeira.img);
+  }
+
+  // utilitários das janelas: escapar texto, relógio da próxima vez e ícone redondo arrastável
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+  const relogio = (t, nomeT, txt) => (tarefaAtual === nomeT ? txt : !t.ligada || !t.proxima ? '—'
+    : (() => { const s = Math.max(0, Math.round((t.proxima - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; })());
+  function fazAtalho(id, titulo, pos, padrao, aoClicar) {
+    const b = document.createElement('button');
+    b.id = id; b.title = titulo;
+    b.style.cssText = 'position:fixed;z-index:2147483646;width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee;'
+      + 'cursor:pointer;box-shadow:0 4px 14px #0008;padding:0;overflow:hidden;touch-action:none;user-select:none';
+    document.body.appendChild(b);
+    const posic = (x, y) => {
+      x = Math.max(0, Math.min(x, innerWidth - 60)); y = Math.max(0, Math.min(y, innerHeight - 60));
+      b.style.left = x + 'px'; b.style.top = y + 'px';
+      stats[pos] = { x, y };
+    };
+    stats[pos] ? posic(stats[pos].x, stats[pos].y) : posic(padrao[0](), padrao[1]());
+    let arrastou = false;
+    b.addEventListener('pointerdown', (e) => {
+      const x0 = e.clientX, y0 = e.clientY, dx = x0 - b.offsetLeft, dy = y0 - b.offsetTop;
+      arrastou = false;
+      const mover = (ev) => {
+        if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastou = true;
+        if (arrastou) posic(ev.clientX - dx, ev.clientY - dy);
+      };
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastou) persistir(); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+    });
+    b.addEventListener('click', () => { if (!arrastou) aoClicar(); });
+    return b;
+  }
+
+  // ---------- janela das Masmorras ----------
+  // Ícone redondo próprio (imagem da masmorra) + janela com as masmorras liberadas para o seu nível:
+  // imagem, nível, salas, vitórias, selos de domínio, chaves, dificuldade de cada uma e "fazer".
+  function lerCardMasmorra(c) {
+    const linha = $('.dungeons__linha:not(.dungeons__selos)', c)?.innerText.trim() || '';
+    return {
+      id: c.getAttribute('data-guia'),
+      nome: $('.card-area__nome', c)?.innerText.trim() || '',
+      img: $('.card-area__miniatura', c)?.getAttribute('src') || '',
+      nivel: numero(($('.card-area__tipo', c)?.innerText.match(/nível (\d+)/) || [])[1]),
+      linha,
+      vitorias: numero((linha.match(/(\d+) vitórias?/) || [])[1]),
+      selos: $$('.dungeons__selo', c).map((s) => ({ nome: s.innerText.trim(), ouro: s.classList.contains('texto-ouro') })),
+      fechada: c.classList.contains('card-area--fechada'),
+      chega: (c.innerText.match(/Chega em ([\d/]+)/) || [])[1] || '',
+    };
+  }
+  function lerTelaMasmorras() {
+    const cards = $$('[data-guia^="masmorra-"].card-area').filter(visivel);
+    if (!cards.length) return;
+    const lista = cards.map(lerCardMasmorra);
+    if (JSON.stringify(lista) !== JSON.stringify(dungeonsConhecidas)) { dungeonsConhecidas = lista; persistir(); }
+  }
+  async function abrirListaDeMasmorras() {
+    g('aba-mapa')?.click();
+    await sleep(400);
+    await sairDeSubtelas();
+    if (!(await esperar(() => visivel(g('aba-mapa-dungeons'))))) throw new Error('mapa não abriu');
+    g('aba-mapa-dungeons').click();
+    if (!(await esperar(() => $$('[data-guia^="masmorra-"]').some(visivel)))) throw new Error('lista de masmorras não abriu');
+    await sleep(300);
+  }
+  async function lerMasmorras() {
+    status('masmorras: lendo…');
+    await abrirListaDeMasmorras();
+    lerTelaMasmorras();
+    status('masmorras: atualizadas');
+  }
+  async function abrirMasmorraNoJogo(id) {
+    if (!(await esperarBotLivre())) return;
+    if (emLuta()) { status('não dá para abrir durante a luta'); return; }
+    try { await abrirListaDeMasmorras(); g(id)?.click(); } catch (e) { status('masmorras: ' + e.message); }
+  }
+  const modoDe = (id) => masmorraModos[id] || (id === CONFIG.masmorraId ? masmorraModo : 'normal');
+  const chavesDe = (id) => {
+    const d = dungeonsConhecidas.find((x) => x.id === id);
+    return d ? masmorrasConhecidas.find((m) => m.nome === d.nome)?.qtd : undefined;
+  };
+
+  // ícone flutuante
+  const atalhoDung = fazAtalho('bot-calibia-masmorras', 'Masmorras (arraste para mudar de lugar)', 'posMasmorras', [() => innerWidth - 80, () => innerHeight - 390], () => abrirJanelaMasmorras());
+  const IMG_DUNG_PADRAO = location.origin + '/assets/dungeon/deserto-tumba.webp';
+  function atualizarAtalhoMasmorras() {
+    const alvo = dungeonsConhecidas.find((d) => masmorrasEntrar.includes(d.id)) || dungeonsConhecidas[0];
+    const naLuta = /masmorra/i.test(document.title);
+    const html = `<img src="${urlJogo(alvo?.img) || IMG_DUNG_PADRAO}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;${naLuta ? 'filter:brightness(.6)' : ''}">`
+      + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${naLuta ? '⚔ Lutando' : 'Masmorras'}</span>`;
+    if (atalhoDung.dataset.html !== html) { atalhoDung.dataset.html = html; atalhoDung.innerHTML = html; }
+  }
+
+  let janelaDung = null;
+  const HTML_JANELA_DUNG = `
+    <style>
+      .jd{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}
+      .jd h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}
+      .jd .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+      .jd .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}
+      .jd .tg.on{background:#2f7a3a}
+      .jd .lin{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
+      .jd .lin b{color:#ffd36b;text-align:right}
+      .jd .dg{display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}
+      .jd .dg:hover{background:#3a2c1a}
+      .jd .dg.marcada{border-color:#c9a04a}
+      .jd .im{flex:none;width:54px;height:44px;border-radius:6px;object-fit:cover}
+      .jd .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+      .jd .tx small{opacity:.75;font-size:11px}
+      .jd .selos{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+      .jd .selos span{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e;color:#c9b48a}
+      .jd .selos span.ouro{color:#ffd36b}
+      .jd .lado{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}
+      .jd .lado select{background:#3a2c1a;color:inherit;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:10px;padding:0}
+      .jd .lado input{accent-color:#c9a04a;margin:0}
+      .jd .lado label{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+      .jd .chv{color:#fff;font-weight:700}
+      .jd .st{margin-top:6px;font-size:11px;opacity:.75}
+    </style>
+    <div class="jd">
+      <h3><span style="display:flex;align-items:center;gap:6px"><img data-jd="icone" src="${IMG_DUNG_PADRAO}" alt="" style="width:30px;height:24px;object-fit:cover;border-radius:4px">Masmorras</span><span><button class="x" data-jd="atualizar" title="Atualizar">↻</button><button class="x" data-jd="fechar" title="Fechar">✕</button></span></h3>
+      <button class="tg" data-jd="ligar">BOT DE MASMORRAS: DESLIGADO</button>
+      <div class="lin"><span>Próxima entrada</span><b data-jd="prox">—</b></div>
+      <div class="lin"><span>Vitórias / derrotas (bot)</span><b data-jd="placar">—</b></div>
+      <div data-jd="lista"><div class="st">lendo as masmorras…</div></div>
+      <div class="st" data-jd="status"></div>
+    </div>`;
+
+  async function abrirJanelaMasmorras() {
+    if (janelaDung) { janelaDung.win?.focus(); return; }
+    janelaDung = await criarJanela('bot-calibia-janela-masmorras', 350, 520, HTML_JANELA_DUNG, () => { janelaDung = null; });
+    janelaDung.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jd]');
+      if (b?.dataset.jd === 'fechar') return fecharJanelaMasmorras();
+      if (b?.dataset.jd === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return executar('masmorrasLer'); }
+      if (b?.dataset.jd === 'ligar') return tarefas.masmorra.ligada ? api.pararMasmorra() : api.iniciarMasmorra();
+      if (e.target.closest('.lado')) return; // caixinha e dificuldade cuidam de si
+      const linha = e.target.closest('[data-dung]');
+      if (linha) abrirMasmorraNoJogo(linha.dataset.dung);
+    });
+    janelaDung.raiz.addEventListener('change', (e) => {
+      const cx = e.target.closest('input[data-fazer-dung]');
+      if (cx) {
+        const id = cx.dataset.fazerDung;
+        masmorrasEntrar = cx.checked ? [...new Set([...masmorrasEntrar, id])] : masmorrasEntrar.filter((x) => x !== id);
+        persistir();
+        status(masmorrasEntrar.length ? `masmorras: entra em ${masmorrasEntrar.length} masmorra(s)` : 'masmorras: nenhuma marcada');
+        return;
+      }
+      const sel = e.target.closest('select[data-modo-dung]');
+      if (sel) {
+        const id = sel.dataset.modoDung;
+        masmorraModos[id] = sel.value;
+        if (id === CONFIG.masmorraId) { masmorraModo = sel.value; }
+        persistir();
+        status(`masmorras: ${dungeonsConhecidas.find((d) => d.id === id)?.nome || id} no ${sel.selectedOptions[0].text}`);
+      }
+    });
+    desenhouDung = '';
+    renderJanelaMasmorras();
+    if (!dungeonsConhecidas.length) executar('masmorrasLer');
+  }
+  function fecharJanelaMasmorras() {
+    if (!janelaDung) return;
+    if (janelaDung.win) janelaDung.win.close(); else janelaDung.raiz.remove();
+    janelaDung = null;
+  }
+  let desenhouDung = '';
+  function renderJanelaMasmorras() {
+    if (!janelaDung) return;
+    const q = (k) => janelaDung.raiz.querySelector(`[data-jd="${k}"]`);
+    if (!q('lista')) return;
+    const on = tarefas.masmorra.ligada;
+    q('ligar').textContent = `BOT DE MASMORRAS: ${on ? 'LIGADO' : 'DESLIGADO'}`;
+    q('ligar').classList.toggle('on', on);
+    q('prox').textContent = relogio(tarefas.masmorra, 'masmorra', 'na masmorra…');
+    q('placar').textContent = `${fmt(stats.vitorias)} / ${fmt(stats.derrotas)}`;
+    q('status').textContent = el('.bc-status').textContent;
+    const nv = meuNivel();
+    const lista = dungeonsConhecidas.filter((d) => !d.fechada && d.nivel <= nv);
+    const bloqueadas = dungeonsConhecidas.filter((d) => d.fechada || d.nivel > nv);
+    const chave = JSON.stringify([lista, masmorrasEntrar, masmorraModos, masmorraModo, masmorrasConhecidas.map((m) => m.qtd), bloqueadas.length]);
+    if (chave === desenhouDung) return;
+    desenhouDung = chave;
+    let html = '';
+    for (const d of lista) {
+      const marcada = masmorrasEntrar.includes(d.id);
+      const k = chavesDe(d.id);
+      const modo = modoDe(d.id);
+      html += `<div class="dg${marcada ? ' marcada' : ''}" data-dung="${esc(d.id)}" title="Clique para abrir no jogo">`
+        + `<img class="im" src="${esc(urlJogo(d.img))}" alt="">`
+        + `<span class="tx"><b>${esc(d.nome)}</b><small>nível ${d.nivel} · ${esc(d.linha)}</small>`
+        + `<small>chaves: <span class="chv">${k ?? '?'}</span></small>`
+        + (d.selos.length ? `<span class="selos">${d.selos.map((s) => `<span class="${s.ouro ? 'ouro' : ''}">✓ ${esc(s.nome)}</span>`).join('')}</span>` : '')
+        + `</span><span class="lado"><select data-modo-dung="${esc(d.id)}" title="Dificuldade (sobe sozinho se o modo já deu todo o Domínio)">`
+        + ['normal', 'dificil', 'pesadelo'].map((m) => `<option value="${m}"${m === modo ? ' selected' : ''}>${{ normal: 'Normal', dificil: 'Difícil', pesadelo: 'Pesadelo' }[m]}</option>`).join('')
+        + `</select><label title="O bot entra nesta masmorra (em rodízio com as outras marcadas)"><input type="checkbox" data-fazer-dung="${esc(d.id)}"${marcada ? ' checked' : ''}>fazer</label></span></div>`;
+    }
+    if (!lista.length) html = '<div class="st">nenhuma masmorra lida ainda — toque em ↻</div>';
+    if (bloqueadas.length) {
+      const prox = bloqueadas.slice().sort((a, b) => a.nivel - b.nivel)[0];
+      html += `<div class="st">+${bloqueadas.length} fechadas · próxima: ${esc(prox.nome)} (nível ${prox.nivel}${prox.chega ? `, chega em ${esc(prox.chega)}` : ''})</div>`;
+    }
+    q('lista').innerHTML = html;
+    const primeira = dungeonsConhecidas.find((d) => masmorrasEntrar.includes(d.id));
+    if (primeira?.img) q('icone').src = urlJogo(primeira.img);
+  }
+
+  // ---------- Conquistas: ícone dedicado + janela ----------
+  // Ícone redondo com o troféu; a janela mostra os Pontos de Encanto, os próximos troféus
+  // do Bestiário (os monstros da área onde você caça aparecem primeiro) e todos os grupos
+  // de Conquistas (Títulos, Medalhas, Troféus, Selos) com ícone e barra de progresso.
+  const IMG_CONQ = location.origin + '/assets/itens/trofeu-de-demonio.webp';
+  const TIERS = ['bloqueado', 'bronze', 'prata', 'ouro'];
+  const PROX_TIER = { bloqueado: 'Bronze', bronze: 'Prata', prata: 'Ouro' };
+  function lerCardConquista(c) {
+    const chip = $('.servico__chip', c)?.innerText.trim() || '';
+    const m = chip.match(/([\d.]+)\s*de\s*([\d.]+)/);
+    return { guia: c.getAttribute('data-guia'), nome: $('.servico__nome', c)?.innerText.trim() || '', img: $('.servico__icone img', c)?.getAttribute('src') || '', tem: m ? numero(m[1]) : numero(chip), total: m ? numero(m[2]) : null, dica: $('.servico__curto', c)?.innerText.trim() || '' };
+  }
+  // lê a tela principal de Conquistas quando ela está aberta (sua ou do bot)
+  function lerTelaConquistas() {
+    const titulos = g('servico-titulos');
+    if (!visivel(titulos)) return false;
+    const tela = titulos.closest('.tela__conteudo') || telaAtual();
+    const enc = (tela?.innerText || '').match(/Pontos de Encanto:\s*([\d.]+)\s*·\s*próximo:\s*([\d.]+)\/([\d.]+)/);
+    const grupos = $$('.servicos__grupo', tela).filter(visivel)
+      .map((gr) => ({ titulo: $('.servicos__titulo', gr)?.innerText.trim() || '', itens: $$('.card.servico', gr).filter(visivel).map(lerCardConquista).filter((i) => i.guia && i.nome) }))
+      .filter((gr) => gr.itens.length);
+    if (!grupos.length) return false;
+    const novo = { encanto: enc ? { pontos: numero(enc[1]), prox: numero(enc[2]), meta: numero(enc[3]) } : null, grupos };
+    if (JSON.stringify(novo) !== JSON.stringify({ encanto: stats.conquistas?.encanto, grupos: stats.conquistas?.grupos })) { stats.conquistas = { ...novo, quando: Date.now() }; persistir(); }
+    else stats.conquistas.quando = Date.now();
+    return true;
+  }
+  // lê a tela do Bestiário (troféus de bronze/prata/ouro de cada monstro)
+  function lerTelaBestiario() {
+    if (!$$('.titulo-tela__texto').some((t) => visivel(t) && t.innerText.trim() === 'Bestiário')) return false;
+    const cards = $$('.conquista').filter((c) => visivel(c) && $('.bestiario-barra', c));
+    if (!cards.length) return false;
+    const monstros = cards.map((c) => {
+      const cls = $('.trofeu', c)?.className || '';
+      const txt = $('.bestiario-barra__texto', c)?.innerText.trim() || '';
+      const m = txt.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+      return { nome: $('.conquista__nome', c)?.innerText.trim() || '', area: c.closest('.conquistas__grupo')?.querySelector('.conquistas__area')?.innerText.trim() || '', img: $('.trofeu__monstro', c)?.getAttribute('src') || '', tier: TIERS.find((t) => cls.includes('trofeu--' + t)) || 'bloqueado', tem: m ? numero(m[1]) : 0, meta: m ? numero(m[2]) : 0 };
+    });
+    if (JSON.stringify(monstros) !== JSON.stringify(stats.bestiario?.monstros)) { stats.bestiario = { monstros, quando: Date.now() }; persistir(); }
+    else stats.bestiario.quando = Date.now();
+    return true;
+  }
+  async function abrirConquistasNoJogo(guia) {
+    g('aba-personagem')?.click(); await sleep(500); await sairDeSubtelas();
+    const cat = await esperar(() => visivel(g('categoria-conquistas')) && g('categoria-conquistas'));
+    if (!cat) throw new Error('Herói não abriu');
+    cat.click();
+    if (!(await esperar(() => visivel(g('servico-titulos')), 4000))) throw new Error('conquistas não abriram');
+    await sleep(300);
+    if (guia) g(guia)?.click();
+  }
+  async function lerConquistas() {
+    status('conquistas: lendo…');
+    await abrirConquistasNoJogo(); lerTelaConquistas();
+    g('aba-conquistas-bestiario')?.click();
+    if (await esperar(() => $$('.conquista .bestiario-barra').some(visivel), 4000)) { await sleep(300); lerTelaBestiario(); }
+    status('conquistas: atualizadas');
+  }
+  const atalhoConq = fazAtalho('bot-calibia-conquistas', 'Conquistas (arraste para mudar de lugar)', 'posConq', [() => innerWidth - 80, () => innerHeight - 460], () => abrirJanelaConquistas());
+  function atualizarAtalhoConq() {
+    const pts = stats.conquistas?.encanto?.pontos;
+    const html = `<img src="${IMG_CONQ}" alt="" style="position:absolute;inset:5px 8px 13px;width:calc(100% - 16px);height:calc(100% - 18px);object-fit:contain;image-rendering:pixelated">`
+      + (pts != null ? `<span style="position:absolute;top:3px;right:5px;font:700 10px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000">✨${pts}</span>` : '')
+      + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Conquistas</span>`;
+    if (atalhoConq.dataset.html !== html) { atalhoConq.dataset.html = html; atalhoConq.innerHTML = html; }
+  }
+  let janelaConq = null;
+  const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}</style>
+    <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div class="st" data-jc="quando"></div></div>`;
+  async function abrirJanelaConquistas() {
+    if (janelaConq) { janelaConq.win?.focus(); return; }
+    janelaConq = await criarJanela('bot-calibia-janela-conq', 340, 560, HTML_JANELA_CONQ, () => { janelaConq = null; });
+    janelaConq.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jc]'), linha = e.target.closest('[data-guia-conq]');
+      if (b?.dataset.jc === 'fechar') return fecharJanelaConquistas();
+      if (b?.dataset.jc === 'atualizar') return acaoConquistas(null, true);
+      if (b?.dataset.jc === 'ligar') return tarefas.conquistas.ligada ? api.pararConquistas() : api.iniciarConquistas();
+      if (linha) return acaoConquistas(linha.dataset.guiaConq);
+    });
+    desenhouConq = ''; renderJanelaConquistas();
+    if (!stats.conquistas?.grupos || !stats.bestiario) acaoConquistas(null, true);
+  }
+  function fecharJanelaConquistas() { if (!janelaConq) return; if (janelaConq.win) janelaConq.win.close(); else janelaConq.raiz.remove(); janelaConq = null; }
+  async function acaoConquistas(guia, soLer) {
+    if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
+    if (soLer) return executar('conquistas');
+    if (!(await esperarBotLivre())) return;
+    if (emLuta()) { status('não dá para abrir durante a luta'); return; }
+    try { await abrirConquistasNoJogo(guia); } catch (e) { status('conquistas: ' + e.message); }
+  }
+  let desenhouConq = '';
+  function renderJanelaConquistas() {
+    if (!janelaConq) return;
+    const q = (k) => janelaConq.raiz.querySelector(`[data-jc="${k}"]`); if (!q('lista')) return;
+    const on = tarefas.conquistas.ligada; q('ligar').textContent = `ATUALIZAR SOZINHO: ${on ? 'LIGADO' : 'DESLIGADO'}`; q('ligar').classList.toggle('on', on);
+    const c = stats.conquistas, b = stats.bestiario, aqui = lugarAtual();
+    const quando = Math.max(c?.quando || 0, b?.quando || 0);
+    q('quando').textContent = (quando ? `lido às ${new Date(quando).toLocaleTimeString().slice(0, 5)}` : '') + (on ? ` · próxima leitura ${relogio(tarefas.conquistas, 'conquistas', 'lendo…')}` : '') + ` · ${el('.bc-status').textContent}`;
+    const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, aqui]); if (chave === desenhouConq) return; desenhouConq = chave;
+    const pct = (tem, total) => (total ? Math.min(100, Math.round((tem / total) * 100)) : 0);
+    const barra = (tem, total) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i></div>` : '');
+    q('enc').innerHTML = c?.encanto ? `<div class="enc" title="Os troféus do bestiário, da coleção e dos chefes enchem a barra dos Encantos, no Ancião"><div class="top"><span>✨ Pontos de Encanto</span><b>${fmt(c.encanto.pontos)}</b></div><div class="top" style="font-size:11px;opacity:.8"><span>próximo ponto</span><span>${fmt(c.encanto.prox)}/${fmt(c.encanto.meta)}</span></div>${barra(c.encanto.prox, c.encanto.meta)}</div>` : '';
+    let hb = '';
+    if (b?.monstros?.length) {
+      const conta = (t) => b.monstros.filter((m) => m.tier === t).length;
+      const andando = b.monstros.filter((m) => m.tier !== 'ouro' && m.meta && (m.tem > 0 || m.area === aqui))
+        .sort((x, y) => (y.area === aqui) - (x.area === aqui) || y.tem / y.meta - x.tem / x.meta).slice(0, 8);
+      hb += `<h4>🐾 Bestiário · próximos troféus <span>${conta('ouro')} ouro · ${conta('prata')} prata · ${conta('bronze')} bronze / ${b.monstros.length}</span></h4>`;
+      for (const m of andando) hb += `<div class="it${m.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-bestiario" title="Clique para abrir o Bestiário no jogo"><span class="ic"><img src="${esc(urlJogo(m.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(m.nome)}</b><b>${fmt(m.tem)}/${fmt(m.meta)}</b></span><small>${esc(m.area)} · <span class="tier t-${m.tier}">${m.tier === 'bloqueado' ? 'sem troféu' : m.tier}</span> → <span class="tier t-${PROX_TIER[m.tier].toLowerCase()}">${PROX_TIER[m.tier]}</span>${m.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}</small>${barra(m.tem, m.meta)}</span></div>`;
+      if (!andando.length) hb += '<div class="st">nenhum troféu em andamento</div>';
+    }
+    q('best').innerHTML = hb;
+    const grupos = c?.grupos || (c?.itens ? [{ titulo: '', itens: c.itens }] : []);
+    let html = '';
+    for (const gr of grupos) {
+      html += `<h4>${esc(gr.titulo)}</h4>`;
+      for (const i of gr.itens) html += `<div class="it" data-guia-conq="${esc(i.guia)}" title="${esc(i.dica)} — clique para abrir no jogo"><span class="ic">${i.img ? `<img src="${esc(urlJogo(i.img))}" alt="">` : '🏅'}</span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.total ? `${fmt(i.tem)}/${fmt(i.total)}` : fmt(i.tem)}</b></span><small>${esc(i.dica)}</small>${barra(i.tem, i.total)}</span></div>`;
+    }
+    q('lista').innerHTML = html || '<div class="st">nada lido ainda — toque em ↻</div>';
+  }
+
+  window.botCalibia = api;
+  window.botBaus = api; // compatibilidade
+
+  timerRelogio = setInterval(() => { agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  render();
+ 
+  // religa o que estava ligado da última vez
+  if (ligados.baus) api.iniciarBaus();
+  if (ligados.chave) api.iniciarChave();
+  if (ligados.venda) api.iniciarVenda();
+  if (ligados.espolios) api.iniciarEspolios();
+  if (ligados.contrato) api.iniciarContrato();
+  if (ligados.masmorra) api.iniciarMasmorra();
+  if (ligados.colecao) api.iniciarColecao();
+  if (ligados.conquistas) api.iniciarConquistas();
+})();
