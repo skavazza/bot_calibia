@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         Bot Calibia
 // @namespace    bot-calibia
+// @license      MIT
 // @version      1.23
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js

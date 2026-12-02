@@ -100,3 +100,7 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 |---|---|
 | [`bot_calibia.user.js`](bot_calibia.user.js) | versão para Tampermonkey (carrega sozinha e se atualiza pelo GitHub) |
 | [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, desde que mantenha o aviso de copyright. O software é fornecido "como está", sem garantias.
