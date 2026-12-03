@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.26
+// @version      1.27
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -98,6 +98,10 @@
         return s;
       } catch { return {}; }
     })();
+    // configurações feitas no painel (⚙️) por cima do CONFIG padrão
+    const CONFIG_PADRAO = JSON.parse(JSON.stringify(CONFIG));
+    const configSalva = Object.fromEntries(Object.entries(salvo.config || {}).filter(([k]) => k in CONFIG));
+    Object.assign(CONFIG, configSalva);
     const stats = {
       baus: salvo.baus || 0, bausSessao: 0,
       vendidos: salvo.vendidos || 0, ouro: salvo.ouro || 0,
@@ -149,7 +153,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva,
         }));
       } catch {}
     };
@@ -159,7 +163,7 @@
     painel.id = 'bot-calibia-painel';
     painel.innerHTML = `
       <style>
-        #bot-calibia-painel{position:fixed;z-index:2147483647;width:220px;font:13px/1.35 system-ui,sans-serif;
+        #bot-calibia-painel{position:fixed;z-index:2147483647;width:300px;font:13px/1.35 system-ui,sans-serif;
           color:#f3e9d2;background:#2a2118ee;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;user-select:none}
         #bot-calibia-painel .bc-topo{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:move;
           background:#3a2c1a;border-radius:8px 8px 0 0;font-weight:700}
@@ -188,8 +192,17 @@
         #bot-calibia-painel .bc-ab{flex:none;background:#3a2c1a;border:1px solid #8a6a2f;border-radius:5px;color:#ffd36b;font-size:12px;padding:0 5px;cursor:pointer}
         #bot-calibia-painel .bc-dica{font-size:11px;opacity:.7}
         #bot-calibia-painel select{background:#3a2c1a;color:inherit;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px}
+        #bot-calibia-painel .bc-cfg{cursor:pointer;background:none;border:0;color:inherit;font-size:15px;padding:0 2px}
+        #bot-calibia-painel .bc-config{display:none;margin-top:4px;padding:6px 8px;border:1px solid #8a6a2f88;border-radius:8px;background:#3a2c1a66}
+        #bot-calibia-painel.bc-com-config .bc-config{display:block}
+        #bot-calibia-painel .bc-config h5{margin:8px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em}
+        #bot-calibia-painel .bc-config h5:first-child{margin-top:0}
+        #bot-calibia-painel .bc-cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
+        #bot-calibia-painel .bc-cf input[type=number]{width:58px;background:#2a2118;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px;text-align:right}
+        #bot-calibia-painel .bc-cf input[type=text]{flex:1;min-width:0;background:#2a2118;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px}
+        #bot-calibia-painel .bc-cf small{opacity:.6;font-size:10px}
       </style>
-      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia</span><button class="bc-min" title="Minimizar">–</button></div>
+      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia</span><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
       <div class="bc-corpo">
         <h4>🎁 Baús</h4>
         <button class="bc-toggle" data-t="baus">DESLIGADO</button>
@@ -237,6 +250,24 @@
         <div class="bc-dica">Doa antes de vender espólios, para a venda não levar o que falta na coleção.</div>
         <div class="bc-acoes"><button class="bc-link" data-a="colecao">doar agora</button></div>
 
+        <div class="bc-config">
+          <h5>⏱️ Intervalos (minutos)</h5>
+          <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
+          <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
+          <div class="bc-cf"><span>Doação à coleção</span><input type="number" min="1" max="240" data-cfg="colecaoACadaMin"></div>
+          <div class="bc-cf"><span>Entrega de chaves</span><input type="number" min="1" max="240" data-cfg="chaveACadaMin"></div>
+          <div class="bc-cf"><span>Entrada em masmorra</span><input type="number" min="1" max="240" data-cfg="masmorraACadaMin"></div>
+          <div class="bc-cf"><span>Checagem de contrato</span><input type="number" min="1" max="240" data-cfg="contratoACadaMin"></div>
+          <div class="bc-cf"><span>Leitura das Conquistas</span><input type="number" min="5" max="720" data-cfg="conquistasACadaMin"></div>
+          <div class="bc-cf"><span>Visita à mochila (baús) <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
+          <h5>🛡️ Limites</h5>
+          <div class="bc-cf"><span title="Itens de arma/escudo/aljava/livro guardados por classe para a Chave do Deserto">Itens guardados p/ Chave <small>por classe</small></span><input type="number" min="0" max="20" data-cfg="reservaPorClasse"></div>
+          <div class="bc-cf"><span title="O bot não gasta as últimas N chaves de cada masmorra">Chaves de masmorra em reserva</span><input type="number" min="0" max="50" data-cfg="chavesDeReserva"></div>
+          <div class="bc-cf"><span title="Se uma luta passar disso, o bot desiste de esperar">Tempo máximo de luta <small>min</small></span><input type="number" min="5" max="120" data-cfg="lutaMaxMin"></div>
+          <div class="bc-cf"><span title="Separados por vírgula">Espólios que nunca vende</span></div>
+          <div class="bc-cf"><input type="text" data-cfg="espoliosProtegidos" data-lista="1" placeholder="ex.: Moeda de Escaravelho, Pele de Lobo"></div>
+          <div class="bc-acoes"><button class="bc-link" data-a="cfg-padrao">restaurar padrões</button><button class="bc-link" data-a="cfg-fechar">fechar</button></div>
+        </div>
         <div class="bc-status">—</div>
       </div>`;
     document.body.appendChild(painel);
@@ -357,7 +388,7 @@
     };
     stats.pos ? posicionar(stats.pos.x, stats.pos.y) : posicionar(innerWidth - 240, 80);
     el('.bc-topo').addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.bc-min')) return;
+      if (e.target.closest('.bc-min, .bc-cfg')) return;
       const dx = e.clientX - painel.offsetLeft, dy = e.clientY - painel.offsetTop;
       const mover = (ev) => posicionar(ev.clientX - dx, ev.clientY - dy);
       const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); persistir(); };
@@ -378,6 +409,41 @@
     const LIGAR_MOD = { chave: ['iniciarChave', 'pararChave'], masmorra: ['iniciarMasmorra', 'pararMasmorra'], contrato: ['iniciarContrato', 'pararContrato'], conquistas: ['iniciarConquistas', 'pararConquistas'] };
     for (const b of painel.querySelectorAll('[data-sw]')) b.addEventListener('click', () => { const [on, off] = LIGAR_MOD[b.dataset.sw]; api[tarefas[b.dataset.sw].ligada ? off : on](); });
     for (const b of painel.querySelectorAll('[data-ab]')) b.addEventListener('click', () => ({ chave: abrirJanelaChaves, masmorra: abrirJanelaMasmorras, contrato: abrirJanelaChefes, conquistas: abrirJanelaConquistas })[b.dataset.ab]());
+    // ⚙️ configurações: cada campo grava em CONFIG e fica salvo; intervalo menor já vale para a próxima vez
+    const CFG_TAREFA = { vendaACadaMin: 'venda', espolioACadaMin: 'espolios', colecaoACadaMin: 'colecao', chaveACadaMin: 'chave', masmorraACadaMin: 'masmorra', contratoACadaMin: 'contrato', conquistasACadaMin: 'conquistas' };
+    function preencherConfig() {
+      for (const inp of painel.querySelectorAll('[data-cfg]')) {
+        const v = CONFIG[inp.dataset.cfg];
+        inp.value = inp.dataset.lista ? v.join(', ') : inp.dataset.mult ? Math.round(v / +inp.dataset.mult) : v;
+      }
+    }
+    for (const inp of painel.querySelectorAll('[data-cfg]')) {
+      inp.addEventListener('change', () => {
+        const k = inp.dataset.cfg;
+        let v;
+        if (inp.dataset.lista) v = inp.value.split(',').map((x) => x.trim()).filter(Boolean);
+        else {
+          const n = Math.min(+inp.max || Infinity, Math.max(+inp.min || 0, Math.round(+inp.value)));
+          if (!Number.isFinite(n)) { preencherConfig(); return; }
+          v = inp.dataset.mult ? n * +inp.dataset.mult : n;
+        }
+        CONFIG[k] = v;
+        if (JSON.stringify(v) === JSON.stringify(CONFIG_PADRAO[k])) delete configSalva[k]; else configSalva[k] = v;
+        persistir(); preencherConfig();
+        const t = tarefas[CFG_TAREFA[k]];
+        if (t?.ligada && t.proxima) t.proxima = Math.min(t.proxima, Date.now() + t.aCadaMin() * 60000);
+        if (k === 'checarMochilaACadaMs') ultimaVisita = Math.min(ultimaVisita, Date.now());
+        status(`configuração: ${inp.closest('.bc-cf').innerText.replace(/\s+/g, ' ').trim() || k} = ${Array.isArray(v) ? (v.join(', ') || 'nenhum') : inp.value}`);
+        render();
+      });
+    }
+    el('.bc-cfg').addEventListener('click', () => { painel.classList.toggle('bc-com-config'); if (painel.classList.contains('bc-com-config')) { preencherConfig(); el('.bc-config').scrollIntoView({ block: 'nearest' }); } });
+    el('[data-a="cfg-fechar"]').addEventListener('click', () => painel.classList.remove('bc-com-config'));
+    el('[data-a="cfg-padrao"]').addEventListener('click', () => {
+      if (!confirm('Voltar todas as configurações para o padrão?')) return;
+      for (const k of Object.keys(configSalva)) { CONFIG[k] = JSON.parse(JSON.stringify(CONFIG_PADRAO[k])); delete configSalva[k]; }
+      persistir(); preencherConfig(); status('configurações: padrões restaurados');
+    });
     for (const cx of painel.querySelectorAll('[data-r]')) {
       cx.checked = !!raridades[cx.dataset.r];
       cx.addEventListener('change', () => {
