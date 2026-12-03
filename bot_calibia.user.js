@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.30
+// @version      1.31
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -73,6 +73,8 @@
       anunciarMercado: false,        // anuncia no Mercado os equipamentos com + e ★ que seriam vendidos
       mercadoFator: 2,               // só anuncia se o Mercado pagar pelo menos N × o Comerciante
       mercadoVagasLivres: 2,         // vagas de oferta que o bot deixa livres para você
+      desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
+      forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
 
     // imagens do próprio jogo
@@ -131,6 +133,7 @@
       posMasmorras: salvo.posMasmorras || null,
       conquistas: salvo.conquistas || null,
       anunciados: salvo.anunciados || 0,
+      oficina: salvo.oficina || 0,
       bestiario: salvo.bestiario || null,
       posConq: salvo.posConq || null,
     };
@@ -173,7 +176,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina,
         }));
       } catch {}
     };
@@ -302,6 +305,9 @@
           <div class="bc-cf"><span title="Equipamentos com + ou ★ que o jogo marca como piores ou de outra classe. Nunca selados, travados ou guardados para a Chave. O item anunciado sai da mochila e não volta; taxa de 2% ao anunciar.">Anunciar itens com + e ★ no Mercado</span><input type="checkbox" data-cfg="anunciarMercado"></div>
           <div class="bc-cf"><span>Só se pagar pelo menos <small>× o Comerciante</small></span><input type="number" min="1" max="100" data-cfg="mercadoFator"></div>
           <div class="bc-cf"><span>Vagas de oferta deixadas para você</span><input type="number" min="0" max="50" data-cfg="mercadoVagasLivres"></div>
+          <h5>⚒️ Ferreiro</h5>
+          <div class="bc-cf"><span title="Sobras de nível 30 ou mais (sem + e ★) viram fragmentos, que sobem o ★ do seu equipamento">Desmanchar sobras (nível 30+)</span><input type="checkbox" data-cfg="desmancharSobras"></div>
+          <div class="bc-cf"><span title="Guarda as sobras (sem + e ★) até juntar 8 do mesmo nível e forja 1 item do nível seguinte para a sua classe">Forjar 8 sobras em 1 item</span><input type="checkbox" data-cfg="forjarSobras"></div>
           <h5>📅 Dia a dia</h5>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
@@ -798,6 +804,7 @@
         const grau = numero((nome.match(/\*(\d+)/) || [])[1]);
         itens.push({
           nome,
+          titulo: $('.detalhe-item__nome', painelItem || document)?.innerText.trim() || '',
           copias: copias[nome],
           base: !!veredito && (CONFIG.vereditosParaVender.some((c) => veredito.classList.contains(c)) || (venderQualidade.classe && !veredito.classList.contains('detalhe-item__veredito--melhor') && !/melhor/i.test(veredito.innerText))) && clicavel(g('destino-comerciante')),
           precoCom: numero((gv('destino-comerciante')?.innerText.match(/([\d.]+)\s*de ouro/) || [])[1]),
@@ -828,7 +835,7 @@
         }
       }
       return {
-        vender: itens.filter((i) => i.vendivel && !reservados.has(i.nome)).map((i) => i.nome),
+        vender: itens.filter((i) => i.vendivel && !reservados.has(i.nome) && !guardarParaOficina(i)).map((i) => i.nome),
         reservados: [...reservados],
       };
     }
@@ -841,8 +848,13 @@
         try { if (await anunciarNoMercado(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
         catch (e) { console.error('[bot-calibia]', e); status('mercado: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
       }
+      if (CONFIG.desmancharSobras || CONFIG.forjarSobras) {
+        try { if (await cuidarDaOficina(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
+        catch (e) { console.error('[bot-calibia]', e); status('ferreiro: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
+      }
       const { vender: lista, reservados } = decidirVenda(itens);
-      if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}`); return; }
+      const naOficina = itens.filter((i) => guardarParaOficina(i) && !reservados.includes(i.nome)).reduce((s, i) => s + i.copias, 0);
+    if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
 
       // abre a tela do Comerciante por um item da lista (ele já vem marcado).
       // Se o último item lido estiver na lista, ele já está aberto (e sem data-guia).
@@ -2242,7 +2254,7 @@
       if (!avisouSemJogo && Date.now() - semJogoDesde > 60000) { avisouSemJogo = true; avisar('Calibia', 'O jogo saiu da tela: a sessão pode ter sido encerrada ou a conexão caiu.'); }
     }
     // estatísticas por dia (o que o bot fez) + taxas da caça lidas do jogo
-    const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
+    const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'oficina', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
     const fotoHist = Object.fromEntries(CAMPOS_HIST.map((k) => [k, stats[k]]));
     const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     let taxasCaca = null;
@@ -2279,7 +2291,7 @@
       q('agora').textContent = taxasCaca ? `${fmt(taxasCaca.xph)} XP/h${taxasCaca.ouroh != null ? ` · ${fmt(taxasCaca.ouroh)} ouro/h` : ''}` : 'não está caçando';
       const dias = Object.keys(historico).sort().reverse().slice(0, 7);
       const chave = JSON.stringify(dias.map((d) => [d, historico[d]])); if (chave === desenhouEst) return; desenhouEst = chave;
-      const COLS = [['baus', 'Baús'], ['vendidos', 'Itens'], ['ouro', 'Ouro'], ['anunciados', 'Mercado'], ['espolios', 'Espólios'], ['marcas', 'Marcas'], ['masm', 'Masm. V/D'], ['chefes', 'Chefes'], ['chaves', 'Chaves'], ['xph', 'XP/h máx']];
+      const COLS = [['baus', 'Baús'], ['vendidos', 'Itens'], ['ouro', 'Ouro'], ['anunciados', 'Mercado'], ['oficina', 'Ferreiro'], ['espolios', 'Espólios'], ['marcas', 'Marcas'], ['masm', 'Masm. V/D'], ['chefes', 'Chefes'], ['chaves', 'Chaves'], ['xph', 'XP/h máx']];
       const cel = (d, k) => (k === 'masm' ? `${fmt(d.vitorias || 0)}/${fmt(d.derrotas || 0)}` : fmt(d[k] || 0));
       const tot = {}; for (const d of dias) for (const k of CAMPOS_HIST) tot[k] = (tot[k] || 0) + (historico[d][k] || 0);
       tot.xph = Math.max(0, ...dias.map((d) => historico[d].xph || 0));
@@ -2379,6 +2391,77 @@
       await sairDeSubtelas();
       if (feitos) { status(`mercado: anunciou ${feitos} ite${feitos > 1 ? 'ns' : 'm'} por ${fmt(total)} de ouro no total 🏷️`); avisar('🏷️ Mercado', `Anunciei ${feitos} item(ns) por ${fmt(total)} de ouro no total.`); }
       return feitos;
+    }
+
+    // ---------- Ferreiro: desmancha (nível 30+) e forja 8 sobras em 1 item do nível seguinte ----------
+    // Sobra = item sem + e ★ que o jogo marca como pior/de outra classe. Nunca usa itens com +, ★, ▲ (melhor que o seu),
+    // travados, selados ou guardados para a Chave. As sobras ficam guardadas (não vão ao Comerciante) até a oficina usar,
+    // a não ser que a mochila esteja apertada ou o item seja de nível muito abaixo do seu.
+    const mochilaApertada = () => !!stats.mochila && stats.mochila.total - stats.mochila.usados <= CONFIG.mochilaMinLivres;
+    function guardarParaOficina(i) {
+      if (!i.vendivel || i.mais || i.grau || mochilaApertada()) return false;
+      if (i.nivel && i.nivel < meuNivel() - 40) return false; // sobra muito antiga: vende
+      if (CONFIG.desmancharSobras && i.nivel >= 30) return true;
+      return !!CONFIG.forjarSobras;
+    }
+    const RUIM_NA_OFICINA = '.slot--mais, .slot__mais, .slot__grau, .oficina__seta, .slot--selado, .slot__travado, .slot--travado';
+    function sobraLimpa(b, protegidos) {
+      const t = b.querySelector('.slot')?.getAttribute('title') || '';
+      return b.tagName === 'BUTTON' && !b.querySelector(RUIM_NA_OFICINA) && !/[+★]|selad|travad/i.test(t) && !protegidos.has(t);
+    }
+    async function abrirOficina(servico) {
+      await abrirMochila();
+      gv('atalho-forja')?.click();
+      const s = await esperar(() => clicavel(gv(servico)) && gv(servico), 4000);
+      if (!s) throw new Error('o Ferreiro não abriu');
+      s.click(); await sleep(900);
+    }
+    // usa a oficina enquanto houver um nível com pelo menos `minimo` sobras limpas; devolve quantas vezes usou
+    async function usarOficina(servico, minimo, verbo, protegidos) {
+      let vezes = 0;
+      for (let rodada = 0; rodada < 10; rodada++) {
+        await abrirOficina(servico);
+        let usou = false;
+        for (const nb of $$('.oficina__nivel').filter(visivel)) {
+          if (nb.getAttribute('aria-selected') !== 'true') { nb.click(); await sleep(600); }
+          const limpos = $$('.oficina__grade .mochila__item').filter((b) => visivel(b) && sobraLimpa(b, protegidos));
+          if (limpos.length < minimo) continue;
+          const alvo = limpos.slice(0, 8);
+          for (const b of alvo) if (b.getAttribute('aria-selected') !== 'true') { b.click(); await sleep(150); }
+          await sleep(400);
+          const escolhidos = $$('.oficina__grade .mochila__item').filter((b) => visivel(b) && b.getAttribute('aria-selected') === 'true');
+          if (escolhidos.length !== alvo.length || escolhidos.some((b) => !sobraLimpa(b, protegidos))) { status(`ferreiro: conferência falhou (${verbo}) — cancelado`); return vezes; }
+          const acao = $('.bancada__acao', telaAtual() || document);
+          if (!acaoLivre(acao) || !new RegExp(verbo, 'i').test(acao.innerText)) { status(`ferreiro: botão ${verbo} indisponível (${acao?.innerText.replace(/\s+/g, ' ').trim() || '—'})`); return vezes; }
+          acao.click(); await sleep(1300);
+          const conf = $$('.aviso-novidades button, [role="dialog"] button, button[data-guia^="confirmar"]').filter(clicavel).find((b) => new RegExp(`^(Confirmar|Sim|${verbo})`, 'i').test(b.innerText.trim()));
+          if (conf) { conf.click(); await sleep(1300); }
+          await fecharResultados();
+          if (clicavel(g('fechar-abertura'))) { g('fechar-abertura').click(); await sleep(400); }
+          vezes++; usou = true; stats.oficina = (stats.oficina || 0) + 1; persistir();
+          break;
+        }
+        if (!usou) break;
+      }
+      await sairDeSubtelas();
+      return vezes;
+    }
+    async function cuidarDaOficina(itens) {
+      const { reservados } = decidirVenda(itens);
+      const protegidos = new Set(itens.filter((i) => reservados.includes(i.nome)).map((i) => i.titulo).filter(Boolean));
+      const sobras = itens.filter((i) => guardarParaOficina(i) && !reservados.includes(i.nome));
+      const porNivel = {}; for (const i of sobras) porNivel[i.nivel] = (porNivel[i.nivel] || 0) + i.copias;
+      const msgs = [];
+      if (CONFIG.desmancharSobras && sobras.some((i) => i.nivel >= 30)) {
+        const n = await usarOficina('servico-fragmentos', 1, 'Desmanchar', protegidos);
+        if (n) msgs.push(`desmanchou ${n} lote(s) em fragmentos`);
+      }
+      if (CONFIG.forjarSobras && Object.entries(porNivel).some(([nv, q]) => q >= 8 && (!CONFIG.desmancharSobras || +nv < 30))) {
+        const n = await usarOficina('servico-seguinte', 8, 'Forjar', protegidos);
+        if (n) msgs.push(`forjou ${n} item(ns) novo(s) ⚒️`);
+      }
+      if (msgs.length) status('ferreiro: ' + msgs.join(' · '));
+      return msgs.length > 0;
     }
 
     // ---------- dia a dia: recompensa diária, tarefa de caça do dia, Bestiário e mochila ----------
