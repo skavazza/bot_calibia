@@ -2520,7 +2520,7 @@
     for (const guia of ['card-evento', 'card-passe']) {
       const c = gv(guia); if (!c) continue;
       const linhas = c.innerText.split('\n').map((x) => x.trim()).filter(Boolean);
-      const nome = linhas[0] || guia, info = linhas.slice(1).join(' ');
+      const nome = linhas[0] || guia, info = linhas.slice(1).join(' · ');
       const aberto = !/Abre em|acabou|encerrad/i.test(info);
       const antes = eventos[nome];
       eventos[nome] = { aberto, info, quando: Date.now() };
@@ -2685,7 +2685,7 @@
       + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${top ? pct + '%' : 'Acompanhar'}</span>`;
     if (atalhoAcomp.dataset.html !== html) { atalhoAcomp.dataset.html = html; atalhoAcomp.innerHTML = html; atalhoAcomp.title = top ? `${top.nome}: ${fmt(top.tem)}/${fmt(top.total)} (arraste para mudar de lugar)` : 'Acompanhamento (arraste para mudar de lugar)'; }
   }
-  let janelaAcomp = null, desenhouAcomp = '';
+  let janelaAcomp = null, desenhouAcomp = '', tentouAcomp = 0;
   const HTML_JANELA_ACOMP = `<style>.ja{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.ja h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.ja .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.ja .it{display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px;border:1px solid #8a6a2f55;border-radius:8px;cursor:pointer;background:#3a2c1a66}.ja .it:hover{background:#3a2c1a}.ja .it.canto{border-color:#c9a04a}.ja .it.feito{border-color:#7fe08a99}.ja .ic{flex:none;width:40px;height:40px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center;overflow:hidden}.ja .ic img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}.ja .tx{flex:1;min-width:0;display:flex;flex-direction:column}.ja .top{display:flex;justify-content:space-between;gap:8px}.ja .top b:last-child{color:#ffd36b;white-space:nowrap}.ja .bar{height:6px;background:#1a140e;border-radius:3px;margin:3px 0 2px;overflow:hidden}.ja .bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a04a,#ffd36b)}.ja .it.feito .bar i{background:#7fe08a}.ja small{opacity:.75;font-size:11px}.ja .pv{color:#9fd3ff;font-size:11px;white-space:nowrap}.ja .tag{font-size:10px;color:#c9a04a}.ja .st{margin-top:8px;font-size:11px;opacity:.75}</style>
     <div class="ja"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_ACOMP}" alt="" style="width:24px;height:24px;object-fit:contain;image-rendering:pixelated">Acompanhamento</span><span><button class="x" data-ja="atualizar" title="Atualizar">↻</button><button class="x" data-ja="fechar" title="Fechar">✕</button></span></h3><div data-ja="lista"><div class="st">lendo o que você acompanha…</div></div><div class="st" data-ja="status"></div></div>`;
   async function abrirJanelaAcomp() {
@@ -2698,14 +2698,13 @@
       const linha = e.target.closest('[data-item]'); if (linha) abrirItemAcomp(linha.dataset.item);
     });
     desenhouAcomp = ''; renderJanelaAcomp();
-    if (!acompanhamento || Date.now() - acompanhamento.quando > 5 * 60000) executar('acomp');
   }
   function fecharJanelaAcomp() { if (!janelaAcomp) return; if (janelaAcomp.win) janelaAcomp.win.close(); else janelaAcomp.raiz.remove(); janelaAcomp = null; }
   function renderJanelaAcomp() {
     if (!janelaAcomp) return;
     const q = (k) => janelaAcomp.raiz.querySelector(`[data-ja="${k}"]`); if (!q('lista')) return;
     // com a janela aberta, relê a cada 15 min (a leitura de passagem cuida do resto)
-    if (acompanhamento && Date.now() - acompanhamento.quando > 15 * 60000 && !ocupado && !emLuta()) executar('acomp');
+    if ((!acompanhamento || Date.now() - acompanhamento.quando > 15 * 60000) && !ocupado && !emLuta() && Date.now() - tentouAcomp > 30000) { tentouAcomp = Date.now(); executar('acomp'); }
     const its = acompanhamento?.itens || [];
     q('status').textContent = `${acompanhamento ? `lido às ${new Date(acompanhamento.quando).toLocaleTimeString().slice(0, 5)} · ` : ''}${el('.bc-status').textContent}`;
     const prevs = its.map(previsao);
