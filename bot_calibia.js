@@ -70,6 +70,7 @@
     mercadoBaixarHoras: 48,        // ofertas do bot paradas há N horas têm o preço baixado (0 = nunca)
     mercadoBaixarPct: 10,          // quanto baixa por vez (%)
     desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
+    equiparMelhor: true,           // equipa sozinho o que o jogo marca como "Melhor que o seu"
     forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
   };
 
@@ -132,6 +133,7 @@
     oficina: salvo.oficina || 0,
     posAcomp: salvo.posAcomp || null,
     posChat: salvo.posChat || null,
+    equipados: salvo.equipados || 0,
     bestiario: salvo.bestiario || null,
     posConq: salvo.posConq || null,
   };
@@ -178,7 +180,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, equipados: stats.equipados,
       }));
     } catch {}
   };
@@ -304,6 +306,8 @@
         <h5>⚔️ Derrota em masmorra</h5>
         <div class="bc-cf"><span>Descer a dificuldade</span><input type="checkbox" data-cfg="descerAposDerrota"></div>
         <div class="bc-cf"><span>Pular a masmorra por <small>min (0 = não pula)</small></span><input type="number" min="0" max="1440" data-cfg="pausaAposDerrotaMin"></div>
+        <h5>🛡️ Equipamento</h5>
+        <div class="bc-cf"><span title="Equipa o que o jogo marca como Melhor que o seu: na hora, quando sai de um baú, e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda.">Equipar sozinho itens melhores</span><input type="checkbox" data-cfg="equiparMelhor"></div>
         <h5>🏷️ Mercado</h5>
         <div class="bc-cf"><span title="Equipamentos com + ou ★ que o jogo marca como piores ou de outra classe. Nunca selados, travados ou guardados para a Chave. O item anunciado sai da mochila e não volta; taxa de 2% ao anunciar.">Anunciar itens com + e ★ no Mercado</span><input type="checkbox" data-cfg="anunciarMercado"></div>
         <div class="bc-cf"><span>Só se pagar pelo menos <small>× o Comerciante</small></span><input type="number" min="1" max="100" data-cfg="mercadoFator"></div>
@@ -363,6 +367,7 @@
     ocupado = true; tarefaAtual = nome; render();
     const abaOrigem = abaAtual();
     try {
+      if (equiparDaAbertura()) await sleep(1200);
       if (clicavel(g('fechar-abertura'))) { g('fechar-abertura').click(); await sleep(500); }
       await t.fn();
     } catch (e) {
@@ -665,6 +670,7 @@
     if (ocupado || pausado || foraDoHorario() || emLuta() || Date.now() < esperaBaus) return;
     if (abaAntesDoTom || emTom()) { abaAnterior = null; return; } // você está no Tom: não mexe na tela
     try {
+      if (equiparDaAbertura()) return; // saiu algo melhor do baú: equipa em vez de fechar
       const fechar = g('fechar-abertura');
       if (clicavel(fechar)) { fechar.click(); return; }
 
@@ -810,6 +816,7 @@
       const grau = numero((nome.match(/\*(\d+)/) || [])[1]);
       itens.push({
         nome,
+        melhor: !!veredito && veredito.classList.contains('detalhe-item__veredito--melhor'),
         titulo: $('.detalhe-item__nome', painelItem || document)?.innerText.trim() || '',
         copias: copias[nome],
         base: !!veredito && (CONFIG.vereditosParaVender.some((c) => veredito.classList.contains(c)) || (venderQualidade.classe && !veredito.classList.contains('detalhe-item__veredito--melhor') && !/melhor/i.test(veredito.innerText))) && clicavel(g('destino-comerciante')),
@@ -850,6 +857,10 @@
     status('analisando equipamentos…');
     await abrirMochila();
     let itens = await lerEquipamentos();
+    if (CONFIG.equiparMelhor && itens.some((i) => i.melhor)) {
+      try { if (await equiparMelhores(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
+      catch (e) { console.error('[bot-calibia]', e); status('equipar: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
+    }
     if (CONFIG.anunciarMercado) {
       try { if (await anunciarNoMercado(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
       catch (e) { console.error('[bot-calibia]', e); status('mercado: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
@@ -2265,7 +2276,7 @@
     if (!avisouSemJogo && Date.now() - semJogoDesde > 60000) { avisouSemJogo = true; avisar('Calibia', 'O jogo saiu da tela: a sessão pode ter sido encerrada ou a conexão caiu.'); }
   }
   // estatísticas por dia (o que o bot fez) + taxas da caça lidas do jogo
-  const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'oficina', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
+  const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'oficina', 'equipados', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
   const fotoHist = Object.fromEntries(CAMPOS_HIST.map((k) => [k, stats[k]]));
   const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   let taxasCaca = null;
@@ -2302,7 +2313,7 @@
     q('agora').textContent = taxasCaca ? `${fmt(taxasCaca.xph)} XP/h${taxasCaca.ouroh != null ? ` · ${fmt(taxasCaca.ouroh)} ouro/h` : ''}` : 'não está caçando';
     const dias = Object.keys(historico).sort().reverse().slice(0, 7);
     const chave = JSON.stringify(dias.map((d) => [d, historico[d]])); if (chave === desenhouEst) return; desenhouEst = chave;
-    const COLS = [['baus', 'Baús'], ['vendidos', 'Itens'], ['ouro', 'Ouro'], ['anunciados', 'Mercado'], ['oficina', 'Ferreiro'], ['espolios', 'Espólios'], ['marcas', 'Marcas'], ['masm', 'Masm. V/D'], ['chefes', 'Chefes'], ['chaves', 'Chaves'], ['xph', 'XP/h máx']];
+    const COLS = [['baus', 'Baús'], ['vendidos', 'Itens'], ['ouro', 'Ouro'], ['anunciados', 'Mercado'], ['oficina', 'Ferreiro'], ['equipados', 'Equipou'], ['espolios', 'Espólios'], ['marcas', 'Marcas'], ['masm', 'Masm. V/D'], ['chefes', 'Chefes'], ['chaves', 'Chaves'], ['xph', 'XP/h máx']];
     const cel = (d, k) => (k === 'masm' ? `${fmt(d.vitorias || 0)}/${fmt(d.derrotas || 0)}` : fmt(d[k] || 0));
     const tot = {}; for (const d of dias) for (const k of CAMPOS_HIST) tot[k] = (tot[k] || 0) + (historico[d][k] || 0);
     tot.xph = Math.max(0, ...dias.map((d) => historico[d].xph || 0));
@@ -2354,6 +2365,41 @@
     localStorage.setItem(CHAVE, JSON.stringify(obj));
     location.reload();
   });
+
+  // ---------- Equipar sozinho o que o jogo marca como "Melhor que o seu" ----------
+  let equipandoAte = 0;
+  function equiparDaAbertura() {
+    // tela de abertura de baú: o jogo mostra "Equipar" quando sai algo melhor
+    if (!CONFIG.equiparMelhor || Date.now() < equipandoAte) return false;
+    const b = $$('.abertura__equipar').find(clicavel);
+    if (!b) return false;
+    b.click(); equipandoAte = Date.now() + 2000;
+    stats.equipados = (stats.equipados || 0) + 1; persistir();
+    status('equipou um item melhor que saiu do baú 🛡️'); avisar('🛡️ Equipamento novo', 'Equipei um item melhor que saiu do baú.');
+    return true;
+  }
+  async function confirmarEquipar() {
+    const conf = await esperar(() => $$('.aviso-novidades button, [role="dialog"] button').filter(clicavel).find((x) => /^(Equipar|Confirmar|Sim|Trocar|Usar)/i.test(x.innerText.trim())), 1500);
+    if (conf) { conf.click(); await sleep(900); }
+  }
+  async function equiparMelhores(itens) {
+    const nomes = [];
+    for (const it of itens.filter((i) => i.melhor)) {
+      g('categoria-mochila-equipamentos')?.click(); await sleep(400);
+      const item = gv('item-' + it.nome); if (!clicavel(item)) continue;
+      item.click(); await sleep(400);
+      const v = gv('veredito');
+      if (!v?.classList.contains('detalhe-item__veredito--melhor')) continue; // reconfere na hora
+      const b = gv('equipar'); if (!clicavel(b)) continue;
+      b.click(); await sleep(900);
+      await confirmarEquipar();
+      nomes.push(it.titulo || it.nome);
+      stats.equipados = (stats.equipados || 0) + 1; persistir();
+      await abrirMochila();
+    }
+    if (nomes.length) { status(`equipou ${nomes.join(', ')} 🛡️`); avisar('🛡️ Equipamento novo', `Equipei ${nomes.join(', ')}.`); }
+    return nomes.length;
+  }
 
   // ---------- Mercado: anuncia os equipamentos com + e ★ que você não usa ----------
   // Só o que o jogo marca como pior/de outra classe (como na venda), nunca selados, travados ou guardados p/ Chave,

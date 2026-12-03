@@ -79,6 +79,7 @@ Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam s
 - **Limites**: itens guardados para a Chave, chaves de masmorra em reserva, tempo máximo de luta e espólios que nunca são vendidos.
 - **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
 - **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.
+- **Equipamento**: equipar sozinho o que o jogo marca como *Melhor que o seu* — na hora, quando sai de um baú (botão Equipar da abertura), e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda (selados nunca são vendidos). Ligado por padrão.
 - **Mercado**: anunciar no Mercado, pelo preço sugerido, os equipamentos com **+** e **★** que o jogo marca como piores ou de outra classe (rendem muito mais que no Comerciante). Só anuncia se o Mercado pagar pelo menos 2× o Comerciante, nunca anuncia selados, travados ou guardados para a Chave e deixa 2 vagas de oferta livres para você. As ofertas que **o bot** anunciou e ficam paradas (48 h sem vender e sem ser "a próxima a vender") têm o preço baixado 10% de cada vez, nunca abaixo do mínimo do jogo nem de 2× o Comerciante; as ofertas que você mesmo anunciou nunca são mexidas. Desligado por padrão: o item anunciado sai da mochila e não volta (taxa de 2% ao anunciar).
 - **Ferreiro**: *desmanchar* as sobras de nível 30+ em fragmentos (que sobem o ★ do seu equipamento) e/ou *forjar* 8 sobras do mesmo nível em 1 item do nível seguinte para a sua classe. Sobra é item sem + e ★ que o jogo marca como pior ou de outra classe; o bot nunca usa itens com + ou ★, melhores que os seus, travados, selados ou guardados para a Chave. Com essas opções, as sobras ficam guardadas (não vão ao Comerciante) até a oficina usar, a não ser que a mochila esteja apertada ou o item seja de nível muito abaixo do seu. Desligado por padrão.
 - **Dia a dia**: pegar a recompensa diária no Menu; fazer as tarefas do dia do tipo *"Cace N min em X"* (o bot vai caçar lá até completar e depois volta); caçar para completar o **Bestiário** (opcional: sem contrato nem tarefa, caça onde falta menos para o próximo troféu); e avisar e antecipar a venda quando a mochila estiver quase cheia.
@@ -107,6 +108,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `notificar` | não | notificações do sistema |
 | `anunciarMercado` / `mercadoFator` / `mercadoVagasLivres` | não / 2 / 2 | anúncio automático no Mercado |
 | `mercadoBaixarHoras` / `mercadoBaixarPct` | 48 / 10 | baixar o preço das ofertas paradas do bot |
+| `equiparMelhor` | sim | equipar itens melhores |
 | `desmancharSobras` / `forjarSobras` | não / não | Ferreiro: desmanchar e forjar sobras |
 | `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
