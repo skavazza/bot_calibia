@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.28
+// @version      1.29
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -66,6 +66,10 @@
       descerAposDerrota: true,       // derrota na masmorra: desce um nível de dificuldade
       pausaAposDerrotaMin: 120,      // derrota na masmorra: pula ela por N minutos (0 = não pula)
       notificar: false,              // notificações do sistema (chefe, derrota, erro, sessão)
+      resgatarDiaria: true,          // pega a recompensa diária no Menu
+      missaoDeCaca: true,            // faz as tarefas do dia do tipo "Cace N min em X"
+      cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
+      mochilaMinLivres: 10,          // com até N espaços livres, avisa e antecipa a venda
     };
 
     // imagens do próprio jogo
@@ -158,13 +162,14 @@
     const derrotasDung = salvo.derrotasDung || {}; // masmorra: { ate, modo } depois de uma derrota
     const historico = salvo.historico || {};       // estatísticas por dia
     let naCidadeDesde = 0;
+    let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
     const persistir = () => {
       try {
         localStorage.setItem(CHAVE, JSON.stringify({
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca,
         }));
       } catch {}
     };
@@ -232,14 +237,14 @@
         <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div>
+        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div>
 
         <div class="bc-sep"></div>
         <h4>💰 Venda de equipamentos</h4>
         <button class="bc-toggle" data-t="venda">DESLIGADO</button>
         <div class="bc-linha"><span>Itens vendidos</span><b data-v="vendidos">0</b></div>
         <div class="bc-linha"><span>Ouro recebido</span><b data-v="ouro">0</b></div>
-        <div class="bc-linha"><span>Próxima venda</span><b data-v="proxVenda">—</b></div>
+        <div class="bc-linha"><span>Próxima venda</span><b data-v="proxVenda">—</b></div><div class="bc-linha"><span>Espaços na mochila</span><b data-v2="mochila">—</b></div>
         <div class="bc-raridades"><label title="Vende também os itens de guerreiro/arqueiro/mago que o Tom pede na Chave do Deserto"><input type="checkbox" data-o="venderChave">Vender também os itens da Chave</label></div>
         <div class="bc-raridades"><span class="bc-dica">Vender também:</span><label title="itens aprimorados (+1, +2…)"><input type="checkbox" data-q="mais">Com +</label><label title="itens com grau (★)"><input type="checkbox" data-q="grau">Com ★</label></div>
 <div class="bc-raridades"><label title="Vende também os itens da sua classe que o jogo não marca como piores (ex.: iguais ao que você usa). Nunca vende os marcados como Melhor."><input type="checkbox" data-q="classe">Da minha classe, mesmo não marcados como piores</label></div>
@@ -289,6 +294,11 @@
           <h5>⚔️ Derrota em masmorra</h5>
           <div class="bc-cf"><span>Descer a dificuldade</span><input type="checkbox" data-cfg="descerAposDerrota"></div>
           <div class="bc-cf"><span>Pular a masmorra por <small>min (0 = não pula)</small></span><input type="number" min="0" max="1440" data-cfg="pausaAposDerrotaMin"></div>
+          <h5>📅 Dia a dia</h5>
+          <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
+          <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
+          <div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
+          <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
           <h5>🔔 Avisos</h5>
           <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
           <h5>💾 Backup</h5>
@@ -323,6 +333,7 @@
       chefes: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerChefes() },
       chaves: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerChaves() },
       masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
+      diaria: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoDia() },
       retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
     };
 
@@ -527,7 +538,7 @@
     const foraDaRotina = () => !!estadoTxt() && !estaCacando() && !estaNaCidade();
     const lugarAtual = () => ($('.barra-lugar')?.innerText.split('\n')[0] || '').trim();
     // fica na área do contrato até a luta estar liberada (abates + espólios da área)
-    const areaAlvo = () => (contrato && !contrato.lutaPronta && contrato.area) || areaCaca;
+    const areaAlvo = () => (contrato && !contrato.lutaPronta && contrato.area) || areaExtra() || areaCaca;
     // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
     const cacaDoContrato = () => !!(contrato && !contrato.lutaPronta && contrato.area);
     const precisaTrocarArea = () => {
@@ -543,7 +554,7 @@
       const lugar = lugarAtual();
       if (!lugar) return;
       if (!areaCaca) { areaCaca = lugar; persistir(); return; }
-      if (lugar === contrato?.area || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe não vira área de caça
+      if (lugar === contrato?.area || lugar === areaExtra() || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe não vira área de caça
       if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
     }
 
@@ -2306,10 +2317,86 @@
       location.reload();
     });
 
+    // ---------- dia a dia: recompensa diária, tarefa de caça do dia, Bestiário e mochila ----------
+    function missaoAtiva() { return !!(CONFIG.missaoDeCaca && missaoCaca?.area && missaoCaca.feito < missaoCaca.meta && Date.now() - missaoCaca.quando < 24 * 3600000); }
+    function areaBestiario() {
+      if (!CONFIG.cacarBestiario || !stats.bestiario?.monstros) return null;
+      const porArea = {};
+      for (const m of stats.bestiario.monstros) { if (m.tier === 'ouro' || !m.meta || !(m.tem > 0) || !m.area) continue; porArea[m.area] = Math.max(porArea[m.area] || 0, m.tem / m.meta); }
+      const melhor = Object.entries(porArea).sort((a, b) => b[1] - a[1])[0];
+      return melhor ? melhor[0] : null;
+    }
+    // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Bestiário
+    function areaExtra() { return (missaoAtiva() && missaoCaca.area) || areaBestiario() || null; }
+    function motivoDaCaca() {
+      if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
+      if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
+      if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
+      return 'sua área de caça';
+    }
+    async function abrirCardDoMenu(guia) {
+      gv('aba-opcoes')?.click(); await sleep(500); await sairDeSubtelas();
+      const c = await esperar(() => clicavel(gv(guia)) && gv(guia), 4000);
+      if (!c) throw new Error('o Menu não abriu');
+      return c;
+    }
+    async function cuidarDoDia() {
+      const msgs = [];
+      if (CONFIG.resgatarDiaria) {
+        const card = await abrirCardDoMenu('card-diaria');
+        if (/Volte amanhã|já pegou/i.test(card.innerText)) msgs.push('diária já resgatada');
+        else {
+          card.click(); await sleep(1000);
+          const b = $$('button', telaAtual() || document).filter(clicavel).find((x) => /Pegar|Resgatar|Receber|Coletar|Ganhar|Abrir/i.test(x.innerText) && !x.classList.contains('botao-voltar'));
+          if (b) { b.click(); await sleep(1500); await confirmarAvisos(); await fecharResultados(); if (clicavel(g('fechar-abertura'))) g('fechar-abertura').click(); msgs.push('recompensa diária resgatada 🎁'); }
+          else msgs.push('diária: botão de pegar não apareceu');
+          await sairDeSubtelas();
+        }
+      }
+      if (CONFIG.missaoDeCaca) {
+        const card = await abrirCardDoMenu('card-missoes'); card.click(); await sleep(900);
+        const cat = await esperar(() => clicavel(gv('categoria-dia')) && gv('categoria-dia'), 4000);
+        if (cat) { cat.click(); await sleep(900); }
+        const t = textoTela();
+        const m = t.match(/Cace (\d+) min (?:em|na|no|nos|nas) ([^\n]+?)\.\s*\n(?:[^\n]*\n){0,3}?\s*Feito: (\d+) min de (\d+) min/);
+        missaoCaca = m ? { area: m[2].trim(), feito: +m[3], meta: +m[4], quando: Date.now() } : null;
+        persistir();
+        msgs.push(missaoCaca ? (missaoCaca.feito < missaoCaca.meta ? `tarefa do dia: caçar em ${missaoCaca.area} (${missaoCaca.feito}/${missaoCaca.meta} min)` : 'tarefa de caça do dia feita ✓') : 'nenhuma tarefa de caça hoje');
+        await sairDeSubtelas();
+      }
+      status(msgs.join(' · ') || 'dia: nada a fazer');
+    }
+    // mochila: "Espaços: 56 / 132" — avisa e antecipa a venda quando faltar espaço
+    let avisouMochila = false;
+    function lerMochila() {
+      const m = $$('.tela__conteudo').filter(visivel).map((e) => e.innerText).join('\n').match(/Espaços:\s*(\d+)\s*\/\s*(\d+)/);
+      if (!m) return;
+      stats.mochila = { usados: +m[1], total: +m[2] };
+      const livres = stats.mochila.total - stats.mochila.usados;
+      if (livres <= CONFIG.mochilaMinLivres && !avisouMochila) {
+        avisouMochila = true;
+        for (const n of ['venda', 'espolios', 'colecao']) if (tarefas[n].ligada && tarefas[n].proxima > Date.now() + 5000) tarefas[n].proxima = Date.now() + 5000;
+        status(`mochila quase cheia (${livres} espaços livres): vendendo antes`);
+        avisar('🎒 Mochila quase cheia', `Só ${livres} espaços livres. O bot vai vender o que puder.`);
+      } else if (livres > CONFIG.mochilaMinLivres + 5) avisouMochila = false;
+    }
+    let tickDia = 0;
+    function diaTick() {
+      // estimativa da tarefa do dia enquanto caça na área dela (o jogo atualiza na próxima leitura)
+      if (missaoAtiva() && estaCacando() && lugarAtual() === missaoCaca.area) missaoCaca.feito += 1 / 60;
+      if (++tickDia % 3 === 0) lerMochila();
+      const mo = el('[data-v2="mochila"]'); if (mo) mo.textContent = stats.mochila ? `${stats.mochila.usados} / ${stats.mochila.total}` : '—';
+      const mv = el('[data-v2="motivo"]'); if (mv) { const t = motivoDaCaca(); if (mv.textContent !== t) mv.textContent = t; }
+      if (CONFIG.cacarBestiario && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário atualizado
+    }
+    const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
+    for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
+    ligarDia();
+
     window.botCalibia = api;
     window.botBaus = api; // compatibilidade
 
-    timerRelogio = setInterval(() => { try { extrasTick(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
