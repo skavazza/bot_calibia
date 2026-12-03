@@ -17,3 +17,9 @@ Ideias de melhoria anotadas em 02/12/2026. Marque `[x]` quando ficar pronto.
 - [x] **8. Notificações do sistema** — chefe vencido, derrota em masmorra, erro repetido e sessão encerrada, mesmo com a aba em segundo plano.
 - [x] **9. Estatísticas** — ouro e XP por hora, chaves gastas, vitórias por masmorra, espólios vendidos, por dia.
 - [x] **10. Exportar e importar configurações** — levar escolhas e contadores de um navegador para outro.
+
+## Rodada 2 (02/12/2026)
+- [x] **11. Desmanchar sobras** — no Ferreiro, sobras de nível 30+ viram fragmentos para subir o ★ (opcional).
+- [x] **12. Forjar 8 em 1** — no Ferreiro, 8 sobras do mesmo nível viram 1 item do nível seguinte (opcional).
+- [ ] **13. Baixar preço parado no Mercado** — baixar aos poucos o preço das ofertas do bot que não vendem (ideia guardada).
+- [ ] **14. Aviso de eventos** — notificar quando abrir um evento ou o Chefe do Mundo despertar (ideia guardada).
