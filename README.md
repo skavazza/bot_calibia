@@ -12,7 +12,9 @@ Automação para o jogo de navegador [Calibia](https://calibia.com.br). Abre ba�
 2. Abra **[bot_calibia.user.js](https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js)**. O Tampermonkey mostra a tela de instalação; clique em **Instalar**.
 3. Abra o jogo em `calibia.com.br`. O painel aparece sozinho depois do login.
 
-O script tem endereço de atualização: o Tampermonkey busca as versões novas deste repositório sozinho. Também dá para buscar na hora em *Painel do Tampermonkey → Verificar atualizações*.
+O script tem endereço de atualização: o Tampermonkey busca as versões novas deste repositório sozinho, uma vez por dia. Para buscar na hora, abra o painel do Tampermonkey e clique em *Verificar atualizações de scripts de usuário*.
+
+> **Já tinha uma versão antiga (até a 1.22) colada no editor?** Ela não sabe de onde se atualizar. Abra o link de instalação acima uma vez e clique em **Reinstalar**: ela é substituída pela versão do GitHub e passa a se atualizar sozinha. Se o link mostrar só o código, use *Painel do Tampermonkey → Utilitários → Importar de URL* com o mesmo link.
 
 ### Console (sem extensão)
 
