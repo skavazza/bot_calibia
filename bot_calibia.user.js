@@ -2736,7 +2736,8 @@
     const meuNome = () => (infoCabecalho().split(/\s+/)[0] || '').trim();
     const estiloChat = document.createElement('style');
     estiloChat.id = 'bot-calibia-chat-oculto';
-    estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important}';
+    // o jogo esconde a cena quando o chat abre: com o chat fora da tela, a cena continua aparecendo
+  estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important} .tela:has(> .painel.chat) > .tela__conteudo{display:flex!important}';
     function lerChatDoJogo() {
       const chat = $('.painel.chat'); if (!chat) return;
       const ids = new Set(mensagensChat.map((x) => x.id)); const eu = meuNome(); let chegaram = 0;
