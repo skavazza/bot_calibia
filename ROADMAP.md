@@ -3,7 +3,7 @@
 Ideias de melhoria anotadas em 02/12/2026. Marque `[x]` quando ficar pronto.
 
 ## Ganho direto
-- [ ] **1. Vender no Mercado** — anunciar no Mercado os itens com + e ★ que não são usados (rendem até ~10x mais que no Comerciante), pelo preço sugerido do jogo; o resto continua indo ao Comerciante.
+- [x] **1. Vender no Mercado** — anunciar no Mercado os itens com + e ★ que não são usados (rendem até ~10x mais que no Comerciante), pelo preço sugerido do jogo; o resto continua indo ao Comerciante.
 - [x] **2. Caçar para o Bestiário** (opcional, desligado por padrão) — nos intervalos sem contrato, caçar na área onde falta menos para o próximo troféu (os troféus enchem os Pontos de Encanto).
 - [x] **3. Recompensa diária e tarefas do dia** — pega a recompensa diária no Menu e faz as tarefas do dia do tipo "Cace N min em X" (as missões do Ancião já são entregues sozinhas pelo jogo).
 

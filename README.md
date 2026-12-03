@@ -55,7 +55,7 @@ Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janel
 Por padrão, o bot nunca vende:
 
 - itens **travados** ou **selados**;
-- itens com **+** (aprimorados) ou **★** (grau), a não ser que **Com +** / **Com ★** estejam marcados;
+- itens com **+** (aprimorados) ou **★** (grau), a não ser que **Com +** / **Com ★** estejam marcados (ou que o anúncio no Mercado esteja ligado: aí eles vão para o Mercado);
 - itens da sua classe que o jogo não marca como piores, a não ser que **"Da minha classe, mesmo não marcados como piores"** esteja marcado. Mesmo com essa opção, os marcados como *Melhor* nunca são vendidos;
 - os itens de classe (arma, escudo, aljava ou livro, nível 10+) que a Chave do Deserto pede: guarda os de menor nível, 2 por classe, a não ser que **"Vender também os itens da Chave"** esteja marcado;
 - os espólios protegidos (`Moeda de Escaravelho`) e os que o contrato de chefe em andamento ainda pede.
@@ -77,6 +77,7 @@ Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam s
 - **Limites**: itens guardados para a Chave, chaves de masmorra em reserva, tempo máximo de luta e espólios que nunca são vendidos.
 - **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
 - **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.
+- **Mercado**: anunciar no Mercado, pelo preço sugerido, os equipamentos com **+** e **★** que o jogo marca como piores ou de outra classe (rendem muito mais que no Comerciante). Só anuncia se o Mercado pagar pelo menos 2× o Comerciante, nunca anuncia selados, travados ou guardados para a Chave e deixa 2 vagas de oferta livres para você. Desligado por padrão: o item anunciado sai da mochila e não volta (taxa de 2% ao anunciar).
 - **Dia a dia**: pegar a recompensa diária no Menu; fazer as tarefas do dia do tipo *"Cace N min em X"* (o bot vai caçar lá até completar e depois volta); caçar para completar o **Bestiário** (opcional: sem contrato nem tarefa, caça onde falta menos para o próximo troféu); e avisar e antecipar a venda quando a mochila estiver quase cheia.
 - **Notificações do sistema**: chefe vencido ou perdido, derrota em masmorra, erro repetido e jogo fora do ar (sessão encerrada). O navegador pede permissão na primeira vez.
 - **Backup**: *exportar* baixa um arquivo `.json` (e copia o texto) com configurações, escolhas e contadores; *importar* cola esse texto em outro navegador.
@@ -100,6 +101,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `cacarSempre` | não | volta a caçar se ficar parado na cidade |
 | `descerAposDerrota` / `pausaAposDerrotaMin` | sim / 120 | reação a derrota em masmorra |
 | `notificar` | não | notificações do sistema |
+| `anunciarMercado` / `mercadoFator` / `mercadoVagasLivres` | não / 2 / 2 | anúncio automático no Mercado |
 | `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
