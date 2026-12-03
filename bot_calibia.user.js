@@ -2485,11 +2485,13 @@
       const s = await esperar(() => clicavel(gv('servico-minhas')) && gv('servico-minhas'), 4000);
       if (!s) throw new Error('o Mercado não abriu');
       s.click();
-      if (!(await esperar(() => $$('.mercado__linha').some(visivel), 5000))) { await sairDeSubtelas(); return 0; }
+      // as linhas aparecem antes dos dados da fila (~0,6 s): espera todas terem os dados
+      if (!(await esperar(() => { const ls = $$('.mercado__linha').filter(visivel); return ls.length && ls.every((l) => l.querySelector('[data-guia^="fila-"]')); }, 8000))) { await sairDeSubtelas(); return 0; }
       await sleep(400);
       const linhas = () => $$('.mercado__linha').filter(visivel).map((l) => ({ l, nome: l.querySelector('[data-guia^="fila-"]')?.getAttribute('data-guia').slice(5) || '', preco: numero(l.querySelector('.comerciante__ouro')?.innerText || 0), fila: l.querySelector('[data-guia^="fila-"]')?.innerText || '', com: numero((l.innerText.match(/Comerciante paga ([\d.]+)/) || [])[1]) }));
       // ofertas do bot que sumiram da lista foram vendidas
       const presentes = linhas(); const usadas = new Set();
+      if (!presentes.length || presentes.some((p) => !p.nome)) { await sairDeSubtelas(); return 0; } // leitura incompleta: não mexe em nada
       ofertasBot = ofertasBot.filter((o) => { const i = presentes.findIndex((p, k) => !usadas.has(k) && p.nome === o.nome); if (i < 0) return false; usadas.add(i); return true; });
       let baixadas = 0;
       for (const o of ofertasBot) {
