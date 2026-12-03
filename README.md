@@ -29,8 +29,8 @@ Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os cont
 | Seção | O que faz |
 |---|---|
 | 🎁 **Baús** | Abre os baús da mochila assim que aparecem e conta quantos abriu. |
-| 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo fica a **área de caça** lembrada pelo bot. |
-| 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*. |
+| 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo ficam a **área de caça** lembrada pelo bot e o **motivo da caça agora** (contrato, tarefa do dia, Bestiário ou a sua área). |
+| 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*, e mostra os espaços ocupados da mochila. |
 | 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. |
 | 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Doa antes de vender, para a venda não levar o que falta. |
 
@@ -77,6 +77,7 @@ Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam s
 - **Limites**: itens guardados para a Chave, chaves de masmorra em reserva, tempo máximo de luta e espólios que nunca são vendidos.
 - **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
 - **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.
+- **Dia a dia**: pegar a recompensa diária no Menu; fazer as tarefas do dia do tipo *"Cace N min em X"* (o bot vai caçar lá até completar e depois volta); caçar para completar o **Bestiário** (opcional: sem contrato nem tarefa, caça onde falta menos para o próximo troféu); e avisar e antecipar a venda quando a mochila estiver quase cheia.
 - **Notificações do sistema**: chefe vencido ou perdido, derrota em masmorra, erro repetido e jogo fora do ar (sessão encerrada). O navegador pede permissão na primeira vez.
 - **Backup**: *exportar* baixa um arquivo `.json` (e copia o texto) com configurações, escolhas e contadores; *importar* cola esse texto em outro navegador.
 
@@ -99,6 +100,9 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `cacarSempre` | não | volta a caçar se ficar parado na cidade |
 | `descerAposDerrota` / `pausaAposDerrotaMin` | sim / 120 | reação a derrota em masmorra |
 | `notificar` | não | notificações do sistema |
+| `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
+| `cacarBestiario` | não | caçar para completar o Bestiário |
+| `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
 
 ## Pelo console
 
