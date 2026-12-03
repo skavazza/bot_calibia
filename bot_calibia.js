@@ -25,7 +25,7 @@
   document.getElementById('bot-calibia-painel')?.remove();
   document.getElementById('bot-calibia-tom')?.remove();
   document.getElementById('bot-calibia-janela-tom')?.remove();
-  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-acomp')?.remove(); document.getElementById('bot-calibia-janela-acomp')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
+  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-acomp')?.remove(); document.getElementById('bot-calibia-janela-acomp')?.remove(); document.getElementById('bot-calibia-chat')?.remove(); document.getElementById('bot-calibia-janela-chat')?.remove(); document.getElementById('bot-calibia-chat-oculto')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
   document.getElementById('bot-calibia-chefes')?.remove();
   document.getElementById('bot-calibia-janela-chefes')?.remove();
   document.getElementById('bot-calibia-chaves')?.remove();
@@ -131,6 +131,7 @@
     anunciados: salvo.anunciados || 0,
     oficina: salvo.oficina || 0,
     posAcomp: salvo.posAcomp || null,
+    posChat: salvo.posChat || null,
     bestiario: salvo.bestiario || null,
     posConq: salvo.posConq || null,
   };
@@ -177,7 +178,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat,
       }));
     } catch {}
   };
@@ -1294,7 +1295,7 @@
       for (const n of Object.keys(tarefas)) desligar(n, true);
       status('tudo parado');
     },
-    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); },
+    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); },
     config: CONFIG,
     stats,
     raridades,
@@ -2720,10 +2721,108 @@
     q('lista').innerHTML = html || '<div class="st">nada lido ainda — toque em ↻ (precisa estar caçando)</div>';
   }
 
+  // ---------- Chat em janela separada ----------
+  // Com a janela aberta, o chat do jogo fica aberto mas escondido (fora da tela) e a janela copia as mensagens.
+  // O que você escreve aqui vai para o campo do jogo e é enviado por ele. Avisa quando alguém escreve @seu nome.
+  const IMG_CHAT = location.origin + '/assets/ui/chat.webp';
+  let mensagensChat = [], chatNaoLidas = 0, chatLido = false, abriuChatDoJogo = false;
+  const meuNome = () => (infoCabecalho().split(/\s+/)[0] || '').trim();
+  const estiloChat = document.createElement('style');
+  estiloChat.id = 'bot-calibia-chat-oculto';
+  estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important}';
+  function lerChatDoJogo() {
+    const chat = $('.painel.chat'); if (!chat) return;
+    const ids = new Set(mensagensChat.map((x) => x.id)); const eu = meuNome(); let chegaram = 0;
+    for (const m of $$('.chat-msg', chat)) {
+      const x = { nome: $('.chat-msg__nome', m)?.innerText.trim() || '', nivel: $('.chat-msg__nivel', m)?.innerText.trim() || '', titulo: $('.chat-msg__titulo', m)?.innerText.trim() || '', hora: $('.chat-msg__hora', m)?.innerText.trim() || '', texto: $('.chat-msg__texto', m)?.innerText.trim() || '', rosto: $('.chat-msg__rosto img', m)?.getAttribute('src') || '', minha: m.classList.contains('chat-msg--minha'), patrono: !!m.querySelector('.nome-patrono') };
+      if (!x.texto && !x.nome) continue;
+      x.id = `${x.nome}|${x.hora}|${x.texto}`;
+      if (ids.has(x.id)) continue;
+      ids.add(x.id); mensagensChat.push(x);
+      if (chatLido && !x.minha) {
+        chegaram++;
+        if (eu && new RegExp(`@${eu}\\b`, 'i').test(x.texto)) { status(`💬 ${x.nome} falou com você`); avisar(`💬 ${x.nome} falou com você`, x.texto); }
+      }
+    }
+    chatLido = true;
+    if (mensagensChat.length > 200) mensagensChat = mensagensChat.slice(-200);
+    if (chegaram && !janelaChat) chatNaoLidas += chegaram;
+  }
+  // mantém o chat do jogo aberto (escondido) enquanto a janela estiver aberta
+  function manterChatAberto() {
+    if (!janelaChat) return;
+    if (!document.getElementById(estiloChat.id)) document.head.appendChild(estiloChat);
+    if (ocupado || emLuta() || abaAtual() !== 'aba-caca') return;
+    const b = $$('.chat-na-caca__botao').find(visivel);
+    if (b && b.getAttribute('aria-pressed') !== 'true') { b.click(); abriuChatDoJogo = true; }
+  }
+  async function enviarNoChat(texto) {
+    texto = texto.trim().slice(0, 200); if (!texto) return false;
+    let entrada = $('.painel.chat .chat__entrada');
+    if (!entrada) {
+      if (ocupado) { status('chat: o bot está ocupado, a mensagem vai quando ele terminar'); if (!(await esperar(() => !ocupado, 60000))) return false; }
+      gv('aba-caca')?.click(); await sleep(500);
+      const b = $$('.chat-na-caca__botao').find(visivel); if (b && b.getAttribute('aria-pressed') !== 'true') { b.click(); abriuChatDoJogo = true; }
+      entrada = await esperar(() => $('.painel.chat .chat__entrada'), 4000);
+      if (!entrada) { status('chat: não consegui abrir o chat do jogo'); return false; }
+    }
+    const tipo = $$('.painel.chat .chat__tipo').find((t) => /Conversa/i.test(t.innerText)); if (tipo && tipo.getAttribute('aria-selected') !== 'true') { tipo.click(); await sleep(200); }
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(entrada, texto);
+    entrada.dispatchEvent(new Event('input', { bubbles: true }));
+    const enviar = await esperar(() => { const e = $('.painel.chat .chat__enviar'); return e && !e.disabled && e; }, 2000);
+    if (!enviar) { status('chat: o botão Enviar não liberou'); return false; }
+    enviar.click();
+    await esperar(() => !$('.painel.chat .chat__entrada')?.value, 3000);
+    return true;
+  }
+  const atalhoChat = fazAtalho('bot-calibia-chat', 'Chat (arraste para mudar de lugar)', 'posChat', [() => innerWidth - 80, () => innerHeight - 600], () => abrirJanelaChat());
+  function atualizarAtalhoChat() {
+    const n = chatNaoLidas;
+    const html = `<img src="${IMG_CHAT}" alt="" style="position:absolute;inset:7px 8px 14px;width:calc(100% - 16px);height:calc(100% - 21px);object-fit:contain;image-rendering:pixelated">`
+      + (n ? `<span style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#c0392b;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center;box-sizing:border-box">${n > 99 ? '99+' : n}</span>` : '')
+      + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Chat</span>`;
+    if (atalhoChat.dataset.html !== html) { atalhoChat.dataset.html = html; atalhoChat.innerHTML = html; }
+  }
+  let janelaChat = null, desenhouChat = '';
+  const HTML_JANELA_CHAT = `<style>.jx{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;height:100%;display:flex;flex-direction:column}.jx h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;flex:none}.jx .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jx .lista{flex:1;min-height:200px;max-height:60vh;overflow-y:auto;padding-right:4px}.jx .m{display:flex;gap:7px;margin-top:6px}.jx .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jx .c{flex:1;min-width:0}.jx .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jx .n{font-weight:700;color:#ffd36b;cursor:pointer;font-size:12px}.jx .n.pat{color:#e89cff}.jx .t{opacity:.6}.jx .h{margin-left:auto;opacity:.55}.jx .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jx .m.eu{flex-direction:row-reverse}.jx .m.eu .tx{background:#2f5a3a;border-radius:8px 0 8px 8px}.jx .m.eu .l{flex-direction:row-reverse}.jx .m.eu .c{text-align:right}.jx .m.ment .tx{outline:1px solid #ffd36b}.jx form{display:flex;gap:6px;margin-top:8px;flex:none}.jx input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:6px 8px}.jx button.env{border:0;border-radius:6px;background:#c9a04a;color:#2a2118;font-weight:700;padding:0 12px;cursor:pointer}.jx button.env:disabled{opacity:.5}.jx .st{font-size:11px;opacity:.7;margin-top:4px;flex:none}</style>
+    <div class="jx"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CHAT}" alt="" style="width:24px;height:24px;object-fit:contain">Chat de todos</span><button class="x" data-jx="fechar" title="Fechar">✕</button></h3><div class="lista" data-jx="lista"><div class="st">abrindo o chat do jogo…</div></div><form data-jx="form"><input data-jx="campo" maxlength="200" placeholder="Escreva para todos..." autocomplete="off"><button class="env" type="submit">Enviar</button></form><div class="st" data-jx="status">Clique num nome para responder com @.</div></div>`;
+  async function abrirJanelaChat() {
+    if (janelaChat) { janelaChat.win?.focus(); return; }
+    janelaChat = await criarJanela('bot-calibia-janela-chat', 380, 560, HTML_JANELA_CHAT, () => { janelaChat = null; soltarChatDoJogo(); });
+    chatNaoLidas = 0; desenhouChat = '';
+    const q = (k) => janelaChat.raiz.querySelector(`[data-jx="${k}"]`);
+    janelaChat.raiz.addEventListener('click', (e) => {
+      if (e.target.closest('[data-jx="fechar"]')) return fecharJanelaChat();
+      const n = e.target.closest('[data-nome]'); if (n) { const c = q('campo'); c.value = `@${n.dataset.nome} ` + c.value.replace(/^@\S+\s*/, ''); c.focus(); }
+    });
+    q('form').addEventListener('submit', async (e) => {
+      e.preventDefault(); const c = q('campo'), botao = janelaChat.raiz.querySelector('.env'); const texto = c.value;
+      if (!texto.trim()) return;
+      botao.disabled = true; q('status').textContent = 'enviando…';
+      const ok = await enviarNoChat(texto);
+      if (janelaChat) { botao.disabled = false; if (ok) c.value = ''; q('status').textContent = ok ? 'enviada ✓' : 'não foi — veja o status do bot'; }
+    });
+    manterChatAberto(); renderJanelaChat();
+  }
+  function soltarChatDoJogo() {
+    document.getElementById(estiloChat.id)?.remove();
+    if (abriuChatDoJogo) { const b = $$('.chat-na-caca__botao').find(visivel); if (b?.getAttribute('aria-pressed') === 'true') b.click(); abriuChatDoJogo = false; }
+  }
+  function fecharJanelaChat() { if (!janelaChat) return; if (janelaChat.win) janelaChat.win.close(); else janelaChat.raiz.remove(); janelaChat = null; soltarChatDoJogo(); }
+  function renderJanelaChat() {
+    if (!janelaChat) return;
+    const lista = janelaChat.raiz.querySelector('[data-jx="lista"]'); if (!lista) return;
+    const chave = mensagensChat.length ? mensagensChat[mensagensChat.length - 1].id + mensagensChat.length : ''; if (chave === desenhouChat) return; desenhouChat = chave;
+    const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+    const eu = meuNome(), rx = eu ? new RegExp(`@${eu}\\b`, 'i') : null;
+    lista.innerHTML = mensagensChat.map((x) => `<div class="m${x.minha ? ' eu' : ''}${rx && rx.test(x.texto) && !x.minha ? ' ment' : ''}"><img class="r" src="${esc(urlJogo(x.rosto))}" alt=""><div class="c"><div class="l"><span class="n${x.patrono ? ' pat' : ''}" data-nome="${esc(x.nome)}" title="Responder">${esc(x.nome)}</span><span class="t">${esc(x.nivel)}${x.titulo ? ' · ' + esc(x.titulo) : ''}</span><span class="h">${esc(x.hora)}</span></div><div class="tx">${esc(x.texto)}</div></div></div>`).join('') || '<div class="st">sem mensagens ainda — o chat abre quando o herói estiver na tela de caça</div>';
+    if (noFim) lista.scrollTop = lista.scrollHeight;
+  }
+
   window.botCalibia = api;
   window.botBaus = api; // compatibilidade
 
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez
