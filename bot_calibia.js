@@ -51,6 +51,7 @@
     chavesDeReserva: 0,            // não usa as últimas N chaves
     contratoACadaMin: 5,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
     conquistasACadaMin: 30,        // com "Atualizar sozinho" ligado, relê as Conquistas
+    acompanharACadaMin: 15,       // com a janela do Acompanhamento aberta, relê a cada N minutos
     lutaMaxMin: 25,                // tempo máximo esperando uma masmorra/luta terminar
     horarioAtivo: false,           // só funciona entre horarioInicio e horarioFim
     horarioInicio: '08:00',
@@ -287,6 +288,7 @@
         <div class="bc-cf"><span>Entrada em masmorra</span><input type="number" min="1" max="240" data-cfg="masmorraACadaMin"></div>
         <div class="bc-cf"><span>Checagem de contrato</span><input type="number" min="1" max="240" data-cfg="contratoACadaMin"></div>
         <div class="bc-cf"><span>Leitura das Conquistas</span><input type="number" min="5" max="720" data-cfg="conquistasACadaMin"></div>
+        <div class="bc-cf"><span title="Só enquanto a janela do Acompanhamento estiver aberta; os números do canto da caça também se atualizam sozinhos">Leitura do Acompanhamento</span><input type="number" min="2" max="240" data-cfg="acompanharACadaMin"></div>
         <div class="bc-cf"><span>Visita à mochila (baús) <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
         <h5>🛡️ Limites</h5>
         <div class="bc-cf"><span title="Itens de arma/escudo/aljava/livro guardados por classe para a Chave do Deserto">Itens guardados p/ Chave <small>por classe</small></span><input type="number" min="0" max="20" data-cfg="reservaPorClasse"></div>
@@ -2703,8 +2705,8 @@
   function renderJanelaAcomp() {
     if (!janelaAcomp) return;
     const q = (k) => janelaAcomp.raiz.querySelector(`[data-ja="${k}"]`); if (!q('lista')) return;
-    // com a janela aberta, relê a cada 15 min (a leitura de passagem cuida do resto)
-    if ((!acompanhamento || Date.now() - acompanhamento.quando > 15 * 60000) && !ocupado && !emLuta() && Date.now() - tentouAcomp > 30000) { tentouAcomp = Date.now(); executar('acomp'); }
+    // com a janela aberta, relê a cada CONFIG.acompanharACadaMin min (a leitura de passagem cuida do resto)
+    if ((!acompanhamento || Date.now() - acompanhamento.quando > CONFIG.acompanharACadaMin * 60000) && !ocupado && !emLuta() && Date.now() - tentouAcomp > 30000) { tentouAcomp = Date.now(); executar('acomp'); }
     const its = acompanhamento?.itens || [];
     q('status').textContent = `${acompanhamento ? `lido às ${new Date(acompanhamento.quando).toLocaleTimeString().slice(0, 5)} · ` : ''}${el('.bc-status').textContent}`;
     const prevs = its.map(previsao);
