@@ -34,7 +34,11 @@ Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os cont
 | 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. |
 | 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Doa antes de vender, para a venda não levar o que falta. |
 
-O painel pode ser arrastado pela barra de título e minimizado no **–**.
+O painel pode ser arrastado pela barra de título e minimizado no **–**. No topo ficam também:
+
+- **⏸️ / ▶️ Pausar tudo**: nenhuma tarefa nova começa até você retomar (a que estiver em andamento termina). O topo do painel fica vermelho enquanto está pausado.
+- **📊 Estatísticas**: uma tabela com o que o bot fez em cada dia (baús, itens e ouro, espólios e Marcas, masmorras vencidas/perdidas, chefes, chaves) e o XP/h e ouro/h da caça atual, lidos do jogo. Guarda até 30 dias.
+- **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
 
@@ -67,7 +71,16 @@ Antes de confirmar qualquer venda ou doação, o bot confere se só os itens cer
 
 ## Configuração
 
-Os intervalos e limites ficam no objeto `CONFIG`, no começo do script:
+Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam salvas no navegador:
+
+- **Intervalos** de cada tarefa e da visita à mochila.
+- **Limites**: itens guardados para a Chave, chaves de masmorra em reserva, tempo máximo de luta e espólios que nunca são vendidos.
+- **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
+- **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.
+- **Notificações do sistema**: chefe vencido ou perdido, derrota em masmorra, erro repetido e jogo fora do ar (sessão encerrada). O navegador pede permissão na primeira vez.
+- **Backup**: *exportar* baixa um arquivo `.json` (e copia o texto) com configurações, escolhas e contadores; *importar* cola esse texto em outro navegador.
+
+Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 
 | Opção | Padrão | Para quê |
 |---|---|---|
@@ -82,6 +95,10 @@ Os intervalos e limites ficam no objeto `CONFIG`, no começo do script:
 | `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
 | `espoliosProtegidos` | `['Moeda de Escaravelho']` | espólios que nunca são vendidos |
 | `lutaMaxMin` | 25 | tempo máximo esperando uma luta acabar |
+| `horarioAtivo` / `horarioInicio` / `horarioFim` | não / 08:00 / 23:00 | horário de funcionamento |
+| `cacarSempre` | não | volta a caçar se ficar parado na cidade |
+| `descerAposDerrota` / `pausaAposDerrotaMin` | sim / 120 | reação a derrota em masmorra |
+| `notificar` | não | notificações do sistema |
 
 ## Pelo console
 
@@ -102,6 +119,7 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 |---|---|
 | [`bot_calibia.user.js`](bot_calibia.user.js) | versão para Tampermonkey (carrega sozinha e se atualiza pelo GitHub) |
 | [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |
+| [`ROADMAP.md`](ROADMAP.md) | ideias de melhoria e o que já foi feito |
 
 ## Licença
 
