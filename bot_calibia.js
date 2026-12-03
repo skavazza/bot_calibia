@@ -25,7 +25,7 @@
   document.getElementById('bot-calibia-painel')?.remove();
   document.getElementById('bot-calibia-tom')?.remove();
   document.getElementById('bot-calibia-janela-tom')?.remove();
-  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
+  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-acomp')?.remove(); document.getElementById('bot-calibia-janela-acomp')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
   document.getElementById('bot-calibia-chefes')?.remove();
   document.getElementById('bot-calibia-janela-chefes')?.remove();
   document.getElementById('bot-calibia-chaves')?.remove();
@@ -129,6 +129,7 @@
     conquistas: salvo.conquistas || null,
     anunciados: salvo.anunciados || 0,
     oficina: salvo.oficina || 0,
+    posAcomp: salvo.posAcomp || null,
     bestiario: salvo.bestiario || null,
     posConq: salvo.posConq || null,
   };
@@ -165,6 +166,7 @@
   const historico = salvo.historico || {};       // estatísticas por dia
   let naCidadeDesde = 0;
   let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
+  let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
   let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
   const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
   let revisouPrecos = salvo.revisouPrecos || 0;
@@ -174,7 +176,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp,
       }));
     } catch {}
   };
@@ -348,6 +350,7 @@
     chaves: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerChaves() },
     masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
     diaria: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoDia() },
+    acomp: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerAcompanhamento() },
     retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
   };
 
@@ -1244,7 +1247,7 @@
     pararConquistas() { lembrar('conquistas', false); desligar('conquistas'); },
     chefesAgora() { return executar('chefes'); },
     chavesAgora() { return executar('chaves'); },
-    masmorrasAgora() { return executar('masmorrasLer'); },
+    masmorrasAgora() { return executar('masmorrasLer'); }, acompanharAgora() { return executar('acomp'); },
     // Mostra o que seria vendido/guardado, sem vender: await botCalibia.simular()
     async simular() {
       if (ocupado) return 'ocupado';
@@ -1289,7 +1292,7 @@
       for (const n of Object.keys(tarefas)) desligar(n, true);
       status('tudo parado');
     },
-    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); },
+    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); },
     config: CONFIG,
     stats,
     raridades,
@@ -2605,10 +2608,121 @@
   for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
   ligarDia();
 
+  // ---------- Acompanhamento: tudo o que você começou (contratos, chaves, mascote…) num painel flutuante ----------
+  // Lê o diálogo "Escolher" do quadro "Acompanhando" da caça (abre e fecha sem mudar nada) e, de passagem,
+  // as linhas do quadro quando ele está aberto. Mostra todos os itens (não só os 3 do canto) e uma previsão de término.
+  const IMG_ACOMP = location.origin + '/assets/ui/pedido.webp';
+  const amostrasAcomp = {}; // nome -> [[ms, tem]] para estimar o ritmo
+  const fracao = (t) => { const m = String(t).match(/([\d.]+)\s*\/\s*([\d.]+)/); return m ? [numero(m[1]), numero(m[2])] : [null, null]; };
+  function anotarAmostra(nome, tem) {
+    const a = (amostrasAcomp[nome] ||= []);
+    if (!a.length || a[a.length - 1][1] !== tem) a.push([Date.now(), tem]);
+    while (a.length > 30 || (a.length > 2 && Date.now() - a[0][0] > 3 * 3600000)) a.shift();
+  }
+  function previsao(i) {
+    const a = amostrasAcomp[i.nome]; if (!a || a.length < 2 || i.tem == null || !i.total || i.tem >= i.total) return '';
+    const [t0, v0] = a[0], [t1, v1] = a[a.length - 1]; const ritmo = (v1 - v0) / ((t1 - t0) / 60000); // por minuto
+    if (!(ritmo > 0)) return '';
+    const min = Math.ceil((i.total - i.tem) / ritmo);
+    return min < 60 ? `≈ ${min} min` : min < 48 * 60 ? `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `≈ ${Math.round(min / 1440)} dias`;
+  }
+  function guardarAcomp(itens) {
+    for (const i of itens) if (i.tem != null) anotarAmostra(i.nome, i.tem);
+    if (JSON.stringify(itens) !== JSON.stringify(acompanhamento?.itens)) { acompanhamento = { itens, quando: Date.now() }; persistir(); }
+    else acompanhamento.quando = Date.now();
+  }
+  // leitura de passagem: o diálogo "Escolher" aberto (por você) ou as linhas do quadro da caça
+  function lerTelaAcomp() {
+    const ops = $$('.acompanhar-opcao').filter(visivel);
+    if (ops.length) {
+      guardarAcomp(ops.map((o) => { const sub = $('.acompanhar-opcao__sub', o)?.innerText.trim() || ''; const [tem, total] = fracao(sub); return { nome: $('.acompanhar-opcao__nome', o)?.innerText.trim() || '', sub, img: $('img', o)?.getAttribute('src') || '', tem, total, noCanto: $('[role="switch"]', o)?.getAttribute('aria-checked') === 'true' }; }).filter((i) => i.nome));
+      return;
+    }
+    const linhas = $$('.acompanhando__linha').filter(visivel);
+    if (!linhas.length || !acompanhamento?.itens) return;
+    let mudou = false;
+    const itens = acompanhamento.itens.map((i) => ({ ...i }));
+    for (const l of linhas) {
+      const nome = $('.acompanhando__nome', l)?.innerText.trim() || ''; const [tem, total] = fracao($('.acompanhando__conta', l)?.innerText || '');
+      const it = itens.find((x) => x.nome === nome || x.nome.endsWith(' ' + nome));
+      if (it && tem != null && it.tem !== tem) {
+        it.tem = tem; it.total = total || it.total;
+        it.sub = it.sub.replace(/[\d.]+\s*\/\s*[\d.]+/, `${tem.toLocaleString('pt-BR')}/${(total || it.total).toLocaleString('pt-BR')}`);
+        mudou = true;
+      }
+    }
+    if (mudou) guardarAcomp(itens);
+  }
+  async function lerAcompanhamento() {
+    status('acompanhamento: lendo…');
+    gv('aba-caca')?.click(); await sleep(500); await sairDeSubtelas();
+    const ic = await esperar(() => visivel(gv('acompanhando')) && gv('acompanhando'), 4000);
+    if (!ic) throw new Error('o quadro "Acompanhando" não apareceu (só aparece na caça)');
+    const estavaFechado = ic.getAttribute('aria-expanded') !== 'true';
+    if (estavaFechado) { ic.click(); await sleep(500); }
+    const esc = await esperar(() => clicavel($$('.acompanhando__escolher').find(visivel)) && $$('.acompanhando__escolher').find(visivel), 3000);
+    if (!esc) throw new Error('botão Escolher não apareceu');
+    esc.click();
+    if (await esperar(() => $$('.acompanhar-opcao').some(visivel), 4000)) { await sleep(300); lerTelaAcomp(); }
+    const fechar = $$('.acompanhar-janela__fechar').find(visivel); fechar?.click(); await sleep(400);
+    if (estavaFechado && gv('acompanhando')?.getAttribute('aria-expanded') === 'true') { gv('acompanhando').click(); await sleep(300); }
+    status('acompanhamento: atualizado');
+  }
+  async function abrirItemAcomp(nome) {
+    const chefe = (nome.match(/^Contrato d[oa]s? (.+)$/) || [])[1];
+    if (chefe) return abrirChefeNoJogo(chefe);
+    const m = masmorrasConhecidas.find((x) => x.chave === nome || nome.endsWith(x.nome.replace(/^Masmorra /, '')));
+    if (m) return abrirChaveNoJogo(m.nome);
+    return abrirTomNoJogo(); // mascote e o resto: o Tom
+  }
+  const atalhoAcomp = fazAtalho('bot-calibia-acomp', 'Acompanhamento (arraste para mudar de lugar)', 'posAcomp', [() => innerWidth - 80, () => innerHeight - 530], () => abrirJanelaAcomp());
+  function atualizarAtalhoAcomp() {
+    const its = (acompanhamento?.itens || []).filter((i) => i.total);
+    const top = its.filter((i) => i.tem < i.total).sort((a, b) => b.tem / b.total - a.tem / a.total)[0];
+    const pct = top ? Math.round((top.tem / top.total) * 100) : 0;
+    const html = `<img src="${IMG_ACOMP}" alt="" style="position:absolute;inset:6px 8px 14px;width:calc(100% - 16px);height:calc(100% - 20px);object-fit:contain;image-rendering:pixelated">`
+      + (top ? `<span style="position:absolute;left:8px;right:8px;bottom:12px;height:3px;background:#1a140e;border-radius:2px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:#ffd36b"></i></span>` : '')
+      + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${top ? pct + '%' : 'Acompanhar'}</span>`;
+    if (atalhoAcomp.dataset.html !== html) { atalhoAcomp.dataset.html = html; atalhoAcomp.innerHTML = html; atalhoAcomp.title = top ? `${top.nome}: ${fmt(top.tem)}/${fmt(top.total)} (arraste para mudar de lugar)` : 'Acompanhamento (arraste para mudar de lugar)'; }
+  }
+  let janelaAcomp = null, desenhouAcomp = '';
+  const HTML_JANELA_ACOMP = `<style>.ja{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.ja h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.ja .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.ja .it{display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px;border:1px solid #8a6a2f55;border-radius:8px;cursor:pointer;background:#3a2c1a66}.ja .it:hover{background:#3a2c1a}.ja .it.canto{border-color:#c9a04a}.ja .it.feito{border-color:#7fe08a99}.ja .ic{flex:none;width:40px;height:40px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center;overflow:hidden}.ja .ic img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}.ja .tx{flex:1;min-width:0;display:flex;flex-direction:column}.ja .top{display:flex;justify-content:space-between;gap:8px}.ja .top b:last-child{color:#ffd36b;white-space:nowrap}.ja .bar{height:6px;background:#1a140e;border-radius:3px;margin:3px 0 2px;overflow:hidden}.ja .bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a04a,#ffd36b)}.ja .it.feito .bar i{background:#7fe08a}.ja small{opacity:.75;font-size:11px}.ja .pv{color:#9fd3ff;font-size:11px;white-space:nowrap}.ja .tag{font-size:10px;color:#c9a04a}.ja .st{margin-top:8px;font-size:11px;opacity:.75}</style>
+    <div class="ja"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_ACOMP}" alt="" style="width:24px;height:24px;object-fit:contain;image-rendering:pixelated">Acompanhamento</span><span><button class="x" data-ja="atualizar" title="Atualizar">↻</button><button class="x" data-ja="fechar" title="Fechar">✕</button></span></h3><div data-ja="lista"><div class="st">lendo o que você acompanha…</div></div><div class="st" data-ja="status"></div></div>`;
+  async function abrirJanelaAcomp() {
+    if (janelaAcomp) { janelaAcomp.win?.focus(); return; }
+    janelaAcomp = await criarJanela('bot-calibia-janela-acomp', 330, 430, HTML_JANELA_ACOMP, () => { janelaAcomp = null; });
+    janelaAcomp.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ja]');
+      if (b?.dataset.ja === 'fechar') return fecharJanelaAcomp();
+      if (b?.dataset.ja === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return executar('acomp'); }
+      const linha = e.target.closest('[data-item]'); if (linha) abrirItemAcomp(linha.dataset.item);
+    });
+    desenhouAcomp = ''; renderJanelaAcomp();
+    if (!acompanhamento || Date.now() - acompanhamento.quando > 5 * 60000) executar('acomp');
+  }
+  function fecharJanelaAcomp() { if (!janelaAcomp) return; if (janelaAcomp.win) janelaAcomp.win.close(); else janelaAcomp.raiz.remove(); janelaAcomp = null; }
+  function renderJanelaAcomp() {
+    if (!janelaAcomp) return;
+    const q = (k) => janelaAcomp.raiz.querySelector(`[data-ja="${k}"]`); if (!q('lista')) return;
+    // com a janela aberta, relê a cada 15 min (a leitura de passagem cuida do resto)
+    if (acompanhamento && Date.now() - acompanhamento.quando > 15 * 60000 && !ocupado && !emLuta()) executar('acomp');
+    const its = acompanhamento?.itens || [];
+    q('status').textContent = `${acompanhamento ? `lido às ${new Date(acompanhamento.quando).toLocaleTimeString().slice(0, 5)} · ` : ''}${el('.bc-status').textContent}`;
+    const prevs = its.map(previsao);
+    const chave = JSON.stringify([its, prevs]); if (chave === desenhouAcomp) return; desenhouAcomp = chave;
+    let html = '';
+    its.forEach((i, k) => {
+      const pct = i.total ? Math.min(100, Math.round((i.tem / i.total) * 100)) : 0; const feito = i.total && i.tem >= i.total;
+      const resto = i.sub.replace(/^[\d.]+\s*\/\s*[\d.]+\s*/, '');
+      html += `<div class="it${i.noCanto ? ' canto' : ''}${feito ? ' feito' : ''}" data-item="${esc(i.nome)}" title="Clique para abrir no jogo"><span class="ic"><img src="${esc(urlJogo(i.img))}" alt=""></span><span class="tx"><span class="top"><b>${esc(i.nome)}</b><b>${i.total ? `${fmt(i.tem)}/${fmt(i.total)}` : ''}</b></span><span class="bar"><i style="width:${pct}%"></i></span><span class="top"><small>${esc(resto)}${i.noCanto ? ' · <span class="tag">no canto da caça</span>' : ''}</small><span class="pv">${feito ? '✓ pronto' : prevs[k]}</span></span></span></div>`;
+    });
+    q('lista').innerHTML = html || '<div class="st">nada lido ainda — toque em ↻ (precisa estar caçando)</div>';
+  }
+
   window.botCalibia = api;
   window.botBaus = api; // compatibilidade
 
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez
