@@ -21,5 +21,5 @@ Ideias de melhoria anotadas em 02/12/2026. Marque `[x]` quando ficar pronto.
 ## Rodada 2 (02/12/2026)
 - [x] **11. Desmanchar sobras** — no Ferreiro, sobras de nível 30+ viram fragmentos para subir o ★ (opcional).
 - [x] **12. Forjar 8 em 1** — no Ferreiro, 8 sobras do mesmo nível viram 1 item do nível seguinte (opcional).
-- [ ] **13. Baixar preço parado no Mercado** — baixar aos poucos o preço das ofertas do bot que não vendem (ideia guardada).
-- [ ] **14. Aviso de eventos** — notificar quando abrir um evento ou o Chefe do Mundo despertar (ideia guardada).
+- [x] **13. Baixar preço parado no Mercado** — só nas ofertas que o bot anunciou: 10% a cada 48 h parada, com piso.
+- [x] **14. Aviso de eventos** — eventos do Menu (ex.: Natal) no painel e notificação quando abrem. Chefe do Mundo ainda não.
