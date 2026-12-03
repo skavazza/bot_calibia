@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.31
+// @version      1.32
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -73,6 +73,8 @@
       anunciarMercado: false,        // anuncia no Mercado os equipamentos com + e ★ que seriam vendidos
       mercadoFator: 2,               // só anuncia se o Mercado pagar pelo menos N × o Comerciante
       mercadoVagasLivres: 2,         // vagas de oferta que o bot deixa livres para você
+      mercadoBaixarHoras: 48,        // ofertas do bot paradas há N horas têm o preço baixado (0 = nunca)
+      mercadoBaixarPct: 10,          // quanto baixa por vez (%)
       desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
@@ -170,13 +172,16 @@
     const historico = salvo.historico || {};       // estatísticas por dia
     let naCidadeDesde = 0;
     let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
+    let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
+    const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
+    let revisouPrecos = salvo.revisouPrecos || 0;
     const persistir = () => {
       try {
         localStorage.setItem(CHAVE, JSON.stringify({
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos,
         }));
       } catch {}
     };
@@ -244,7 +249,7 @@
         <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div>
+        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div>
 
         <div class="bc-sep"></div>
         <h4>💰 Venda de equipamentos</h4>
@@ -305,6 +310,8 @@
           <div class="bc-cf"><span title="Equipamentos com + ou ★ que o jogo marca como piores ou de outra classe. Nunca selados, travados ou guardados para a Chave. O item anunciado sai da mochila e não volta; taxa de 2% ao anunciar.">Anunciar itens com + e ★ no Mercado</span><input type="checkbox" data-cfg="anunciarMercado"></div>
           <div class="bc-cf"><span>Só se pagar pelo menos <small>× o Comerciante</small></span><input type="number" min="1" max="100" data-cfg="mercadoFator"></div>
           <div class="bc-cf"><span>Vagas de oferta deixadas para você</span><input type="number" min="0" max="50" data-cfg="mercadoVagasLivres"></div>
+          <div class="bc-cf"><span title="Só as ofertas que o bot anunciou; as suas ficam como estão. Baixar preço é de graça.">Baixar preço parado depois de <small>horas (0 = nunca)</small></span><input type="number" min="0" max="720" data-cfg="mercadoBaixarHoras"></div>
+          <div class="bc-cf"><span>Baixar <small>% por vez</small></span><input type="number" min="1" max="50" data-cfg="mercadoBaixarPct"></div>
           <h5>⚒️ Ferreiro</h5>
           <div class="bc-cf"><span title="Sobras de nível 30 ou mais (sem + e ★) viram fragmentos, que sobem o ★ do seu equipamento">Desmanchar sobras (nível 30+)</span><input type="checkbox" data-cfg="desmancharSobras"></div>
           <div class="bc-cf"><span title="Guarda as sobras (sem + e ★) até juntar 8 do mesmo nível e forja 1 item do nível seguinte para a sua classe">Forjar 8 sobras em 1 item</span><input type="checkbox" data-cfg="forjarSobras"></div>
@@ -847,6 +854,11 @@
       if (CONFIG.anunciarMercado) {
         try { if (await anunciarNoMercado(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
         catch (e) { console.error('[bot-calibia]', e); status('mercado: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
+      }
+      if (CONFIG.anunciarMercado && CONFIG.mercadoBaixarHoras > 0 && ofertasBot.length && Date.now() - revisouPrecos > 6 * 3600000) {
+        revisouPrecos = Date.now(); persistir();
+        try { await revisarPrecos(); } catch (e) { console.error('[bot-calibia]', e); status('mercado: ' + e.message); await sairDeSubtelas(); }
+        await abrirMochila(); itens = await lerEquipamentos();
       }
       if (CONFIG.desmancharSobras || CONFIG.forjarSobras) {
         try { if (await cuidarDaOficina(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
@@ -2385,7 +2397,7 @@
             const l = gv('anunciar-' + it.nome); return !visivel(l) || (numero((l.innerText.match(/(\d+)\s*na mochila/) || [])[1]) || 1) < qtdAntes;
           }, 5000);
           if (!ok) throw new Error(`não consegui confirmar o anúncio de ${it.nome}`);
-          feitos++; total += valor; stats.anunciados = (stats.anunciados || 0) + 1; persistir();
+          feitos++; total += valor; stats.anunciados = (stats.anunciados || 0) + 1; ofertasBot.push({ nome: it.nome, preco: valor, quando: Date.now() }); persistir();
         }
       }
       await sairDeSubtelas();
@@ -2464,6 +2476,61 @@
       return msgs.length > 0;
     }
 
+    // ---------- Mercado: baixa aos poucos o preço das ofertas que o BOT criou e não vendem ----------
+    // Só ofertas anunciadas pelo bot (as suas ficam como estão). Depois de CONFIG.mercadoBaixarHoras sem vender e sem ser
+    // "a próxima a vender", baixa CONFIG.mercadoBaixarPct %, sem passar do mínimo do jogo nem de mercadoFator × o Comerciante.
+    async function revisarPrecos() {
+      if (!ofertasBot.length) return 0;
+      await abrirMochila(); gv('atalho-mercado')?.click();
+      const s = await esperar(() => clicavel(gv('servico-minhas')) && gv('servico-minhas'), 4000);
+      if (!s) throw new Error('o Mercado não abriu');
+      s.click();
+      if (!(await esperar(() => $$('.mercado__linha').some(visivel), 5000))) { await sairDeSubtelas(); return 0; }
+      await sleep(400);
+      const linhas = () => $$('.mercado__linha').filter(visivel).map((l) => ({ l, nome: l.querySelector('[data-guia^="fila-"]')?.getAttribute('data-guia').slice(5) || '', preco: numero(l.querySelector('.comerciante__ouro')?.innerText || 0), fila: l.querySelector('[data-guia^="fila-"]')?.innerText || '', com: numero((l.innerText.match(/Comerciante paga ([\d.]+)/) || [])[1]) }));
+      // ofertas do bot que sumiram da lista foram vendidas
+      const presentes = linhas(); const usadas = new Set();
+      ofertasBot = ofertasBot.filter((o) => { const i = presentes.findIndex((p, k) => !usadas.has(k) && p.nome === o.nome); if (i < 0) return false; usadas.add(i); return true; });
+      let baixadas = 0;
+      for (const o of ofertasBot) {
+        if (Date.now() - o.quando < CONFIG.mercadoBaixarHoras * 3600000) continue;
+        const p = linhas().find((x) => x.nome === o.nome && x.preco === o.preco) || linhas().find((x) => x.nome === o.nome);
+        if (!p || /próxima a vender/i.test(p.fila)) { o.quando = Date.now(); continue; }
+        p.l.querySelector('[data-guia^="preco-"]')?.click();
+        const dlg = await esperar(() => $$('.aviso-novidades').find((d) => visivel(d) && /Mudar o preço/i.test(d.innerText)), 4000);
+        if (!dlg) break;
+        const faixa = dlg.innerText.match(/De ([\d.]+) a ([\d.]+)/);
+        const minimo = Math.max(faixa ? numero(faixa[1]) : 0, Math.ceil(CONFIG.mercadoFator * Math.max(1, p.com)));
+        const novo = Math.max(minimo, Math.floor(p.preco * (1 - CONFIG.mercadoBaixarPct / 100)));
+        const cancelar = () => $$('button', dlg).find((b) => /^Cancelar$/i.test(b.innerText.trim()))?.click();
+        if (novo >= p.preco) { cancelar(); await sleep(400); o.quando = Date.now(); continue; } // já está no piso
+        const inp = dlg.querySelector('input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, String(novo));
+        inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(300);
+        const mudar = $$('button', dlg).find((b) => /Mudar preço/i.test(b.innerText) && clicavel(b));
+        if (!mudar || numero(inp.value) !== novo) { cancelar(); await sleep(400); continue; }
+        mudar.click(); await sleep(1200);
+        o.preco = novo; o.quando = Date.now(); baixadas++;
+      }
+      persistir(); await sairDeSubtelas();
+      if (baixadas) status(`mercado: baixou o preço de ${baixadas} oferta(s) paradas`);
+      return baixadas;
+    }
+    // ---------- eventos do Menu (ex.: "Natal · Abre em 13h") ----------
+    function verEventos() {
+      for (const guia of ['card-evento', 'card-passe']) {
+        const c = gv(guia); if (!c) continue;
+        const linhas = c.innerText.split('\n').map((x) => x.trim()).filter(Boolean);
+        const nome = linhas[0] || guia, info = linhas.slice(1).join(' ');
+        const aberto = !/Abre em|acabou|encerrad/i.test(info);
+        const antes = eventos[nome];
+        eventos[nome] = { aberto, info, quando: Date.now() };
+        if (aberto && antes && !antes.aberto) { status(`🎉 evento aberto: ${nome}`); avisar('🎉 Evento aberto', `${nome}: ${info}`); }
+      }
+      persistir();
+    }
+
     // ---------- dia a dia: recompensa diária, tarefa de caça do dia, Bestiário e mochila ----------
     function missaoAtiva() { return !!(CONFIG.missaoDeCaca && missaoCaca?.area && missaoCaca.feito < missaoCaca.meta && Date.now() - missaoCaca.quando < 24 * 3600000); }
     function areaBestiario() {
@@ -2484,6 +2551,7 @@
     async function abrirCardDoMenu(guia) {
       gv('aba-opcoes')?.click(); await sleep(500); await sairDeSubtelas();
       const c = await esperar(() => clicavel(gv(guia)) && gv(guia), 4000);
+      try { verEventos(); } catch {}
       if (!c) throw new Error('o Menu não abriu');
       return c;
     }
@@ -2534,6 +2602,8 @@
       if (++tickDia % 3 === 0) lerMochila();
       const mo = el('[data-v2="mochila"]'); if (mo) mo.textContent = stats.mochila ? `${stats.mochila.usados} / ${stats.mochila.total}` : '—';
       const mv = el('[data-v2="motivo"]'); if (mv) { const t = motivoDaCaca(); if (mv.textContent !== t) mv.textContent = t; }
+      const ev = Object.entries(eventos).sort((a, b) => b[1].aberto - a[1].aberto).find(([nome, e]) => e.aberto || /Abre em/i.test(e.info));
+      const evl = el('[data-v2="evento-linha"]'); if (evl) { evl.style.display = ev ? '' : 'none'; if (ev) el('[data-v2="evento"]').textContent = `${ev[0]} · ${ev[1].aberto ? 'aberto!' : ev[1].info.replace(/^.*?(Abre em [^·]+).*$/i, '$1').trim()}`; }
       if (CONFIG.cacarBestiario && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário atualizado
     }
     const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
