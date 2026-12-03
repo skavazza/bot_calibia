@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.25
+// @version      1.26
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -70,6 +70,7 @@
     const $ = (sel, raiz = document) => raiz.querySelector(sel);
     const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
     const g = (guia) => $(`[data-guia="${guia}"]`);
+    const gv = (guia) => [...document.querySelectorAll(`[data-guia="${guia}"]`)].find((e) => e.offsetParent !== null) || g(guia); // a cópia visível
     const visivel = (e) => !!e && e.offsetParent !== null;
     const clicavel = (e) => visivel(e) && !e.disabled;
     const numero = (txt) => parseInt(String(txt).replace(/\D/g, ''), 10) || 0;
@@ -887,20 +888,23 @@
       g('aba-mapa')?.click();
       await sleep(400);
       await sairDeSubtelas();
-      if (!(await esperar(() => visivel(g('aba-mapa-dungeons'))))) throw new Error('mapa não abriu');
-      g('aba-mapa-dungeons').click();
-      const card = await esperar(() => clicavel(g(id)) && g(id));
+      if (!(await esperar(() => visivel(gv('aba-mapa-dungeons'))))) throw new Error('mapa não abriu');
+      let card = null;
+      for (let tentativa = 0; tentativa < 2 && !card; tentativa++) {
+        gv('aba-mapa-dungeons').click();
+        card = await esperar(() => clicavel(gv(id)) && gv(id), 6000);
+      }
       if (!card) throw new Error('masmorra não encontrada no mapa');
       card.click();
       const MODOS = ['normal', 'dificil', 'pesadelo'];
       let modo = MODOS.includes(modoDe(id)) ? modoDe(id) : 'normal';
-      if (!(await esperar(() => visivel(g('categoria-' + modo)) || visivel(g('categoria-normal'))))) throw new Error('tela da masmorra não abriu');
+      if (!(await esperar(() => visivel(gv('categoria-' + modo)) || visivel(gv('categoria-normal'))))) throw new Error('tela da masmorra não abriu');
       // modo ainda travado nesta masmorra: usa o maior liberado
-      while (MODOS.indexOf(modo) > 0 && (!g('categoria-' + modo) || g('categoria-' + modo).classList.contains('categorias__item--travada'))) modo = MODOS[MODOS.indexOf(modo) - 1];
+      while (MODOS.indexOf(modo) > 0 && (!gv('categoria-' + modo) || gv('categoria-' + modo).classList.contains('categorias__item--travada'))) modo = MODOS[MODOS.indexOf(modo) - 1];
       // se o modo já deu todo o Domínio o jogo bloqueia ("Domínio completo · siga no Difícil"): sobe um modo
       for (let i = MODOS.indexOf(modo); i < MODOS.length; i++) {
         modo = MODOS[i];
-        const aba = g('categoria-' + modo);
+        const aba = gv('categoria-' + modo);
         if (!aba || aba.classList.contains('categorias__item--travada')) { status(`masmorra: os modos liberados já deram todo o Domínio (${modo})`); return; }
         if (aba.getAttribute('aria-selected') !== 'true') { aba.click(); await sleep(500); }
         // espera o modo ficar selecionado e o botão dele aparecer (a tela troca com atraso)
@@ -1816,7 +1820,7 @@
     async function abrirMasmorraNoJogo(id) {
       if (!(await esperarBotLivre())) return;
       if (emLuta()) { status('não dá para abrir durante a luta'); return; }
-      try { await abrirListaDeMasmorras(); g(id)?.click(); } catch (e) { status('masmorras: ' + e.message); }
+      try { await abrirListaDeMasmorras(); gv(id)?.click(); } catch (e) { status('masmorras: ' + e.message); }
     }
     const modoDe = (id) => masmorraModos[id] || (id === CONFIG.masmorraId ? masmorraModo : 'normal');
     const chavesDe = (id) => {
