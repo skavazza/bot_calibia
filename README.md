@@ -43,6 +43,8 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
+**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes).
+
 
 Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janela. A janela abre em *picture-in-picture* quando o navegador permite; senão, flutua dentro da página.
 

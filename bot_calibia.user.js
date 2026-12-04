@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.43
+// @version      1.44
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -81,6 +81,7 @@
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
+      barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
 
@@ -304,7 +305,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -1330,7 +1331,7 @@
         for (const n of Object.keys(tarefas)) desligar(n, true);
         status('tudo parado');
       },
-      destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -2930,6 +2931,31 @@
       lista.innerHTML = mensagensChat.map((x) => `<div class="m${x.minha ? ' eu' : ''}${rx && rx.test(x.texto) && !x.minha ? ' ment' : ''}"><img class="r" src="${esc(urlJogo(x.rosto))}" alt=""><div class="c"><div class="l"><span class="n${x.patrono ? ' pat' : ''}" data-nome="${esc(x.nome)}" title="Responder">${esc(x.nome)}</span><span class="t">${esc(x.nivel)}${x.titulo ? ' · ' + esc(x.titulo) : ''}</span><span class="h">${esc(x.hora)}</span></div><div class="tx">${esc(x.texto)}</div></div></div>`).join('') || '<div class="st">sem mensagens ainda — o chat abre quando o herói estiver na tela de caça</div>';
       if (noFim) lista.scrollTop = lista.scrollHeight;
     }
+
+    // ---------- Barra fixa dos ícones ----------
+    // Junta todos os ícones flutuantes do bot numa barra presa na beirada da tela (⚙️ → Barra dos ícones).
+    const barraAtalhos = document.createElement('div');
+    barraAtalhos.id = 'bot-calibia-barra';
+    const estiloBarra = document.createElement('style');
+    estiloBarra.id = 'bot-calibia-barra-estilo';
+    estiloBarra.textContent = `#bot-calibia-barra{position:fixed;z-index:2147483646;display:flex;align-items:center;gap:8px;padding:8px;background:#1b140ee6;border:2px solid #8a6a2f;border-radius:14px;box-shadow:0 4px 14px #0008;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;scrollbar-width:none}
+#bot-calibia-barra[data-lado=esquerda]{left:6px;top:50%;transform:translateY(-50%);flex-direction:column}
+#bot-calibia-barra[data-lado=direita]{right:6px;top:50%;transform:translateY(-50%);flex-direction:column}
+#bot-calibia-barra[data-lado=topo]{top:6px;left:50%;transform:translateX(-50%);flex-direction:row}
+#bot-calibia-barra[data-lado=baixo]{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
+#bot-calibia-barra > *{position:static!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}`;
+    barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
+    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat];
+    function aplicarBarra() {
+      const lado = CONFIG.barraAtalhos || 'esquerda';
+      if (lado === 'solto') { for (const a of ATALHOS_DA_BARRA()) if (a.parentNode === barraAtalhos) document.body.appendChild(a); barraAtalhos.remove(); estiloBarra.remove(); return; }
+      if (!estiloBarra.isConnected) document.head.appendChild(estiloBarra);
+      barraAtalhos.dataset.lado = lado;
+      if (!barraAtalhos.isConnected) document.body.appendChild(barraAtalhos);
+      for (const a of ATALHOS_DA_BARRA()) barraAtalhos.appendChild(a); // mantém a ordem
+    }
+    aplicarBarra();
+    painel.querySelector('[data-cfg="barraAtalhos"]').addEventListener('change', () => setTimeout(aplicarBarra, 0));
 
     // ---------- Tela do jogo para desktop ----------
     // O jogo é desenhado como celular (coluna 9:16 que escala pela largura). Aqui ele passa a escalar pela ALTURA
