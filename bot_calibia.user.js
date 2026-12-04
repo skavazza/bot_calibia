@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.47
+// @version      1.48
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2999,6 +2999,8 @@
 .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])){display:block!important;column-width:calc(620 * var(--px));column-gap:calc(16 * var(--px))}
 .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])) > *{break-inside:avoid;margin-bottom:calc(10 * var(--px))}
 .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo > [class*="__lista"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(calc(620 * var(--px)),1fr));gap:calc(10 * var(--px));align-items:start}
+.tela__conteudo--paineis:not(:has(> .painel-cena)) > .painel--conteudo{overflow:visible!important;overscroll-behavior:auto!important}
+.tela > .tela__conteudo{overflow-y:auto}
 .jogo{background:transparent!important}`;
     function aplicarTela() {
       const w = LARGURAS[CONFIG.larguraJogo];
