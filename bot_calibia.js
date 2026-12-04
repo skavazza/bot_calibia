@@ -73,6 +73,7 @@
     equiparMelhor: true,           // equipa sozinho o que o jogo marca como "Melhor que o seu"
     larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
     separarQuadros: true,          // com o jogo largo: quadros lado a lado
+    chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
     forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
   };
 
@@ -297,7 +298,7 @@
       <div class="bc-config">
         <h5>🖥️ Tela do jogo</h5>
         <div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
-        <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div>
+        <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
         <h5>⏱️ Intervalos (minutos)</h5>
         <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
         <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
@@ -1322,7 +1323,7 @@
       for (const n of Object.keys(tarefas)) desligar(n, true);
       status('tudo parado');
     },
-    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); },
+    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
     config: CONFIG,
     stats,
     raridades,
@@ -2820,9 +2821,28 @@
     if (chegaram && !janelaChat) chatNaoLidas += chegaram;
   }
   // mantém o chat do jogo aberto (escondido) enquanto a janela estiver aberta
+  // Chat do jogo fixo: com os quadros separados, ele fica aberto na coluna da esquerda em todas as abas
+  // (o jogo fecha o chat ao trocar de aba; o bot reabre pelo 💬 do lugar). Fechou no ✕ → fica fechado.
+  let chatJogoFechadoPorVoce = false, reabriuChatEm = 0;
+  const quadrosAtivos = () => estiloTela.isConnected && estiloTela.textContent.includes('grid-template-areas');
+  const chatDoJogoFixo = () => CONFIG.chatJogoFixo && !chatJogoFechadoPorVoce && quadrosAtivos();
+  if (window.__botCalibiaCliqueChat) document.removeEventListener('click', window.__botCalibiaCliqueChat, true);
+  window.__botCalibiaCliqueChat = (e) => {
+    if (!e.isTrusted) return; // só cliques seus
+    const t = e.target instanceof Element ? e.target : null; if (!t) return;
+    if (t.closest('.painel.chat button[aria-label="Fechar o chat"]')) chatJogoFechadoPorVoce = true;
+    else if (t.closest('.barra-lugar__chat, .chat-na-caca__botao')) chatJogoFechadoPorVoce = !!$('.painel.chat'); // estava aberto → você fechou
+  };
+  document.addEventListener('click', window.__botCalibiaCliqueChat, true);
+  function manterChatDoJogoFixo() {
+    if (!chatDoJogoFixo() || $('.painel.chat') || ocupado || Date.now() - reabriuChatEm < 2000) return;
+    if ($('.aviso-novidades, [role="dialog"]')) return; // não atrapalha janelas abertas
+    const b = $$('.barra-lugar__chat').find(visivel) || $$('.chat-na-caca__botao').find(visivel);
+    if (b && b.getAttribute('aria-pressed') !== 'true') { reabriuChatEm = Date.now(); b.click(); }
+  }
   function manterChatAberto() {
     if (!janelaChat) return;
-    if (!document.getElementById(estiloChat.id)) document.head.appendChild(estiloChat);
+    if (chatDoJogoFixo()) document.getElementById(estiloChat.id)?.remove(); else if (!document.getElementById(estiloChat.id)) document.head.appendChild(estiloChat);
     if (ocupado || emLuta() || abaAtual() !== 'aba-caca') return;
     const b = $$('.chat-na-caca__botao').find(visivel);
     if (b && b.getAttribute('aria-pressed') !== 'true') { b.click(); abriuChatDoJogo = true; }
@@ -2917,6 +2937,7 @@
   .tela > .tela__barra-do-lugar{grid-area:lugar}
   .tela > .tela__conteudo{grid-area:main;min-height:0}
   .tela > .nav{grid-area:nav}
+.tela > .painel.chat{grid-column:1;grid-row:3;min-height:0;align-self:stretch}
   .tela__conteudo--paineis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(calc(640 * var(--px)),1fr));align-content:start;align-items:start}
   .tela__conteudo--paineis > .titulo-tela,.tela__conteudo--paineis > .npc-faixa{grid-column:1/-1}
   .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,2fr) minmax(calc(560 * var(--px)),1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
@@ -2938,7 +2959,7 @@
   window.botCalibia = api;
   window.botBaus = api; // compatibilidade
 
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez
