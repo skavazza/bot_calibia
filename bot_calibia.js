@@ -104,10 +104,17 @@
   }
 
   // ---------- estado salvo ----------
-  const CHAVE = 'botCalibia.v1';
+  // cada personagem tem as suas configurações e o seu estado (chave do navegador: botCalibia.v1:<nome>)
+  const NOME_HEROI = ((document.querySelector('.cabecalho__info')?.innerText || '').trim().split(/\s+/)[0] || '').replace(/[^\wÀ-ÿ-]/g, '');
+  const CHAVE_ANTIGA = 'botCalibia.v1';
+  const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
+  // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
+  const ESTADO_DO_HEROI = ['areaCaca', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
   const salvo = (() => {
     try {
-      const s = JSON.parse(localStorage.getItem(CHAVE)) || {};
+      let s = JSON.parse(localStorage.getItem(CHAVE));
+      if (!s && CHAVE !== CHAVE_ANTIGA) { const velho = JSON.parse(localStorage.getItem(CHAVE_ANTIGA)) || {}; s = Object.fromEntries(Object.entries(velho).filter(([k]) => !ESTADO_DO_HEROI.includes(k))); }
+      s = s || {};
       const antigo = JSON.parse(localStorage.getItem('botBaus.v1')) || {};
       if (s.baus == null && antigo.total) s.baus = antigo.total;
       return s;
@@ -237,7 +244,7 @@
       #bot-calibia-painel .bc-cf input[type=text]{flex:1;min-width:0;background:#2a2118;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px}
       #bot-calibia-painel .bc-cf small{opacity:.6;font-size:10px}
     </style>
-    <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
+    <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia${NOME_HEROI ? ` <small style="font-weight:400;opacity:.75">· ${NOME_HEROI}</small>` : ''}</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
     <div class="bc-corpo"><div class="bc-aviso" style="display:none"></div>
       <h4>🎁 Baús</h4>
       <button class="bc-toggle" data-t="baus">DESLIGADO</button>
@@ -406,7 +413,7 @@
 
   function agendador() {
     if (ocupado) return;
-    if (pausado || foraDoHorario()) return; // ⏸️ pausado ou fora do horário
+    if (pausado || foraDoHorario() || trocouHeroi) return; // ⏸️ pausado, fora do horário ou personagem trocado
     lembrarAreaDeCaca();
     if (emLuta()) return; // masmorra/luta em andamento (ex.: página recarregada no meio)
     if ((retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
@@ -674,7 +681,7 @@
   }
 
   function tickBaus() {
-    if (ocupado || pausado || foraDoHorario() || emLuta() || Date.now() < esperaBaus) return;
+    if (ocupado || pausado || trocouHeroi || foraDoHorario() || emLuta() || Date.now() < esperaBaus) return;
     if (abaAntesDoTom || emTom()) { abaAnterior = null; return; } // você está no Tom: não mexe na tela
     try {
       if (equiparDaAbertura()) return; // saiu algo melhor do baú: equipa em vez de fechar
@@ -2331,7 +2338,11 @@
   }
   // tudo que roda a cada segundo
   let tickExtras = 0;
+  let trocouHeroi = false;
   function extrasTick() {
+    const nomeAgora = ((document.querySelector('.cabecalho__info')?.innerText || '').trim().split(/\s+/)[0] || '').replace(/[^\wÀ-ÿ-]/g, '');
+    if (NOME_HEROI && nomeAgora && nomeAgora !== NOME_HEROI && !trocouHeroi) { trocouHeroi = true; api.parar(); status(`personagem trocado (${nomeAgora}): recarregue a página (F5) para o bot usar as configurações dele`); avisar('Bot Calibia', `Personagem trocado para ${nomeAgora}: recarregue a página.`); }
+    if (trocouHeroi) return;
     naCidadeDesde = estaNaCidade() ? (naCidadeDesde || Date.now()) : 0;
     vigiarSessao();
     if (++tickExtras % 10 === 0) registrarHistorico();
@@ -2888,14 +2899,18 @@
   .tela > .nav{grid-area:nav}
   .tela__conteudo--paineis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(calc(640 * var(--px)),1fr));align-content:start;align-items:start}
   .tela__conteudo--paineis > .titulo-tela,.tela__conteudo--paineis > .npc-faixa{grid-column:1/-1}
-  .jogo{background:transparent!important}`;
+  .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,2fr) minmax(calc(560 * var(--px)),1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
+.tela__conteudo--paineis > .painel-cena{min-height:calc(700 * var(--px))}
+.tela__conteudo--paineis > .painel-caca{align-self:start}
+.jogo{background:transparent!important}`;
   function aplicarTela() {
     const w = LARGURAS[CONFIG.larguraJogo];
     if (!w) { estiloTela.remove(); return; }
-    estiloTela.textContent = `:has(> .jogo){width:${w}!important;max-width:none!important}\n.jogo{--px:calc(100dvh / 1366)!important;width:100%!important;max-width:none!important}` + (CONFIG.separarQuadros ? CSS_QUADROS : '');
+    estiloTela.textContent = `:has(> .jogo){width:${w}!important;max-width:none!important}\n.jogo{--px:calc(100dvh / 1366)!important;width:100%!important;max-width:none!important}` + (CONFIG.separarQuadros && innerWidth >= innerHeight * 1.3 ? CSS_QUADROS : ''); // janela estreita: só alarga
     if (!estiloTela.isConnected) document.head.appendChild(estiloTela);
   }
   for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
+  addEventListener('resize', () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); });
   aplicarTela();
 
   window.botCalibia = api;
