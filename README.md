@@ -142,6 +142,14 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 | [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |
 | [`ROADMAP.md`](ROADMAP.md) | ideias de melhoria e o que já foi feito |
 
+## ☕ Apoie o projeto
+
+O Bot Calibia é gratuito. Se ele te ajuda, considere uma doação de **R$ 68,00** via Pix:
+
+- **Chave Pix (aleatória):** `f196b377-9bec-4b13-ac38-20eba505eef7`
+
+O próprio bot mostra de hora em hora um lembrete com o QR Code e o botão *Copiar Pix* (dá para desligar em ⚙️ → *☕ Pedido de doação*). No console: `botCalibia.doacao()` abre o lembrete na hora.
+
 ## Licença
 
 Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, desde que mantenha o aviso de copyright. O software é fornecido "como está", sem garantias.
