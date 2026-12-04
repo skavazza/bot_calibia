@@ -2940,9 +2940,9 @@
 .tela > .painel.chat{grid-column:1;grid-row:3;min-height:0;align-self:stretch}
   .tela__conteudo--paineis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(calc(640 * var(--px)),1fr));align-content:start;align-items:start}
   .tela__conteudo--paineis > .titulo-tela,.tela__conteudo--paineis > .npc-faixa{grid-column:1/-1}
-  .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,2fr) minmax(calc(560 * var(--px)),1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
+  .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,1fr) calc(768 * var(--px))!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
 .tela__conteudo--paineis > .painel-cena{min-height:calc(700 * var(--px))}
-.tela__conteudo--paineis > .painel-caca{align-self:start}
+.tela__conteudo--paineis > .painel-caca{align-self:start;min-width:0;overflow:hidden}
 .jogo{background:transparent!important}`;
   function aplicarTela() {
     const w = LARGURAS[CONFIG.larguraJogo];
