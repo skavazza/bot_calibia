@@ -25,7 +25,7 @@
   document.getElementById('bot-calibia-painel')?.remove();
   document.getElementById('bot-calibia-tom')?.remove();
   document.getElementById('bot-calibia-janela-tom')?.remove();
-  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-acomp')?.remove(); document.getElementById('bot-calibia-janela-acomp')?.remove(); document.getElementById('bot-calibia-chat')?.remove(); document.getElementById('bot-calibia-janela-chat')?.remove(); document.getElementById('bot-calibia-chat-oculto')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
+  document.getElementById('bot-calibia-janela-conq')?.remove(); document.getElementById('bot-calibia-janela-est')?.remove(); document.getElementById('bot-calibia-acomp')?.remove(); document.getElementById('bot-calibia-janela-acomp')?.remove(); document.getElementById('bot-calibia-chat')?.remove(); document.getElementById('bot-calibia-janela-chat')?.remove(); document.getElementById('bot-calibia-chat-oculto')?.remove(); document.getElementById('bot-calibia-tela')?.remove(); document.getElementById('bot-calibia-conquistas')?.remove();
   document.getElementById('bot-calibia-chefes')?.remove();
   document.getElementById('bot-calibia-janela-chefes')?.remove();
   document.getElementById('bot-calibia-chaves')?.remove();
@@ -71,6 +71,8 @@
     mercadoBaixarPct: 10,          // quanto baixa por vez (%)
     desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
     equiparMelhor: true,           // equipa sozinho o que o jogo marca como "Melhor que o seu"
+    larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
+    separarQuadros: true,          // com o jogo largo: quadros lado a lado
     forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
   };
 
@@ -225,6 +227,7 @@
       #bot-calibia-painel .bc-aviso{margin-bottom:6px;padding:4px 6px;border-radius:6px;background:#5a2a1a;color:#ffd36b;font-size:11px;font-weight:700;text-align:center}
       #bot-calibia-painel .bc-cf input[type=time]{background:#2a2118;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:0 2px}
       #bot-calibia-painel .bc-cf input[type=checkbox]{accent-color:#c9a04a;margin:0}
+      #bot-calibia-painel .bc-cf select{background:#2a2118;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px}
       #bot-calibia-painel .bc-config{display:none;margin-top:4px;padding:6px 8px;border:1px solid #8a6a2f88;border-radius:8px;background:#3a2c1a66}
       #bot-calibia-painel.bc-com-config .bc-config{display:block}
       #bot-calibia-painel .bc-config h5{margin:8px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em}
@@ -283,6 +286,9 @@
       <div class="bc-acoes"><button class="bc-link" data-a="colecao">doar agora</button></div>
 
       <div class="bc-config">
+        <h5>🖥️ Tela do jogo</h5>
+        <div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+        <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div>
         <h5>⏱️ Intervalos (minutos)</h5>
         <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
         <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
@@ -490,6 +496,7 @@
       let v;
       if (inp.type === 'checkbox') v = inp.checked;
         else if (inp.type === 'time') v = inp.value || CONFIG_PADRAO[k];
+        else if (inp.tagName === 'SELECT') v = inp.value;
         else if (inp.dataset.lista) v = inp.value.split(',').map((x) => x.trim()).filter(Boolean);
       else {
         const n = Math.min(+inp.max || Infinity, Math.max(+inp.min || 0, Math.round(+inp.value)));
@@ -502,7 +509,7 @@
       const t = tarefas[CFG_TAREFA[k]];
       if (t?.ligada && t.proxima) t.proxima = Math.min(t.proxima, Date.now() + t.aCadaMin() * 60000);
       if (k === 'checarMochilaACadaMs') ultimaVisita = Math.min(ultimaVisita, Date.now());
-      status(`configuração: ${inp.closest('.bc-cf').innerText.replace(/\s+/g, ' ').trim() || k} = ${Array.isArray(v) ? (v.join(', ') || 'nenhum') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : inp.value}`);
+      status(`configuração: ${inp.closest('.bc-cf').innerText.replace(/\s+/g, ' ').trim() || k} = ${Array.isArray(v) ? (v.join(', ') || 'nenhum') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : inp.tagName === 'SELECT' ? inp.selectedOptions[0].text : inp.value}`);
       render();
     });
   }
@@ -1306,7 +1313,7 @@
       for (const n of Object.keys(tarefas)) desligar(n, true);
       status('tudo parado');
     },
-    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); },
+    destruir() { api.parar(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); },
     config: CONFIG,
     stats,
     raridades,
@@ -2865,6 +2872,31 @@
     lista.innerHTML = mensagensChat.map((x) => `<div class="m${x.minha ? ' eu' : ''}${rx && rx.test(x.texto) && !x.minha ? ' ment' : ''}"><img class="r" src="${esc(urlJogo(x.rosto))}" alt=""><div class="c"><div class="l"><span class="n${x.patrono ? ' pat' : ''}" data-nome="${esc(x.nome)}" title="Responder">${esc(x.nome)}</span><span class="t">${esc(x.nivel)}${x.titulo ? ' · ' + esc(x.titulo) : ''}</span><span class="h">${esc(x.hora)}</span></div><div class="tx">${esc(x.texto)}</div></div></div>`).join('') || '<div class="st">sem mensagens ainda — o chat abre quando o herói estiver na tela de caça</div>';
     if (noFim) lista.scrollTop = lista.scrollHeight;
   }
+
+  // ---------- Tela do jogo para desktop ----------
+  // O jogo é desenhado como celular (coluna 9:16 que escala pela largura). Aqui ele passa a escalar pela ALTURA
+  // e a moldura fica mais larga: o conteúdo ganha espaço com o mesmo tamanho de letra. Com "Separar os quadros",
+  // o personagem, o lugar e o menu vão para uma coluna à esquerda e os quadros de cada tela ficam lado a lado.
+  const estiloTela = document.createElement('style');
+  estiloTela.id = 'bot-calibia-tela';
+  const LARGURAS = { celular: null, larga: 'min(100vw, calc(100dvh * 1.05))', ampla: 'min(100vw, calc(100dvh * 1.6))', cheia: '100vw' };
+  const CSS_QUADROS = `
+  .tela{display:grid!important;grid-template-columns:calc(620 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"cab main" "lugar main" ". main" "nav main";column-gap:calc(10 * var(--px))}
+  .tela > .cabecalho{grid-area:cab}
+  .tela > .tela__barra-do-lugar{grid-area:lugar}
+  .tela > .tela__conteudo{grid-area:main;min-height:0}
+  .tela > .nav{grid-area:nav}
+  .tela__conteudo--paineis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(calc(640 * var(--px)),1fr));align-content:start;align-items:start}
+  .tela__conteudo--paineis > .titulo-tela,.tela__conteudo--paineis > .npc-faixa{grid-column:1/-1}
+  .jogo{background:transparent!important}`;
+  function aplicarTela() {
+    const w = LARGURAS[CONFIG.larguraJogo];
+    if (!w) { estiloTela.remove(); return; }
+    estiloTela.textContent = `:has(> .jogo){width:${w}!important;max-width:none!important}\n.jogo{--px:calc(100dvh / 1366)!important;width:100%!important;max-width:none!important}` + (CONFIG.separarQuadros ? CSS_QUADROS : '');
+    if (!estiloTela.isConnected) document.head.appendChild(estiloTela);
+  }
+  for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
+  aplicarTela();
 
   window.botCalibia = api;
   window.botBaus = api; // compatibilidade
