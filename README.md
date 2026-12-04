@@ -105,7 +105,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `acompanharACadaMin` | 15 | releitura do Acompanhamento (com a janela aberta) |
 | `reservaPorClasse` | 2 | itens de classe guardados para a Chave do Deserto |
 | `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
-| `espoliosProtegidos` | `['Moeda de Escaravelho']` | espólios que nunca são vendidos |
+| `espoliosProtegidos` | Moeda de Escaravelho | Itens e espólios que o bot **nunca** vende (Comerciante, Tom, Mercado, doação, Ferreiro). Também dá para marcar no jogo: abra o item na Mochila e clique em **🛡️ Bot pode vender** → vira **🛡️ O bot nunca vende** (clique de novo para soltar). |
 | `lutaMaxMin` | 25 | tempo máximo esperando uma luta acabar |
 | `horarioAtivo` / `horarioInicio` / `horarioFim` | não / 08:00 / 23:00 | horário de funcionamento |
 | `cacarSempre` | não | volta a caçar se ficar parado na cidade |

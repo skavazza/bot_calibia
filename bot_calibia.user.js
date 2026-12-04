@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.48
+// @version      1.49
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -324,7 +324,7 @@
           <div class="bc-cf"><span title="Itens de arma/escudo/aljava/livro guardados por classe para a Chave do Deserto">Itens guardados p/ Chave <small>por classe</small></span><input type="number" min="0" max="20" data-cfg="reservaPorClasse"></div>
           <div class="bc-cf"><span title="O bot não gasta as últimas N chaves de cada masmorra">Chaves de masmorra em reserva</span><input type="number" min="0" max="50" data-cfg="chavesDeReserva"></div>
           <div class="bc-cf"><span title="Se uma luta passar disso, o bot desiste de esperar">Tempo máximo de luta <small>min</small></span><input type="number" min="5" max="120" data-cfg="lutaMaxMin"></div>
-          <div class="bc-cf"><span title="Separados por vírgula">Espólios que nunca vende</span></div>
+          <div class="bc-cf"><span title="Separados por vírgula. Também dá para marcar direto no jogo: abra o item na Mochila e clique em 🛡️">Itens e espólios que o bot nunca vende</span></div>
           <div class="bc-cf"><input type="text" data-cfg="espoliosProtegidos" data-lista="1" placeholder="ex.: Moeda de Escaravelho, Pele de Lobo"></div>
           <h5>🕒 Funcionamento</h5>
           <div class="bc-cf"><span>Só funcionar no horário</span><input type="checkbox" data-cfg="horarioAtivo"></div>
@@ -877,6 +877,7 @@
     // Decide o que vender, reservando itens de classe para a chave (os de menor nível)
     function decidirVenda(itens) {
       const reservados = new Set();
+      for (const i of itens) if (nuncaVender(i.titulo)) reservados.add(i.nome); // 🛡️ lista "nunca vende"
       if (!venderChave && CONFIG.reservaPorClasse > 0) {
         for (const classe of CLASSES) {
           const daClasse = itens
@@ -2951,6 +2952,37 @@
       if (noFim) lista.scrollTop = lista.scrollHeight;
     }
 
+    // ---------- 🛡️ "O bot nunca vende": botão no detalhe do item da Mochila ----------
+    const nuncaVender = (nome) => !!nome && CONFIG.espoliosProtegidos.some((x) => x.toLowerCase() === nome.trim().toLowerCase());
+    function alternarNuncaVender(nome) {
+      const lista = CONFIG.espoliosProtegidos.filter((x) => x.toLowerCase() !== nome.toLowerCase());
+      const protegeu = lista.length === CONFIG.espoliosProtegidos.length;
+      if (protegeu) lista.push(nome);
+      CONFIG.espoliosProtegidos = lista;
+      if (JSON.stringify(lista) === JSON.stringify(CONFIG_PADRAO.espoliosProtegidos)) delete configSalva.espoliosProtegidos; else configSalva.espoliosProtegidos = lista;
+      persistir(); if (painel.classList.contains('bc-com-config')) preencherConfig();
+      status(protegeu ? `🛡️ ${nome}: o bot nunca vende` : `${nome}: o bot pode vender de novo`);
+    }
+    function marcarDetalheItem() {
+      for (const d of $$('.detalhe-item').filter(visivel)) {
+        const nomeEl = $('.detalhe-item__nome', d); if (!nomeEl) continue;
+        const nome = nomeEl.innerText.trim(); if (!nome) continue;
+        let b = $('.bc-nunca-vender', d);
+        if (!b) {
+          b = document.createElement('button'); b.type = 'button'; b.className = 'bc-nunca-vender';
+          b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:4px 0;padding:2px 8px;border-radius:8px;border:1px solid #8a6a2f;font:600 12px system-ui,sans-serif;cursor:pointer';
+          b.addEventListener('click', (e) => { e.stopPropagation(); alternarNuncaVender(b.dataset.nome); marcarDetalheItem(); });
+          nomeEl.after(b);
+        }
+        const on = nuncaVender(nome);
+        if (b.dataset.nome === nome && b.dataset.on === String(on)) continue;
+        b.dataset.nome = nome; b.dataset.on = String(on);
+        b.textContent = on ? '🛡️ O bot nunca vende' : '🛡️ Bot pode vender';
+        b.title = on ? 'Clique para o bot poder vender de novo' : 'Clique para o bot nunca vender este item (nem no Mercado, nem no Ferreiro)';
+        b.style.background = on ? '#2f6b2f' : '#2a2118'; b.style.color = on ? '#fff' : '#c9b48a';
+      }
+    }
+
     // ---------- Barra fixa dos ícones ----------
     // Junta todos os ícones flutuantes do bot numa barra presa na beirada da tela (⚙️ → Barra dos ícones).
     const barraAtalhos = document.createElement('div');
@@ -3017,7 +3049,7 @@
     window.botCalibia = api;
     window.botBaus = api; // compatibilidade
 
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
