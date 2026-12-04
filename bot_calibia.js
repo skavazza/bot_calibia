@@ -2969,6 +2969,10 @@
   .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,1fr) calc(768 * var(--px))!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
 .tela__conteudo--paineis > .painel-cena{min-height:calc(700 * var(--px))}
 .tela__conteudo--paineis > .painel-caca{align-self:start;min-width:0;overflow:hidden}
+.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))){grid-template-columns:minmax(0,1fr)!important}
+.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])){display:block!important;column-width:calc(620 * var(--px));column-gap:calc(16 * var(--px))}
+.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])) > *{break-inside:avoid;margin-bottom:calc(10 * var(--px))}
+.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo > [class*="__lista"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(calc(620 * var(--px)),1fr));gap:calc(10 * var(--px));align-items:start}
 .jogo{background:transparent!important}`;
   function aplicarTela() {
     const w = LARGURAS[CONFIG.larguraJogo];
