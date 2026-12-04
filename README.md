@@ -118,6 +118,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `desmancharSobras` / `forjarSobras` | não / não | Ferreiro: desmanchar e forjar sobras |
 | `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
+| `areaManualMin` | 120 | Se você mesmo trocar de área de caça, o bot respeita a sua escolha por esse tempo (contrato, tarefa do dia e Bestiário esperam). 0 = desliga. |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
 
 ## Pelo console

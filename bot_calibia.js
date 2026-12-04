@@ -63,6 +63,7 @@
     resgatarDiaria: true,          // pega a recompensa diária no Menu
     missaoDeCaca: true,            // faz as tarefas do dia do tipo "Cace N min em X"
     cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
+    areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
     mochilaMinLivres: 10,          // com até N espaços livres, avisa e antecipa a venda
     anunciarMercado: false,        // anuncia no Mercado os equipamentos com + e ★ que seriam vendidos
     mercadoFator: 2,               // só anuncia se o Mercado pagar pelo menos N × o Comerciante
@@ -111,7 +112,7 @@
   const CHAVE_ANTIGA = 'botCalibia.v1';
   const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
   // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
-  const ESTADO_DO_HEROI = ['areaCaca', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
+  const ESTADO_DO_HEROI = ['areaCaca', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
   const salvo = (() => {
     try {
       let s = JSON.parse(localStorage.getItem(CHAVE));
@@ -182,6 +183,8 @@
   const historico = salvo.historico || {};       // estatísticas por dia
   let naCidadeDesde = 0;
   let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
+  let escolhaManual = salvo.escolhaManual || null; // { area, ate }: você trocou de área na mão
+  let ultimoLugarVisto = '', fimTarefaBot = 0;
   let chatFixo = !!salvo.chatFixo; // 📌 janela do chat presa na página
   let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
   let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
@@ -193,7 +196,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posJanelas: stats.posJanelas, chatFixo, equipados: stats.equipados,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posJanelas: stats.posJanelas, chatFixo, escolhaManual, equipados: stats.equipados,
       }));
     } catch {}
   };
@@ -337,7 +340,7 @@
         <h5>📅 Dia a dia</h5>
         <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
         <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
-        <div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
+        <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
         <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
         <h5>🔔 Avisos</h5>
         <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
@@ -408,7 +411,7 @@
       g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
       await sleep(300);
       ultimaVisita = Date.now();
-      ocupado = false; tarefaAtual = null;
+      ocupado = false; tarefaAtual = null; fimTarefaBot = Date.now(); ultimoLugarVisto = lugarAtual() || ultimoLugarVisto;
       if (t.ligada) t.proxima = Date.now() + (t.logo ? 5000 : t.aCadaMin() * 60000); // logo: repete em 5 s (ex.: pegar o próximo contrato)
       t.logo = false;
       render();
@@ -581,9 +584,10 @@
   const foraDaRotina = () => !!estadoTxt() && !estaCacando() && !estaNaCidade();
   const lugarAtual = () => ($('.barra-lugar')?.innerText.split('\n')[0] || '').trim();
   // fica na área do contrato até a luta estar liberada (abates + espólios da área)
-  const areaAlvo = () => (contrato && !contrato.lutaPronta && contrato.area) || areaExtra() || areaCaca;
+  const manualAtiva = () => !!(escolhaManual && Date.now() < escolhaManual.ate);
+  const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || areaExtra() || areaCaca;
   // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
-  const cacaDoContrato = () => !!(contrato && !contrato.lutaPronta && contrato.area);
+  const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
   const precisaTrocarArea = () => {
     if (!areaAlvo() || foraDaRotina()) return false;
     if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
@@ -591,8 +595,22 @@
     return estaCacando() && lugarAtual() !== areaAlvo();
   };
 
+  // você trocou de área sozinho (o bot não estava fazendo nada): vale a sua escolha por um tempo
+  function verTrocaManual() {
+    const lugar = estaCacando() ? lugarAtual() : '';
+    if (!lugar) return;
+    if (!ultimoLugarVisto) { ultimoLugarVisto = lugar; return; }
+    if (lugar === ultimoLugarVisto) return;
+    const foiVoce = !ocupado && Date.now() - fimTarefaBot > 15000;
+    ultimoLugarVisto = lugar;
+    if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
+    escolhaManual = { area: lugar, ate: Date.now() + CONFIG.areaManualMin * 60000 };
+    if (lugar !== contrato?.area && lugar !== areaExtra()) areaCaca = lugar; // vira a sua área de caça
+    persistir(); status(`área escolhida por você: ${lugar} — o bot fica aqui por ${CONFIG.areaManualMin} min`);
+  }
   // guarda a área onde você caça normalmente (se não for a área do contrato)
   function lembrarAreaDeCaca() {
+    verTrocaManual();
     if (!estaCacando()) return;
     const lugar = lugarAtual();
     if (!lugar) return;
@@ -2616,6 +2634,7 @@
   // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Bestiário
   function areaExtra() { return (missaoAtiva() && missaoCaca.area) || areaBestiario() || null; }
   function motivoDaCaca() {
+    if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
     if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
     if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
     if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
