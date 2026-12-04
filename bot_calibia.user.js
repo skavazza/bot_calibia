@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.40
+// @version      1.41
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -149,6 +149,7 @@
       oficina: salvo.oficina || 0,
       posAcomp: salvo.posAcomp || null,
       posChat: salvo.posChat || null,
+      posJanelas: salvo.posJanelas || {},
       equipados: salvo.equipados || 0,
       bestiario: salvo.bestiario || null,
       posConq: salvo.posConq || null,
@@ -186,6 +187,7 @@
     const historico = salvo.historico || {};       // estatísticas por dia
     let naCidadeDesde = 0;
     let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
+    let chatFixo = !!salvo.chatFixo; // 📌 janela do chat presa na página
     let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
     let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
     const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
@@ -196,7 +198,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, equipados: stats.equipados,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posJanelas: stats.posJanelas, chatFixo, equipados: stats.equipados,
         }));
       } catch {}
     };
@@ -1550,9 +1552,9 @@
 
     // cria uma janela "picture-in-picture" (fica por cima de tudo); se não der, flutua dentro da página.
     // Só pode haver uma picture-in-picture por vez: se já houver (ex.: a do Tom), esta abre dentro da página.
-    async function criarJanela(id, largura, altura, html, aoFechar) {
+    async function criarJanela(id, largura, altura, html, aoFechar, opcoes = {}) {
       let win = null, raiz;
-      if (window.documentPictureInPicture && !documentPictureInPicture.window) {
+      if (!opcoes.naPagina && window.documentPictureInPicture && !documentPictureInPicture.window) {
         try {
           win = await documentPictureInPicture.requestWindow({ width: largura, height: altura });
           win.document.body.style.cssText = 'margin:0;background:#2a2118';
@@ -1563,18 +1565,22 @@
       if (!win) {
         raiz = document.createElement('div');
         raiz.id = id;
-        raiz.style.cssText = `position:fixed;z-index:2147483647;width:${largura - 20}px;max-height:85vh;overflow:auto;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${Math.max(0, innerWidth - largura - 300)}px;top:60px`;
+        const p = (stats.posJanelas ||= {})[id]; // posição e tamanho que você deixou
+        raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || largura - 20}px;${p?.h ? `height:${p.h}px;` : 'max-height:85vh;'}overflow:auto;resize:both;min-width:220px;min-height:140px;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - largura - 300)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
         document.body.appendChild(raiz);
       }
       raiz.innerHTML = html;
       if (!win) { // arrastar pela barra de título
         raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button') || raiz.dataset.fixo === '1') return; // 📌 fixada: não arrasta
           const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
           const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); };
+          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardarPos(); };
           addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
         });
+        const guardarPos = () => { stats.posJanelas[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, ...(raiz.dataset.redim ? { w: raiz.offsetWidth, h: raiz.offsetHeight } : (stats.posJanelas[id]?.w ? { w: stats.posJanelas[id].w, h: stats.posJanelas[id].h } : {})) }; persistir(); };
+        const w0 = raiz.offsetWidth, h0 = raiz.offsetHeight; let tRed = 0;
+        if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2 || Math.abs(raiz.offsetHeight - h0) > 2) { raiz.dataset.redim = '1'; clearTimeout(tRed); tRed = setTimeout(guardarPos, 400); } }).observe(raiz);
       }
       return { raiz, win };
     }
@@ -2857,14 +2863,16 @@
     }
     let janelaChat = null, desenhouChat = '';
     const HTML_JANELA_CHAT = `<style>.jx{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;height:100%;display:flex;flex-direction:column}.jx h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;flex:none}.jx .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jx .lista{flex:1;min-height:200px;max-height:60vh;overflow-y:auto;padding-right:4px}.jx .m{display:flex;gap:7px;margin-top:6px}.jx .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jx .c{flex:1;min-width:0}.jx .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jx .n{font-weight:700;color:#ffd36b;cursor:pointer;font-size:12px}.jx .n.pat{color:#e89cff}.jx .t{opacity:.6}.jx .h{margin-left:auto;opacity:.55}.jx .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jx .m.eu{flex-direction:row-reverse}.jx .m.eu .tx{background:#2f5a3a;border-radius:8px 0 8px 8px}.jx .m.eu .l{flex-direction:row-reverse}.jx .m.eu .c{text-align:right}.jx .m.ment .tx{outline:1px solid #ffd36b}.jx form{display:flex;gap:6px;margin-top:8px;flex:none}.jx input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:6px 8px}.jx button.env{border:0;border-radius:6px;background:#c9a04a;color:#2a2118;font-weight:700;padding:0 12px;cursor:pointer}.jx button.env:disabled{opacity:.5}.jx .st{font-size:11px;opacity:.7;margin-top:4px;flex:none}</style>
-      <div class="jx"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CHAT}" alt="" style="width:24px;height:24px;object-fit:contain">Chat de todos</span><button class="x" data-jx="fechar" title="Fechar">✕</button></h3><div class="lista" data-jx="lista"><div class="st">abrindo o chat do jogo…</div></div><form data-jx="form"><input data-jx="campo" maxlength="200" placeholder="Escreva para todos..." autocomplete="off"><button class="env" type="submit">Enviar</button></form><div class="st" data-jx="status">Clique num nome para responder com @.</div></div>`;
+      <div class="jx"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CHAT}" alt="" style="width:24px;height:24px;object-fit:contain">Chat de todos</span><span><button class="x" data-jx="fixar" title="Fixar a janela neste lugar (ela reabre aqui quando o jogo carrega)">📌</button><button class="x" data-jx="fechar" title="Fechar">✕</button></span></h3><div class="lista" data-jx="lista"><div class="st">abrindo o chat do jogo…</div></div><form data-jx="form"><input data-jx="campo" maxlength="200" placeholder="Escreva para todos..." autocomplete="off"><button class="env" type="submit">Enviar</button></form><div class="st" data-jx="status">Clique num nome para responder com @.</div></div>`;
     async function abrirJanelaChat() {
       if (janelaChat) { janelaChat.win?.focus(); return; }
-      janelaChat = await criarJanela('bot-calibia-janela-chat', 380, 560, HTML_JANELA_CHAT, () => { janelaChat = null; soltarChatDoJogo(); });
+      janelaChat = await criarJanela('bot-calibia-janela-chat', 380, 560, HTML_JANELA_CHAT, () => { janelaChat = null; soltarChatDoJogo(); }, { naPagina: chatFixo });
+      marcarChatFixo();
       chatNaoLidas = 0; desenhouChat = '';
       const q = (k) => janelaChat.raiz.querySelector(`[data-jx="${k}"]`);
       janelaChat.raiz.addEventListener('click', (e) => {
         if (e.target.closest('[data-jx="fechar"]')) return fecharJanelaChat();
+        if (e.target.closest('[data-jx="fixar"]')) return alternarChatFixo();
         const n = e.target.closest('[data-nome]'); if (n) { const c = q('campo'); c.value = `@${n.dataset.nome} ` + c.value.replace(/^@\S+\s*/, ''); c.focus(); }
       });
       q('form').addEventListener('submit', async (e) => {
@@ -2876,6 +2884,18 @@
       });
       manterChatAberto(); renderJanelaChat();
     }
+    function marcarChatFixo() {
+      if (!janelaChat) return;
+      const r = janelaChat.raiz, b = r.querySelector('[data-jx="fixar"]');
+      if (b) { b.style.opacity = chatFixo ? '1' : '.45'; b.title = chatFixo ? 'Fixada: clique para soltar' : 'Fixar a janela neste lugar (ela reabre aqui quando o jogo carrega)'; }
+      if (!janelaChat.win) { r.dataset.fixo = chatFixo ? '1' : ''; r.style.resize = chatFixo ? 'none' : 'both'; const h = r.querySelector('h3'); if (h) h.style.cursor = chatFixo ? 'default' : 'move'; }
+    }
+    async function alternarChatFixo() {
+      chatFixo = !chatFixo; persistir();
+      if (chatFixo && janelaChat?.win) { fecharJanelaChat(); await abrirJanelaChat(); } // janela própria → presa dentro da página
+      marcarChatFixo(); status(chatFixo ? 'chat: janela fixada neste lugar 📌' : 'chat: janela solta');
+    }
+    if (chatFixo) setTimeout(() => abrirJanelaChat(), 1500); // fixada: reabre no mesmo lugar
     function soltarChatDoJogo() {
       document.getElementById(estiloChat.id)?.remove();
       if (abriuChatDoJogo) { const b = $$('.chat-na-caca__botao').find(visivel); if (b?.getAttribute('aria-pressed') === 'true') b.click(); abriuChatDoJogo = false; }
