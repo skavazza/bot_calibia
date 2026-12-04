@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.38
+// @version      1.39
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2913,7 +2913,7 @@
     function aplicarTela() {
       const w = LARGURAS[CONFIG.larguraJogo];
       if (!w) { estiloTela.remove(); return; }
-      estiloTela.textContent = `:has(> .jogo){width:${w}!important;max-width:none!important}\n.jogo{--px:calc(100dvh / 1366)!important;width:100%!important;max-width:none!important}` + (CONFIG.separarQuadros && innerWidth >= innerHeight * 1.3 ? CSS_QUADROS : ''); // janela estreita: só alarga
+      estiloTela.textContent = `:has(> .jogo){width:${w}!important;max-width:none!important}\n.jogo{--px:calc(100dvh / 1366)!important;width:100%!important;max-width:none!important}` + (CONFIG.separarQuadros && Math.min(innerWidth / innerHeight, { larga: 1.05, ampla: 1.6, cheia: 99 }[CONFIG.larguraJogo] || 0) >= 1.4 ? CSS_QUADROS : ''); // só separa com espaço (Ampla/Tela cheia em janela larga)
       if (!estiloTela.isConnected) document.head.appendChild(estiloTela);
     }
     for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
