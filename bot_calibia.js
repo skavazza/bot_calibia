@@ -3045,7 +3045,7 @@
   }
   function aplicarSkin() {
     const sk = skinEscolhida();
-    const imgs = $$('img[src*="/assets/herois/"], img[data-bc-src]');
+    const imgs = $$('img[src*="/assets/herois/"], img[data-bc-src]').filter((i) => !i.closest('[id^="bot-calibia"]')); // as janelas do bot mostram o original
     const rosto = $('.cabecalho img[src*="/assets/herois/"], .cabecalho img[data-bc-src]');
     const m = (rosto?.dataset.bcSrc || rosto?.getAttribute('src') || '').match(/\/assets\/herois\/([^/?]+?)-rosto\.webp/);
     if (m) baseHeroi = m[1];

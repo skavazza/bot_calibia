@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.54
+// @version      1.55
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -3052,7 +3052,7 @@
     }
     function aplicarSkin() {
       const sk = skinEscolhida();
-      const imgs = $$('img[src*="/assets/herois/"], img[data-bc-src]');
+      const imgs = $$('img[src*="/assets/herois/"], img[data-bc-src]').filter((i) => !i.closest('[id^="bot-calibia"]')); // as janelas do bot mostram o original
       const rosto = $('.cabecalho img[src*="/assets/herois/"], .cabecalho img[data-bc-src]');
       const m = (rosto?.dataset.bcSrc || rosto?.getAttribute('src') || '').match(/\/assets\/herois\/([^/?]+?)-rosto\.webp/);
       if (m) baseHeroi = m[1];
