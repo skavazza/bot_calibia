@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.71
+// @version      1.72
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1408,7 +1408,7 @@
     botaoTom.style.cssText = 'width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee;color:#f3e9d2;'
       + 'font:22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0';
     botaoTom.style.position = 'relative'; botaoTom.style.overflow = 'hidden';
-    botaoJanela.style.cssText = 'border:1px solid #8a6a2f;border-radius:10px;background:#2a2118ee;color:#ffd36b;font:700 10px system-ui,sans-serif;padding:2px 7px;cursor:pointer;box-shadow:0 2px 8px #0008';
+    botaoJanela.remove(); // o ícone do Tom já abre a janela
     document.body.appendChild(atalhoTom);
     const posicionarTom = (x, y) => {
       x = Math.max(0, Math.min(x, innerWidth - 60)); y = Math.max(0, Math.min(y, innerHeight - 110));
@@ -3546,7 +3546,7 @@
       barraAtalhos.dataset.compacto = '1'; barraAtalhos.style.setProperty('--n', String(n));
     }
     addEventListener('resize', () => { clearTimeout(ajustarBarra.t); ajustarBarra.t = setTimeout(ajustarBarra, 300); });
-    setInterval(() => { if (barraAtalhos.isConnected) ajustarBarra(); }, 10000);
+    setInterval(() => { if (barraAtalhos.isConnected) ajustarBarra(); }, 10000); setTimeout(ajustarBarra, 1500);
     aplicarBarra();
     painel.querySelector('[data-cfg="barraAtalhos"]').addEventListener('change', () => setTimeout(aplicarBarra, 0)); painel.querySelector('.bc-abrir-skins').addEventListener('click', () => abrirJanelaSkins());
 
