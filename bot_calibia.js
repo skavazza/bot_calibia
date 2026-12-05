@@ -2800,11 +2800,28 @@
     await sleep(500);
     const btn = gv('botao-comprar'), custo = numero((btn?.innerText.match(/([\d.]+)/) || [])[1]);
     if (!clicavel(btn) || +inp.value !== falta || (preco && custo !== falta * preco)) { await fecharCompraPocao(); return `${nome}: conferência falhou (ouro suficiente?) — não comprei`; }
-    btn.click(); await sleep(900); await confirmarAvisos(); await sleep(700);
-    const agora = numero(((gv('detalhe-compra')?.innerText || '').match(/na mochila:\s*([\d.]+)/i) || [])[1]);
-    stats.pocoesCompradas = (stats.pocoesCompradas || 0) + falta; stats.ouroPocoes = (stats.ouroPocoes || 0) + custo;
+      btn.click(); await sleep(1000);
+    // o jogo pode pedir confirmação: clica no botão de confirmar desse aviso
+    let aviso = '';
+    for (let i = 0; i < 3; i++) {
+      const dlg = $$('.aviso-novidades, [role="dialog"], [role="alertdialog"]').find((d) => visivel(d) && !d.closest('[id^="bot-calibia"]'));
+      if (!dlg) break;
+      aviso = dlg.innerText.replace(/\s+/g, ' ').trim().slice(0, 120);
+      const ok = $$('button', dlg).filter(clicavel).find((b) => /^(Comprar|Confirmar|Sim|Continuar|OK)/i.test(b.innerText.trim()));
+      if (!ok) break;
+      ok.click(); await sleep(1000);
+    }
+    // confere na própria loja se a mochila subiu
+    let caixa2 = gv('detalhe-compra');
+    if (!caixa2 || caixa2.querySelector('.mesa__nome')?.innerText.trim() !== nome) { const c = gv(card.getAttribute('data-guia')); if (clicavel(c)) { c.click(); caixa2 = await esperar(() => { const x = gv('detalhe-compra'); return x && x.querySelector('.mesa__nome')?.innerText.trim() === nome && x; }, 4000); } }
+    const agora = numero(((caixa2?.innerText || '').match(/na mochila:\s*([\d.]+)/i) || [])[1]);
     await fecharCompraPocao();
-    return `${nome}: +${fmt(falta)} por ${fmt(custo)} de ouro${agora ? ` (agora ${fmt(agora)})` : ''}`;
+    if (!(agora >= tenho + falta)) {
+      avisar('🧪 Poções', `Não consegui comprar ${nome}: tinha ${tenho}, continua ${agora}.`);
+      return `${nome}: a compra NÃO entrou (tinha ${fmt(tenho)}, agora ${fmt(agora)})${aviso ? ` · aviso do jogo: "${aviso}"` : ''}`;
+    }
+    stats.pocoesCompradas = (stats.pocoesCompradas || 0) + falta; stats.ouroPocoes = (stats.ouroPocoes || 0) + custo;
+    return `${nome}: +${fmt(falta)} por ${fmt(custo)} de ouro (agora ${fmt(agora)})`;
   }
   async function comprarPocoes() {
     if (!CONFIG.pocoesVida && !CONFIG.pocoesMana) return;
