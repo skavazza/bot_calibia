@@ -2801,6 +2801,8 @@
     const btn = gv('botao-comprar'), custo = numero((btn?.innerText.match(/([\d.]+)/) || [])[1]);
     if (!clicavel(btn) || +inp.value !== falta || (preco && custo !== falta * preco)) { await fecharCompraPocao(); return `${nome}: conferência falhou (ouro suficiente?) — não comprei`; }
       btn.click(); await sleep(1000);
+      // diagnóstico: o que mudou na tela depois do clique (vai para o console)
+      try { const cx = gv('detalhe-compra'); console.log('[bot-calibia] poções/diag', JSON.stringify({ botao: (gv('botao-comprar')?.innerText || '').replace(/\s+/g, ' '), botaoClasse: gv('botao-comprar')?.className, desabilitado: gv('botao-comprar')?.disabled, caixa: (cx?.innerText || '(fechou)').replace(/\s+/g, ' ').slice(0, 220), qtd: cx?.querySelector('.quantidade__valor')?.value, avisos: $$('[role="status"], [role="alert"], [class*="toast"], [class*="aviso"], [class*="notific"]').filter(visivel).map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 120)) })); } catch {}
     // o jogo pode pedir confirmação: clica no botão de confirmar desse aviso
     let aviso = '';
     for (let i = 0; i < 3; i++) {
