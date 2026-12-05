@@ -4,41 +4,47 @@
     "nome": "Mago roxo (ataque)",
     "corpo": "skins/mago-roxo-ataque.webp",
     "rosto": "skins/mago-roxo-ataque-rosto.webp",
-    "escala": 1.46
+    "escala": 1.46,
+    "classe": "mago"
   },
   {
     "id": "mago-vermelho",
     "nome": "Mago vermelho e preto",
     "corpo": "skins/mago-vermelho.webp",
     "rosto": "skins/mago-vermelho-rosto.webp",
-    "escala": 1.46
+    "escala": 1.46,
+    "classe": "mago"
   },
   {
     "id": "mago-dourado",
     "nome": "Mago dourado e azul",
     "corpo": "skins/mago-dourado.webp",
     "rosto": "skins/mago-dourado-rosto.webp",
-    "escala": 1.46
+    "escala": 1.46,
+    "classe": "mago"
   },
   {
     "id": "mago-azul",
     "nome": "Mago azul e branco",
     "corpo": "skins/mago-azul.webp",
     "rosto": "skins/mago-azul-rosto.webp",
-    "escala": 1.05
+    "escala": 1.05,
+    "classe": "mago"
   },
   {
     "id": "arqueiro-verde",
     "nome": "Arqueiro verde",
     "corpo": "skins/arqueiro-verde.webp",
     "rosto": "skins/arqueiro-verde-rosto.webp",
-    "escala": 1.25
+    "escala": 1.25,
+    "classe": "arqueiro"
   },
   {
     "id": "cavaleiro-carmesim",
     "nome": "Cavaleiro carmesim",
     "corpo": "skins/cavaleiro-carmesim.webp",
     "rosto": "skins/cavaleiro-carmesim-rosto.webp",
-    "escala": 1.2
+    "escala": 1.2,
+    "classe": "guerreiro"
   }
 ]

@@ -2,7 +2,7 @@
 """Prepara uma skin para o Bot Calibia: gera skins/<id>.webp (380x589), skins/<id>-rosto.webp (128x128)
 e acrescenta/atualiza a skin em skins/skins.json.
 
-Uso:  python skins/publicar_skin.py skins/fontes/minha_skin.png --id mago-azul --nome "Mago azul"
+Uso:  python skins/publicar_skin.py skins/fontes/minha_skin.png --id mago-azul --nome "Mago azul" --classe mago
       (opcional) --rosto-x 176 --rosto-y 232 --rosto-tam 120   centro e tamanho do recorte do rosto, em 380x589
 """
 import argparse, json
@@ -18,6 +18,7 @@ def main():
     p.add_argument('imagem', type=Path, help='PNG com fundo transparente (de preferência 380x589, corpo inteiro)')
     p.add_argument('--id', required=True, help='identificador sem espaços, ex.: mago-azul')
     p.add_argument('--nome', required=True, help='nome que aparece na janela de skins')
+    p.add_argument('--classe', choices=['guerreiro', 'arqueiro', 'mago'], help='classe da skin (a janela mostra primeiro as da classe do herói)')
     p.add_argument('--rosto-x', type=int); p.add_argument('--rosto-y', type=int)
     p.add_argument('--rosto-tam', type=int, default=120)
     a = p.parse_args()
@@ -48,7 +49,7 @@ def main():
 
     lista_path = AQUI / 'skins.json'
     lista = json.loads(lista_path.read_text(encoding='utf-8')) if lista_path.exists() else []
-    item = {'id': a.id, 'nome': a.nome, 'corpo': f'skins/{a.id}.webp', 'rosto': f'skins/{a.id}-rosto.webp', 'escala': escala}
+    item = {'id': a.id, 'nome': a.nome, 'corpo': f'skins/{a.id}.webp', 'rosto': f'skins/{a.id}-rosto.webp', 'escala': escala, **({'classe': a.classe} if a.classe else {})}
     lista = [x for x in lista if x.get('id') != a.id] + [item]
     lista_path.write_text(json.dumps(lista, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'escala {escala} (para ficar do tamanho do herói do jogo; ajuste "escala" no skins.json se quiser)')

@@ -107,6 +107,11 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
 | `espoliosProtegidos` | Moeda de Escaravelho | Itens e espólios que o bot **nunca** vende (Comerciante, Tom, Mercado, doação, Ferreiro). Também dá para marcar no jogo: abra o item na Mochila e clique em **🛡️ Bot pode vender** → vira **🛡️ O bot nunca vende** (clique de novo para soltar). |
 | `skinHeroi` | original | 🧙 Skin do seu herói (caçada, retrato, tela do Herói) — só na sua tela. Escolha no ícone **Skins** da barra ou em ⚙️ → *Escolher…*. Padrão: original do jogo. |
+| `missaoGrupo` | true | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
+| `grupoACadaMin` | 30 | De quanto em quanto tempo olha o Grupo. |
+| `chefeMundo` | true | 🌍 Acompanha o Chefe do Mundo (chefe da semana, sua sala, preparação) no painel e avisa no fim de semana se faltar sala/heróis antes da trava (domingo 20h). |
+| `devoradorAtacar` | true | 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio. |
+| `vigiarOutroBot` | true | 🤖 Pausa se outro bot estiver no mesmo personagem (outra aba do navegador, ou o herói muda de lugar sem este bot e sem você). |
 | `lutaMaxMin` | 25 | tempo máximo esperando uma luta acabar |
 | `horarioAtivo` / `horarioInicio` / `horarioFim` | não / 08:00 / 23:00 | horário de funcionamento |
 | `cacarSempre` | não | volta a caçar se ficar parado na cidade |
@@ -143,9 +148,17 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 | [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |
 | [`ROADMAP.md`](ROADMAP.md) | ideias de melhoria e o que já foi feito |
 
+### 👥 Grupo, 🌍 Chefe do Mundo e 🤖 outro bot
+
+- **Missões do Grupo:** a cada 30 min o bot abre o Grupo, entrega o que já está na mochila ("Entrega: Cauda de Dragão"), recebe os prêmios e, se houver "Abates de X — Em <área>" ou uma entrega que ainda falta, caça nessa área (o painel mostra *missão do grupo*). Ordem: contrato > tarefa do dia > grupo > Bestiário.
+- **Chefe do Mundo:** a luta é no domingo 20h30, no servidor, com a preparação salva até 20h. O painel mostra o chefe da semana, a sua sala e a postura; no sábado/domingo o bot avisa se você estiver sem sala ou com sala incompleta. No **Devorador de Mundos** faz o ataque do dia e pega o prêmio.
+- **Outro bot no personagem:** se a mesma conta estiver com o bot em outra aba deste navegador, a aba mais nova pausa. Se o herói trocar de lugar duas vezes sem este bot e sem você mexer (outro navegador/computador), este bot pausa e avisa. Se foi você, é só retomar ▶️.
+- **Levar as configurações para outro navegador:** ⚙️ → 💾 *Backup* → **📋 copiar** num navegador e **📥 colar configurações** no outro (mesmo personagem). Contadores e histórico do navegador de destino ficam; *colar tudo* troca também os contadores.
+- **📊 Estatísticas:** gráfico por dia (XP/h, ouro, itens, baús, espólios, marcas, chefes, masmorras) de 7, 14 ou 30 dias, com média e melhor dia.
+
 ### 🧙 Skins do herói
 
-O ícone **Skins** (na barra dos ícones) abre a janela para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul, Cavaleiro carmesim, Arqueiro verde e Mago azul e branco. Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
+O ícone **Skins** (na barra dos ícones) abre a janela — primeiro as skins da classe do seu herói, com 🔍 para ver grande — para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul, Cavaleiro carmesim, Arqueiro verde e Mago azul e branco. Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
 
 **Adicionar uma skin nova:** coloque a imagem (PNG transparente 380×589, como os desenhos do jogo) e um rosto 128×128 em `skins/`, e acrescente uma linha em `skins/skins.json` (`id`, `nome`, `corpo`, `rosto`). O bot lê essa lista do GitHub, então a skin aparece para todos sem atualizar o bot. As imagens originais ficam em `skins/fontes/`.
 

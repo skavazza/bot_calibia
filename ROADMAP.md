@@ -22,4 +22,13 @@ Ideias de melhoria anotadas em 02/12/2026. Marque `[x]` quando ficar pronto.
 - [x] **11. Desmanchar sobras** — no Ferreiro, sobras de nível 30+ viram fragmentos para subir o ★ (opcional).
 - [x] **12. Forjar 8 em 1** — no Ferreiro, 8 sobras do mesmo nível viram 1 item do nível seguinte (opcional).
 - [x] **13. Baixar preço parado no Mercado** — só nas ofertas que o bot anunciou: 10% a cada 48 h parada, com piso.
-- [x] **14. Aviso de eventos** — eventos do Menu (ex.: Natal) no painel e notificação quando abrem. Chefe do Mundo ainda não.
+- [x] **14. Aviso de eventos** — eventos do Menu (ex.: Natal) no painel e notificação quando abrem. Chefe do Mundo: acompanhado desde a v1.57 (sala, preparação, avisos e Devorador).
+
+## Rodada 4 (v1.57–1.58)
+
+- [x] Missões do Grupo (entregar, prêmios, caçar na área)
+- [x] Copiar/colar configurações entre navegadores
+- [x] Pausar se houver outro bot no mesmo personagem
+- [x] Chefe do Mundo e Devorador de Mundos
+- [x] Gráfico por dia nas estatísticas
+- [x] Skins por classe, com prévia

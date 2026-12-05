@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.56
+// @version      1.58
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -85,6 +85,11 @@
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
+      missaoGrupo: true,             // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
+      grupoACadaMin: 30,             // de quanto em quanto tempo olha o Grupo
+      chefeMundo: true,              // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
+      devoradorAtacar: true,         // 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio
+      vigiarOutroBot: true,          // 🤖 pausa se outro bot (outra aba/navegador) estiver mexendo no mesmo personagem
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
 
@@ -121,7 +126,7 @@
     const CHAVE_ANTIGA = 'botCalibia.v1';
     const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
     // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
-    const ESTADO_DO_HEROI = ['areaCaca', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
+    const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
     const salvo = (() => {
       try {
         let s = JSON.parse(localStorage.getItem(CHAVE));
@@ -196,6 +201,9 @@
     let escolhaManual = salvo.escolhaManual || null; // { area, ate }: você trocou de área na mão
     let ultimoLugarVisto = '', fimTarefaBot = 0;
     let chatFixo = !!salvo.chatFixo; // 📌 janela do chat presa na página
+    let missaoGrupo = salvo.missaoGrupo || null; // 👥 { missoes, area, nome, feito, meta, quando }
+    let chefeMundo = salvo.chefeMundo || null;   // 🌍 { chefe, sala, naSala, postura, atacouDia, quando }
+    let ultimoCliqueVoce = Date.now();            // último clique/tecla seu na página
     let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
     let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
     const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
@@ -206,7 +214,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posJanelas: stats.posJanelas, chatFixo, escolhaManual, equipados: stats.equipados,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, equipados: stats.equipados,
         }));
       } catch {}
     };
@@ -275,7 +283,7 @@
         <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div>
+        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div>
 
         <div class="bc-sep"></div>
         <h4>💰 Venda de equipamentos</h4>
@@ -350,13 +358,18 @@
           <h5>📅 Dia a dia</h5>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
+          <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
+          <div class="bc-cf"><span>Olhar o Grupo a cada <small>min</small></span><input type="number" min="10" max="240" data-cfg="grupoACadaMin"></div>
+          <div class="bc-cf"><span title="Cidade → Vigia da Fenda: mostra no painel o chefe da semana, a sua sala e a preparação, e avisa no fim de semana se faltar sala ou heróis antes da trava (domingo 20h).">🌍 Acompanhar o Chefe do Mundo</span><input type="checkbox" data-cfg="chefeMundo"></div>
+          <div class="bc-cf"><span title="Quando houver o Devorador de Mundos, faz o ataque do dia e pega o prêmio.">🌍 Devorador: atacar todo dia</span><input type="checkbox" data-cfg="devoradorAtacar"></div>
+          <div class="bc-cf"><span title="Se outra aba ou outro navegador estiver rodando o bot no mesmo personagem (o herói muda de lugar sem este bot e sem você), este bot pausa e avisa.">🤖 Pausar se houver outro bot no personagem</span><input type="checkbox" data-cfg="vigiarOutroBot"></div>
           <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
           <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
           <h5>🔔 Avisos</h5>
           <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
           <h5>💾 Backup</h5>
-          <div class="bc-dica">Leva configurações, escolhas e contadores para outro navegador.</div>
-          <div class="bc-acoes"><button class="bc-link" data-a="cfg-exportar">exportar</button><button class="bc-link" data-a="cfg-importar">importar</button></div>
+          <div class="bc-dica">Para usar as mesmas configurações em outro navegador (ex.: Chrome ↔ navegador do app): <b>copiar</b> aqui e <b>colar</b> lá, no mesmo personagem.</div>
+          <div class="bc-acoes"><button class="bc-link" data-a="cfg-exportar">📋 copiar</button><button class="bc-link" data-a="cfg-importar" title="Configurações, módulos ligados, listas e escolhas (chefes, masmorras…). Contadores e histórico daqui ficam.">📥 colar configurações</button><button class="bc-link" data-a="cfg-importar-tudo" title="Troca tudo, inclusive contadores e histórico">colar tudo</button></div>
           <div class="bc-acoes"><button class="bc-link" data-a="cfg-padrao">restaurar padrões</button><button class="bc-link" data-a="cfg-fechar">fechar</button></div>
         </div>
         <div class="bc-status">—</div>
@@ -388,6 +401,8 @@
       masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
       diaria: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoDia() },
       acomp: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerAcompanhamento() },
+      grupo: { ligada: false, proxima: null, aCadaMin: () => CONFIG.grupoACadaMin, fn: () => cuidarDoGrupo() },
+      mundo: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoChefeDoMundo() },
       retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
     };
 
@@ -611,7 +626,7 @@
       if (!lugar) return;
       if (!ultimoLugarVisto) { ultimoLugarVisto = lugar; return; }
       if (lugar === ultimoLugarVisto) return;
-      const foiVoce = !ocupado && Date.now() - fimTarefaBot > 15000;
+      const foiVoce = !ocupado && Date.now() - fimTarefaBot > 15000 && Date.now() - ultimoCliqueVoce < 120000; // sem clique seu: não é escolha sua (pode ser outro bot)
       ultimoLugarVisto = lugar;
       if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
       escolhaManual = { area: lugar, ate: Date.now() + CONFIG.areaManualMin * 60000 };
@@ -989,7 +1004,7 @@
       if (!(await esperar(() => $$('.linha-espolio').some(visivel) && visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela de espólios não abriu');
       await sleep(300);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || [])].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas()].map((n) => n.toLowerCase());
       const alvos = $$('.linha-espolio').filter(visivel).map(lerLinhaEspolio)
         .filter((e) => e.nome && !e.travado && raridades[e.raridade] && !protegidos.includes(e.nome.toLowerCase()));
       if (soSimular) return alvos.map((e) => `${e.nome} (${e.raridade}, ${e.qtd})`);
@@ -1040,7 +1055,7 @@
       if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('coleção não abriu');
       await sleep(400);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || [])].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas()].map((n) => n.toLowerCase());
       const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
         .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
       if (soSimular) return alvos.map((e) => `${e.nome} (${e.qtd})`);
@@ -1354,7 +1369,7 @@
         status('tudo parado');
       },
       doacao() { mostrarDoacao(); },
-      destruir() { api.parar(); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -2348,14 +2363,16 @@
       const dias = Object.keys(historico).sort(); while (dias.length > 30) delete historico[dias.shift()];
       if (mudou) persistir();
     }
-    let janelaEst = null, desenhouEst = '';
-    const HTML_JANELA_EST = `<style>.je{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.je h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.je .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.je .lin{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:12px}.je .lin b{color:#ffd36b}.je table{width:100%;border-collapse:collapse;font-size:11px}.je th,.je td{padding:3px 4px;text-align:right;border-bottom:1px solid #8a6a2f44;white-space:nowrap}.je th:first-child,.je td:first-child{text-align:left}.je th{color:#c9b48a;font-weight:600}.je tr.tot td{color:#ffd36b;font-weight:700;border-top:1px solid #8a6a2f}.je .st{margin-top:6px;font-size:11px;opacity:.7}</style>
-      <div class="je"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated">📊 Estatísticas</span><button class="x" data-je="fechar" title="Fechar">✕</button></h3><div class="lin"><span>Caça agora (do jogo)</span><b data-je="agora">—</b></div><div data-je="tabela"></div><div class="st">O que o bot fez em cada dia (últimos 7). Guarda até 30 dias.</div></div>`;
+    let janelaEst = null, desenhouEst = '', estMetrica = 'xph', estDias = 7;
+    const HTML_JANELA_EST = `<style>.je{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.je h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.je .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.je .lin{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:12px}.je .lin b{color:#ffd36b}.je table{width:100%;border-collapse:collapse;font-size:11px}.je th,.je td{padding:3px 4px;text-align:right;border-bottom:1px solid #8a6a2f44;white-space:nowrap}.je th:first-child,.je td:first-child{text-align:left}.je th{color:#c9b48a;font-weight:600}.je tr.tot td{color:#ffd36b;font-weight:700;border-top:1px solid #8a6a2f}.je .st{margin-top:6px;font-size:11px;opacity:.7}.je .ctl{display:flex;gap:6px;margin:2px 0 6px}.je select{background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:3px 6px}.je .gr{display:flex;align-items:flex-end;gap:3px;height:130px;margin:4px 0 4px;padding:6px 6px 2px;background:#1a140e;border-radius:8px}.je .gr .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}.je .gr .b i{display:block;width:100%;max-width:34px;background:linear-gradient(#ffd36b,#c9a04a);border-radius:3px 3px 0 0;min-height:1px}.je .gr .b.hj i{background:linear-gradient(#9fe3a5,#4fa35a)}.je .gr .b em{font-size:9px;font-style:normal;color:#ffd36b;white-space:nowrap}.je .gr .b span{font-size:9px;opacity:.65;margin-top:2px;white-space:nowrap}.je .med{font-size:11px;color:#c9b48a;margin-bottom:8px}</style>
+      <div class="je"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated">📊 Estatísticas</span><button class="x" data-je="fechar" title="Fechar">✕</button></h3><div class="lin"><span>Caça agora (do jogo)</span><b data-je="agora">—</b></div><div class="ctl"><select data-je="metrica"><option value="xph">XP/h (máx. do dia)</option><option value="ouro">Ouro das vendas</option><option value="vendidos">Itens vendidos</option><option value="baus">Baús abertos</option><option value="espolios">Espólios vendidos</option><option value="marcas">Marcas</option><option value="chefes">Chefes vencidos</option><option value="vitorias">Masmorras vencidas</option></select><select data-je="periodo"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select></div><div class="gr" data-je="grafico"></div><div class="med" data-je="media"></div><div data-je="tabela"></div><div class="st">O que o bot fez em cada dia. Guarda até 30 dias.</div></div>`;
     async function abrirJanelaEst() {
       if (janelaEst) { janelaEst.win?.focus(); return; }
       registrarHistorico();
       janelaEst = await criarJanela('bot-calibia-janela-est', 520, 360, HTML_JANELA_EST, () => { janelaEst = null; });
       janelaEst.raiz.addEventListener('click', (e) => { if (e.target.closest('[data-je="fechar"]')) fecharJanelaEst(); });
+      janelaEst.raiz.addEventListener('change', (e) => { const sel = e.target.closest('select[data-je]'); if (!sel) return; if (sel.dataset.je === 'metrica') estMetrica = sel.value; else estDias = +sel.value; desenhouEst = ''; renderJanelaEst(); });
+      janelaEst.raiz.querySelector('[data-je="metrica"]').value = estMetrica; janelaEst.raiz.querySelector('[data-je="periodo"]').value = String(estDias);
       desenhouEst = ''; renderJanelaEst();
     }
     function fecharJanelaEst() { if (!janelaEst) return; if (janelaEst.win) janelaEst.win.close(); else janelaEst.raiz.remove(); janelaEst = null; }
@@ -2363,8 +2380,13 @@
       if (!janelaEst) return;
       const q = (k) => janelaEst.raiz.querySelector(`[data-je="${k}"]`); if (!q('tabela')) return;
       q('agora').textContent = taxasCaca ? `${fmt(taxasCaca.xph)} XP/h${taxasCaca.ouroh != null ? ` · ${fmt(taxasCaca.ouroh)} ouro/h` : ''}` : 'não está caçando';
-      const dias = Object.keys(historico).sort().reverse().slice(0, 7);
-      const chave = JSON.stringify(dias.map((d) => [d, historico[d]])); if (chave === desenhouEst) return; desenhouEst = chave;
+      const dias = Object.keys(historico).sort().reverse().slice(0, estDias);
+      const chave = estMetrica + estDias + JSON.stringify(dias.map((d) => [d, historico[d]])); if (chave === desenhouEst) return; desenhouEst = chave;
+      { // gráfico do dia mais antigo para o mais novo
+        const ds = [...dias].reverse(), val = (d) => historico[d][estMetrica] || 0, max = Math.max(1, ...ds.map(val));
+        q('grafico').innerHTML = ds.length ? ds.map((d) => `<div class="b${d === hoje() ? ' hj' : ''}" title="${d.slice(8, 10)}/${d.slice(5, 7)}: ${fmt(val(d))}"><em>${val(d) ? (val(d) >= 10000 ? Math.round(val(d) / 1000) + 'k' : fmt(val(d))) : ''}</em><i style="height:${Math.round(val(d) / max * 100)}%"></i><span>${d.slice(8, 10)}/${d.slice(5, 7)}</span></div>`).join('') : '';
+        const comDado = ds.filter((d) => val(d) > 0); q('media').textContent = comDado.length ? `média nos dias com dado: ${fmt(Math.round(comDado.reduce((t, d) => t + val(d), 0) / comDado.length))} · melhor dia: ${fmt(max)}` : '';
+      }
       const COLS = [['baus', 'Baús'], ['vendidos', 'Itens'], ['ouro', 'Ouro'], ['anunciados', 'Mercado'], ['oficina', 'Ferreiro'], ['equipados', 'Equipou'], ['espolios', 'Espólios'], ['marcas', 'Marcas'], ['masm', 'Masm. V/D'], ['chefes', 'Chefes'], ['chaves', 'Chaves'], ['xph', 'XP/h máx']];
       const cel = (d, k) => (k === 'masm' ? `${fmt(d.vitorias || 0)}/${fmt(d.derrotas || 0)}` : fmt(d[k] || 0));
       const tot = {}; for (const d of dias) for (const k of CAMPOS_HIST) tot[k] = (tot[k] || 0) + (historico[d][k] || 0);
@@ -2407,20 +2429,28 @@
     });
     el('[data-a="cfg-exportar"]').addEventListener('click', async () => {
       persistir();
-      const txt = localStorage.getItem(CHAVE) || '{}';
+      let txt = localStorage.getItem(CHAVE) || '{}';
+      try { const o = JSON.parse(txt); o._heroi = NOME_HEROI; o._quando = new Date().toISOString(); txt = JSON.stringify(o); } catch {}
       try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `bot-calibia-backup-${hoje()}.json`; document.body.appendChild(a); a.click(); a.remove(); } catch {}
       try { await navigator.clipboard.writeText(txt); status('backup baixado e copiado'); } catch { status('backup baixado'); }
     });
-    el('[data-a="cfg-importar"]').addEventListener('click', () => {
-      const txt = prompt('Cole aqui o backup exportado (o texto do arquivo .json):');
+    const CHAVES_DE_CONFIG = ['config', 'ligados', 'raridades', 'venderChave', 'venderQualidade', 'masmorraModo', 'chefesMarcados', 'masmorrasChave', 'masmorrasEntrar', 'masmorraModos', 'areaCaca', 'pos', 'posTom', 'posChefes', 'posChaves', 'posMasmorras', 'posConq', 'posAcomp', 'posChat', 'posSkins', 'posJanelas', 'chatFixo'];
+    function colarBackup(tudo) {
+      const txt = prompt(tudo ? 'Cole aqui o texto copiado (troca TUDO, inclusive contadores):' : 'Cole aqui o texto copiado no outro navegador (botão 📋 copiar):');
       if (!txt) return;
-      let obj; try { obj = JSON.parse(txt); } catch { alert('Backup inválido.'); return; }
-      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { alert('Backup inválido.'); return; }
-      if (!confirm('Trocar as configurações e contadores deste navegador pelos do backup? A página do jogo será recarregada.')) return;
+      let obj; try { obj = JSON.parse(txt); } catch { alert('Texto inválido: copie de novo no outro navegador (⚙️ → 📋 copiar).'); return; }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { alert('Texto inválido.'); return; }
+      if (obj._heroi && NOME_HEROI && obj._heroi !== NOME_HEROI && !confirm(`Isso foi copiado do personagem ${obj._heroi}, e este é ${NOME_HEROI}. Usar mesmo assim?`)) return;
+      if (!confirm(tudo ? 'Trocar TUDO deste navegador (configurações, contadores e histórico) pelo que foi colado? A página será recarregada.' : 'Usar as configurações coladas neste navegador? Os contadores e o histórico daqui ficam. A página será recarregada.')) return;
+      delete obj._heroi; delete obj._quando;
+      let final = obj;
+      if (!tudo) { persistir(); let atual = {}; try { atual = JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch {} final = { ...atual }; for (const k of CHAVES_DE_CONFIG) if (k in obj) final[k] = obj[k]; }
       api.parar(); clearInterval(timerRelogio);
-      localStorage.setItem(CHAVE, JSON.stringify(obj));
+      localStorage.setItem(CHAVE, JSON.stringify(final));
       location.reload();
-    });
+    }
+    el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
+    el('[data-a="cfg-importar-tudo"]').addEventListener('click', () => colarBackup(true));
 
     // ---------- Equipar sozinho o que o jogo marca como "Melhor que o seu" ----------
     let equipandoAte = 0;
@@ -2644,11 +2674,12 @@
       return melhor ? melhor[0] : null;
     }
     // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Bestiário
-    function areaExtra() { return (missaoAtiva() && missaoCaca.area) || areaBestiario() || null; }
+    function areaExtra() { return (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaBestiario() || null; }
     function motivoDaCaca() {
       if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
       if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
       if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
+      if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
       if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
       return 'sua área de caça';
     }
@@ -2708,11 +2739,153 @@
       const mv = el('[data-v2="motivo"]'); if (mv) { const t = motivoDaCaca(); if (mv.textContent !== t) mv.textContent = t; }
       const ev = Object.entries(eventos).sort((a, b) => b[1].aberto - a[1].aberto).find(([nome, e]) => e.aberto || /Abre em/i.test(e.info));
       const evl = el('[data-v2="evento-linha"]'); if (evl) { evl.style.display = ev ? '' : 'none'; if (ev) el('[data-v2="evento"]').textContent = `${ev[0]} · ${ev[1].aberto ? 'aberto!' : ev[1].info.replace(/^.*?(Abre em [^·]+).*$/i, '$1').trim()}`; }
+      const mdl = el('[data-v2="mundo-linha"]'); if (mdl) { const tm = CONFIG.chefeMundo ? textoChefeMundo() : ''; mdl.style.display = tm ? '' : 'none'; if (tm) el('[data-v2="mundo"]').textContent = tm; }
       if (CONFIG.cacarBestiario && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário atualizado
     }
     const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
     for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
     ligarDia();
+
+    // ---------- 👥 Missões do Grupo: entrega o que já tem, recebe prêmios e caça na área das missões ----------
+    // Tela do Grupo (botão ao lado do chat no lugar): "Abates de X — Em <área>", "Entrega: <espólio> — Sai em <área>", "Cace 2 h hoje".
+    function grupoAtivo() { return !!(CONFIG.missaoGrupo && missaoGrupo?.area && Date.now() - missaoGrupo.quando < 20 * 3600000); }
+    function grupoEntregas() { return CONFIG.missaoGrupo && missaoGrupo?.missoes ? missaoGrupo.missoes.filter((m) => m.entrega && m.feito < m.meta).map((m) => m.entrega) : []; }
+    async function cuidarDoGrupo() {
+      const botao = $$('.botao-do-grupo').find(visivel);
+      if (!botao) { status('grupo: o botão do grupo não apareceu'); return; }
+      botao.click();
+      const tela = await esperar(() => { const p = $('.painel.grupo'); return p && $$('.grupo-missao', p).length && p; }, 9000);
+      if (!tela) { missaoGrupo = null; persistir(); status('grupo: você não está num grupo (ou a tela não abriu)'); return; }
+      const hojeAba = gv('grupo-aba-hoje'); if (hojeAba && hojeAba.getAttribute('aria-selected') === 'false') { hojeAba.click(); await sleep(600); }
+      const msgs = [];
+      for (let i = 0; i < 3; i++) { // entrega o que já tem na mochila
+        const b = $$('.painel.grupo .grupo-missao__botao').find((x) => /^Entregar$/i.test(x.innerText.trim()) && clicavel(x));
+        if (!b) break;
+        const nome = ($('.grupo-missao__nome', b.closest('.grupo-missao'))?.innerText || '').replace(/^Entrega:\s*/i, '').trim();
+        b.click(); await sleep(900); await confirmarAvisos(); await sleep(700);
+        stats.grupoEntregas = (stats.grupoEntregas || 0) + 1; msgs.push(`entregou ${nome} ✓`);
+      }
+      for (const x of $$('.painel.grupo button').filter(clicavel)) { // prêmios do dia
+        if (!/^(Receber|Pegar|Resgatar|Coletar)/i.test(x.innerText.trim())) continue;
+        x.click(); await sleep(900); await confirmarAvisos(); await fecharResultados(); msgs.push('prêmio do grupo recebido 🎁');
+      }
+      const missoes = $$('.painel.grupo .grupo-missao').map((m) => {
+        const nome = $('.grupo-missao__nome', m)?.innerText.trim() || '';
+        const [feito, meta] = fracao($('.grupo-missao__conta', m)?.innerText || '');
+        const onde = ($$('.grupo-missao__sub', m).map((e) => e.innerText.trim()).find((t) => /^(Em|Sai em)\s/i.test(t)) || '').replace(/^(Em|Sai em)\s+/i, '').trim();
+        const tenho = numero((($('.grupo-missao__tenho', m)?.innerText || '').match(/(\d+)/) || [])[1]) || 0;
+        return { nome, feito: feito || 0, meta: meta || 0, area: onde || null, entrega: /^Entrega:/i.test(nome) ? nome.replace(/^Entrega:\s*/i, '').trim() : null, tenho };
+      });
+      const pendente = missoes.find((m) => m.area && m.meta && m.feito < m.meta && !(m.entrega && m.feito + m.tenho >= m.meta));
+      missaoGrupo = { missoes, area: pendente?.area || null, nome: pendente?.nome || '', feito: pendente?.feito || 0, meta: pendente?.meta || 0, quando: Date.now() };
+      persistir();
+      const feitas = missoes.filter((m) => m.meta && m.feito >= m.meta).length;
+      msgs.push(pendente ? `grupo: ${pendente.nome} (${fmt(pendente.feito)}/${fmt(pendente.meta)}) em ${pendente.area}` : `grupo: ${feitas}/${missoes.length} missões feitas`);
+      status(msgs.join(' · '));
+    }
+    const ligarGrupo = () => { if (CONFIG.missaoGrupo) ligar('grupo', 45000); else desligar('grupo', true); };
+    painel.querySelector('[data-cfg="missaoGrupo"]').addEventListener('change', () => { tarefas.grupo.ligada = false; ligarGrupo(); });
+    ligarGrupo();
+
+    // ---------- 🌍 Chefe do Mundo (Cidade → Vigia da Fenda) ----------
+    // A luta é no domingo 20h30, no servidor, com a preparação salva até 20h. O bot acompanha (sala e preparação),
+    // avisa se faltar algo antes da trava e, no Devorador de Mundos (evento de ataques diários), ataca e pega o prêmio.
+    async function abrirChefeDoMundo() {
+      gv('aba-mapa')?.click(); await sleep(700); await sairDeSubtelas();
+      const cid = await esperar(() => clicavel(gv('aba-mapa-cidade')) && gv('aba-mapa-cidade'), 5000); if (!cid) throw new Error('o Mapa não abriu');
+      cid.click(); await sleep(800);
+      const lugar = await esperar(() => clicavel(gv('lugar-mundo')) && gv('lugar-mundo'), 5000);
+      if (!lugar) return false;
+      lugar.click();
+      return !!(await esperar(() => gv('servico-mundo-salas') || gv('servico-mundo-devorador'), 7000));
+    }
+    async function cuidarDoChefeDoMundo() {
+      if (!(await abrirChefeDoMundo())) { status('chefe do mundo: não encontrei na Cidade'); return; }
+      const linha2 = (g) => (gv(g)?.innerText.split('\n').map((s) => s.trim()).filter(Boolean) || []);
+      const t = textoTela();
+      const salas = linha2('servico-mundo-salas'), prep = linha2('servico-mundo-preparar');
+      const info = {
+        chefe: ((t.match(/Esta semana:\s*([^\n]+)/) || [])[1] || '').trim(),
+        sala: ((salas.join(' ').match(/(\d)\s*\/\s*3/) || [])[0] || '').replace(/\s/g, ''),
+        salaTxt: salas.slice(2).join(' '),
+        postura: prep[1] || '',
+        quando: Date.now(),
+      };
+      info.naSala = /Na sala de/i.test(info.salaTxt) || (/[1-3]\/3/.test(info.sala) && !/entre|crie|procure|sem sala/i.test(info.salaTxt));
+      const msgs = [`chefe do mundo: ${info.chefe || '?'} · ${info.naSala ? `sala ${info.sala}` : 'sem sala'} · ${info.postura || 'sem preparação'}`];
+      // Devorador de Mundos: ataque do dia + prêmio
+      const dev = gv('servico-mundo-devorador');
+      if (dev && CONFIG.devoradorAtacar) {
+        dev.click(); await sleep(1500);
+        const atacar = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim()));
+        if (atacar && chefeMundo?.atacouDia !== hoje()) {
+          atacar.click(); await sleep(1200); await confirmarAvisos();
+          if (await esperar(() => emLuta() || foraDaRotina(), 6000)) await esperarLuta().catch(() => {});
+          await fecharResultados();
+          info.atacouDia = hoje(); stats.devorador = (stats.devorador || 0) + 1; msgs.push('Devorador: ataque do dia feito ⚔️');
+          avisar('🌍 Devorador de Mundos', 'O bot fez o ataque de hoje.');
+        } else if (chefeMundo?.atacouDia) info.atacouDia = chefeMundo.atacouDia;
+        for (const b of $$('button', telaAtual() || document).filter(clicavel)) {
+          if (!/^(Receber|Pegar|Resgatar|Coletar)/i.test(b.innerText.trim())) continue;
+          b.click(); await sleep(900); await confirmarAvisos(); await fecharResultados(); msgs.push('Devorador: prêmio recebido 🎁');
+        }
+        await sairDeSubtelas();
+      }
+      // avisos antes da trava (domingo 20h): sem sala, ou sala incompleta
+      const d = new Date(), fimDeSemana = d.getDay() === 6 || (d.getDay() === 0 && d.getHours() < 20);
+      const avisoChave = `${hoje()}|${info.naSala}|${info.sala}`;
+      if (fimDeSemana && chefeMundo?.avisou !== avisoChave && (!info.naSala || info.sala !== '3/3')) {
+        info.avisou = avisoChave;
+        avisar('🌍 Chefe do Mundo', info.naSala ? `Sua sala está ${info.sala}: chame mais heróis antes de domingo 20h.` : 'Você não está numa sala: entre numa antes de domingo 20h para lutar contra o chefe.');
+      } else if (chefeMundo?.avisou) info.avisou = chefeMundo.avisou;
+      chefeMundo = info; persistir(); status(msgs.join(' · '));
+    }
+    function textoChefeMundo() {
+      if (!chefeMundo || Date.now() - chefeMundo.quando > 7 * 86400000) return '';
+      return `${chefeMundo.chefe || '?'} · ${chefeMundo.naSala ? `sala ${chefeMundo.sala}` : 'sem sala!'} · ${chefeMundo.postura || '—'} · dom 20h30`;
+    }
+    const ligarMundo = () => { if (CONFIG.chefeMundo) ligar('mundo', 90000); else desligar('mundo', true); };
+    painel.querySelector('[data-cfg="chefeMundo"]').addEventListener('change', () => { tarefas.mundo.ligada = false; ligarMundo(); });
+    ligarMundo();
+
+    // ---------- 🤖 Outro bot no mesmo personagem ----------
+    // Mesmo navegador: as abas do bot conversam (BroadcastChannel) e a mais nova pausa.
+    // Outro navegador/computador: o herói troca de área ou de estado sem o bot daqui e sem você mexer → pausa e avisa.
+    const ID_BOT = Math.random().toString(36).slice(2), INICIO_BOT = Date.now();
+    let estranhos = [], ultimoEstadoVisto = '';
+    if (window.__botCalibiaCliqueVoce) removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true);
+    window.__botCalibiaCliqueVoce = (e) => { if (e.isTrusted) ultimoCliqueVoce = Date.now(); };
+    addEventListener('pointerdown', window.__botCalibiaCliqueVoce, true);
+    addEventListener('keydown', window.__botCalibiaCliqueVoce, true);
+    const canalBot = (() => { try { return new BroadcastChannel('bot-calibia'); } catch { return null; } })();
+    function pausarPorOutroBot(motivo) {
+      if (pausado || !CONFIG.vigiarOutroBot) return;
+      pausado = true; persistir();
+      status(`⚠️ outro bot parece estar neste personagem (${motivo}) — pausei este. Se foi você, é só retomar ▶️`);
+      avisar('🤖 Outro bot no mesmo personagem?', `${NOME_HEROI || 'Herói'}: ${motivo}. Este bot foi pausado; pare um dos dois.`);
+    }
+    if (canalBot) {
+      canalBot.onmessage = (e) => {
+        const m = e.data || {};
+        if (m.tipo !== 'bot' || m.heroi !== NOME_HEROI || m.id === ID_BOT || !NOME_HEROI) return;
+        if (m.ativo && !pausado && m.inicio < INICIO_BOT) pausarPorOutroBot('outra aba deste navegador já roda o bot');
+      };
+    }
+    function vigiarOutroBot() {
+      if (!CONFIG.vigiarOutroBot) return;
+      canalBot?.postMessage({ tipo: 'bot', heroi: NOME_HEROI, id: ID_BOT, inicio: INICIO_BOT, ativo: !pausado && !trocouHeroi });
+      const estado = (estaCacando() ? 'caça:' + lugarAtual() : estadoTxt()) || '';
+      if (!ultimoEstadoVisto) { ultimoEstadoVisto = estado; return; }
+      if (!estado || estado === ultimoEstadoVisto) return;
+      const semVoce = Date.now() - ultimoCliqueVoce > 90000, semBot = !ocupado && Date.now() - fimTarefaBot > 20000;
+      const de = ultimoEstadoVisto; ultimoEstadoVisto = estado;
+      if (!semVoce || !semBot || emLuta()) return;
+      if (/^caça:/.test(de) && /^caça:/.test(estado) || /Masmorra|Na cidade/i.test(estado)) {
+        estranhos = estranhos.filter((t) => Date.now() - t < 30 * 60000); estranhos.push(Date.now());
+        status(`o herói mudou sozinho (${de.replace('caça:', '')} → ${estado.replace('caça:', '')})`);
+        if (estranhos.length >= 2) { estranhos = []; pausarPorOutroBot('o herói mudou de lugar duas vezes sem este bot e sem você'); }
+      }
+    }
 
     // ---------- Acompanhamento: tudo o que você começou (contratos, chaves, mascote…) num painel flutuante ----------
     // Lê o diálogo "Escolher" do quadro "Acompanhando" da caça (abre e fecha sem mudar nada) e, de passagem,
@@ -3079,8 +3252,8 @@
       if (atalhoSkins.dataset.html !== html) { atalhoSkins.dataset.html = html; atalhoSkins.innerHTML = html; }
     }
     let janelaSkins = null, desenhouSkins = '';
-    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}</style>
-    <div class="js"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div class="g" data-js="grade"></div><div class="st" data-js="rodape"></div></div>`;
+    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;inset:0;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:70%;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}</style>
+    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div class="g" data-js="grade"></div><div class="st" data-js="rodape"></div></div>`;
     async function abrirJanelaSkins() {
       if (janelaSkins) { janelaSkins.win?.focus(); return; }
       janelaSkins = await criarJanela('bot-calibia-janela-skins', 440, 520, HTML_JANELA_SKINS, () => { janelaSkins = null; });
@@ -3088,9 +3261,20 @@
         const b = e.target.closest('[data-js]');
         if (b?.dataset.js === 'fechar') return fecharJanelaSkins();
         if (b?.dataset.js === 'recarregar') { carregarSkins(); return; }
+        const lupa = e.target.closest('[data-ver]'); if (lupa) { e.stopPropagation(); return previaSkin(lupa.dataset.ver); }
+        if (e.target.closest('[data-pv="voltar"]')) { janelaSkins.raiz.querySelector('.pv')?.remove(); return; }
+        const usar = e.target.closest('[data-pv-usar]'); if (usar) { janelaSkins.raiz.querySelector('.pv')?.remove(); return escolherSkin(usar.dataset.pvUsar); }
         const c = e.target.closest('[data-skin]'); if (c) escolherSkin(c.dataset.skin);
       });
       desenhouSkins = ''; renderJanelaSkins();
+    }
+    function classeHeroi() { const m = infoCabecalho().match(/(Guerreir|Arqueir|Mag)[oa]/i); return m ? m[1].toLowerCase() + 'o' : null; }
+    function previaSkin(id) {
+      const s = skins.find((x) => x.id === id); if (!s || !janelaSkins) return;
+      janelaSkins.raiz.querySelector('.pv')?.remove();
+      const d = document.createElement('div'); d.className = 'pv';
+      d.innerHTML = `<img src="${esc(urlSkin(s.corpo))}" alt=""><b>${esc(s.nome || s.id)}</b>${s.classe ? `<small>${esc(s.classe)}</small>` : ''}<div><button class="usar" data-pv-usar="${esc(s.id)}">Usar esta skin</button> <button class="volt" data-pv="voltar">Voltar</button></div>`;
+      (janelaSkins.raiz.querySelector('.js') || janelaSkins.raiz).appendChild(d);
     }
     function fecharJanelaSkins() { if (!janelaSkins) return; if (janelaSkins.win) janelaSkins.win.close(); else janelaSkins.raiz.remove(); janelaSkins = null; }
     function renderJanelaSkins() {
@@ -3100,8 +3284,12 @@
       const chave = atual + '|' + CONFIG.skinHeroi + '|' + skins.map((s) => s.id).join(',') + '|' + baseHeroi; if (chave === desenhouSkins) return; desenhouSkins = chave;
       const orig = baseHeroi ? `<img src="${esc(location.origin + '/assets/herois/' + baseHeroi + '.webp')}" alt="">` : '<div class="orig">⚔️</div>';
       g.innerHTML = `<div class="sk${atual === 'original' ? ' on' : ''}" data-skin="original">${atual === 'original' ? '<span class="ok">✓</span>' : ''}${orig}<b>Original do jogo</b></div>`
-        + skins.map((s) => `<div class="sk${atual === s.id ? ' on' : ''}" data-skin="${esc(s.id)}">${atual === s.id ? '<span class="ok">✓</span>' : ''}<img src="${esc(urlSkin(s.corpo))}" alt="" loading="lazy"><b>${esc(s.nome || s.id)}</b></div>`).join('');
-      janelaSkins.raiz.querySelector('[data-js="rodape"]').textContent = `${skins.length} skin(s) · cada personagem guarda a sua escolha.`;
+        + (() => { // primeiro as da classe do herói, depois as outras
+          const cl = classeHeroi(), card = (s) => `<div class="sk${atual === s.id ? ' on' : ''}" data-skin="${esc(s.id)}">${atual === s.id ? '<span class="ok">✓</span>' : ''}<button class="lupa" data-ver="${esc(s.id)}" title="Ver grande">🔍</button><img src="${esc(urlSkin(s.corpo))}" alt="" loading="lazy"><b>${esc(s.nome || s.id)}</b>${s.classe ? `<span class="cl">${esc(s.classe)}</span>` : ''}</div>`;
+          const minhas = skins.filter((s) => !s.classe || !cl || s.classe === cl), outras = skins.filter((s) => !minhas.includes(s));
+          return minhas.map(card).join('') + (outras.length ? `<div class="tit">Outras classes</div>` + outras.map(card).join('') : '');
+        })();
+      janelaSkins.raiz.querySelector('[data-js="rodape"]').textContent = `${skins.length} skin(s) · 🔍 vê grande · cada personagem guarda a sua escolha.`;
     }
 
     // ---------- Barra fixa dos ícones ----------
@@ -3170,7 +3358,7 @@
     window.botCalibia = api;
     window.botBaus = api; // compatibilidade
 
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
