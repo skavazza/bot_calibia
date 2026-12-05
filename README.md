@@ -131,6 +131,8 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
 | `areaManualMin` | 120 | Se você mesmo trocar de área de caça, o bot respeita a sua escolha por esse tempo (contrato, tarefa do dia e Bestiário esperam). 0 = desliga. |
+| `areaFixa` | (automática) | 📍 Área onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Escolha no ícone **Área** da barra ou em ⚙️ → Geral → *Onde caçar*. Vazio = a última área onde você caçou. |
+| `areaFixaMissoes` | false | Com área escolhida: se marcado, a tarefa do dia, o Grupo e o Bestiário ainda podem levar o herói para outra área. Desmarcado, só o contrato de chefe tira o herói da área escolhida. |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
 
 ## Pelo console

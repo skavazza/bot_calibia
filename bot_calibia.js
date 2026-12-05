@@ -64,6 +64,8 @@
     missaoDeCaca: true,            // faz as tarefas do dia do tipo "Cace N min em X"
     cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
     areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
+    areaFixa: '',                  // 📍 área de caça escolhida por você ('' = automática: a última onde você caçou)
+    areaFixaMissoes: false,        // com área escolhida: tarefa do dia, Grupo e Bestiário podem tirar dela?
     mochilaMinLivres: 10,          // com até N espaços livres, avisa e antecipa a venda
     anunciarMercado: false,        // anuncia no Mercado os equipamentos com + e ★ que seriam vendidos
     mercadoFator: 2,               // só anuncia se o Mercado pagar pelo menos N × o Comerciante
@@ -157,6 +159,7 @@
     posAcomp: salvo.posAcomp || null,
     posChat: salvo.posChat || null,
     posSkins: salvo.posSkins || null,
+    posArea: salvo.posArea || null,
     posJanelas: salvo.posJanelas || {},
     equipados: salvo.equipados || 0,
     bestiario: salvo.bestiario || null,
@@ -199,6 +202,7 @@
   let ultimoLugarVisto = '', fimTarefaBot = 0;
   let chatFixo = !!salvo.chatFixo; // 📌 janela do chat presa na página
   let missaoGrupo = salvo.missaoGrupo || null; // 👥 { missoes, area, nome, feito, meta, quando }
+  let areasMapa = salvo.areasMapa || []; // 📍 áreas de caça abertas do mapa (para escolher em ⚙️)
   let chefeMundo = salvo.chefeMundo || null;   // 🌍 { chefe, sala, naSala, postura, atacouDia, quando }
   let ultimoCliqueVoce = Date.now();            // último clique/tecla seu na página
   let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
@@ -211,7 +215,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, equipados: stats.equipados,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados,
       }));
     } catch {}
   };
@@ -364,6 +368,8 @@
         <div class="bc-cf"><span title="Cidade → Vigia da Fenda: mostra no painel o chefe da semana, a sua sala e a preparação, e avisa no fim de semana se faltar sala ou heróis antes da trava (domingo 20h).">🌍 Acompanhar o Chefe do Mundo</span><input type="checkbox" data-cfg="chefeMundo"></div>
         <div class="bc-cf"><span title="Quando houver o Devorador de Mundos, faz o ataque do dia e pega o prêmio.">🌍 Devorador: atacar todo dia</span><input type="checkbox" data-cfg="devoradorAtacar"></div>
         <div class="bc-cf"><span title="Se outra aba ou outro navegador estiver rodando o bot no mesmo personagem (o herói muda de lugar sem este bot e sem você), este bot pausa e avisa.">🤖 Pausar se houver outro bot no personagem</span><input type="checkbox" data-cfg="vigiarOutroBot"></div>
+        <div class="bc-cf"><span title="Onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Automática = a última área onde você caçou. A lista vem do Mapa (↻ lê de novo).">📍 Área de caça</span><span style="display:flex;gap:4px;align-items:center"><select data-cfg="areaFixa"><option value="">Automática</option></select><button type="button" class="bc-ler-areas" title="Ler as áreas do Mapa">↻</button></span></div>
+        <div class="bc-cf"><span title="Com uma área escolhida acima: se marcado, a tarefa do dia, as missões do Grupo e o Bestiário ainda podem levar o herói para outra área (e depois ele volta). Desmarcado: só o contrato de chefe tira o herói da área escolhida.">Missões podem tirar da área escolhida</span><input type="checkbox" data-cfg="areaFixaMissoes"></div>
         <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
         <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
         <h5>🔔 Avisos</h5>
@@ -402,6 +408,7 @@
     masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
     diaria: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoDia() },
     acomp: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerAcompanhamento() },
+    areas: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerAreasDoMapa() },
     pocoes: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => comprarPocoes() },
     grupo: { ligada: false, proxima: null, aCadaMin: () => CONFIG.grupoACadaMin, fn: () => cuidarDoGrupo() },
     mundo: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoChefeDoMundo() },
@@ -460,7 +467,7 @@
     for (const k of ['bausSessao', 'baus', 'vendidos', 'ouro', 'espolios', 'marcas', 'doados']) {
       el(`[data-v="${k}"]`).textContent = fmt(stats[k]);
     }
-    el('[data-v="areaCaca"]').textContent = areaCaca || '—';
+    el('[data-v="areaCaca"]').textContent = CONFIG.areaFixa ? `📌 ${CONFIG.areaFixa}` : (areaCaca || '—');
     for (const [nome, campo, texto] of [['venda', 'proxVenda', 'vendendo…'], ['espolios', 'proxEspolios', 'vendendo…'], ['colecao', 'proxColecao', 'doando…']]) {
       const t = tarefas[nome], alvo = el(`[data-v="${campo}"]`);
       if (tarefaAtual === nome) alvo.textContent = texto;
@@ -613,7 +620,8 @@
   const lugarAtual = () => ($('.barra-lugar')?.innerText.split('\n')[0] || '').trim();
   // fica na área do contrato até a luta estar liberada (abates + espólios da área)
   const manualAtiva = () => !!(escolhaManual && Date.now() < escolhaManual.ate);
-  const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || areaExtra() || areaCaca;
+  const areaFixaAtiva = () => !!CONFIG.areaFixa;
+  const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || (areaFixaAtiva() ? ((CONFIG.areaFixaMissoes && areaExtra()) || CONFIG.areaFixa) : (areaExtra() || areaCaca));
   // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
   const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
   const precisaTrocarArea = () => {
@@ -699,6 +707,7 @@
     if (!(await esperar(() => visivel(g('aba-mapa-caca'))))) throw new Error('mapa não abriu');
     g('aba-mapa-caca').click();
     await sleep(500);
+    await esperar(() => $$('.card-area').some(visivel), 3000); guardarAreasDoMapa();
     const card = await esperar(() => $$('.card-area').find((c) => visivel(c) && $('.card-area__nome', c)?.innerText.trim() === alvo));
     if (!card) throw new Error(`área "${alvo}" não encontrada no mapa`);
     card.click();
@@ -1372,7 +1381,7 @@
       status('tudo parado');
     },
     doacao() { mostrarDoacao(); },
-    destruir() { api.parar(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+    destruir() { api.parar(); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
     config: CONFIG,
     stats,
     raridades,
@@ -2681,6 +2690,7 @@
   function motivoDaCaca() {
     if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
     if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
+    if (areaFixaAtiva() && !(CONFIG.areaFixaMissoes && areaExtra())) return `📌 área escolhida (${CONFIG.areaFixa})`;
     if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
     if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
     if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
@@ -2748,6 +2758,77 @@
   const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
   for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
   ligarDia();
+
+  // ---------- 📍 Área de caça escolhida (⚙️ → Geral → Onde caçar) ----------
+  function guardarAreasDoMapa() {
+    const cards = $$('.card-area').filter((c) => visivel(c) && !c.closest('[data-guia^="masmorra"], .dungeons'));
+    const lista = cards.map((c) => ({ nome: $('.card-area__nome', c)?.innerText.trim() || '', img: $('.card-area__miniatura', c)?.getAttribute('src') || '', rec: ($('.card-area__tipo, .card-area__recomendado', c)?.innerText || c.innerText.match(/Recomendado[^\n]*/)?.[0] || '').trim(), fechada: c.classList.contains('card-area--fechada') })).filter((a) => a.nome && !a.fechada);
+    if (lista.length < 2 || JSON.stringify(lista.map((a) => a.nome)) === JSON.stringify(areasMapa.map((a) => a.nome))) return;
+    areasMapa = lista; persistir(); montarOpcoesArea(); desenhouArea = '';
+  }
+  function montarOpcoesArea() {
+    const sel = cfgRaiz.querySelector('[data-cfg="areaFixa"]'); if (!sel) return;
+    const nomes = areasMapa.map((a) => a.nome);
+    if (CONFIG.areaFixa && !nomes.includes(CONFIG.areaFixa)) nomes.push(CONFIG.areaFixa);
+    if (!nomes.length && areaCaca) nomes.push(areaCaca);
+    sel.innerHTML = '<option value="">Automática (onde você caçou por último)</option>' + nomes.map((nm) => { const a = areasMapa.find((x) => x.nome === nm); return `<option value="${esc(nm)}">${esc(nm)}${a?.rec ? ` · ${esc(a.rec.replace(/^Recomendado:?\s*/i, ''))}` : ''}</option>`; }).join('');
+    sel.value = CONFIG.areaFixa || '';
+  }
+  async function lerAreasDoMapa() {
+    g('aba-mapa')?.click(); await sleep(400); await sairDeSubtelas();
+    if (!(await esperar(() => visivel(g('aba-mapa-caca'))))) throw new Error('mapa não abriu');
+    g('aba-mapa-caca').click();
+    await esperar(() => $$('.card-area').some(visivel), 4000); await sleep(300);
+    areasMapa = []; guardarAreasDoMapa();
+    status(`áreas de caça: ${areasMapa.length} lidas do mapa`);
+  }
+  montarOpcoesArea();
+  cfgRaiz.querySelector('.bc-ler-areas')?.addEventListener('click', () => { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } executar('areas'); });
+  cfgRaiz.querySelector('[data-cfg="areaFixa"]')?.addEventListener('change', () => { escolhaManual = null; persistir(); desenhouArea = ''; status(CONFIG.areaFixa ? `📌 área de caça: ${CONFIG.areaFixa}` : 'área de caça: automática'); });
+  if (!areasMapa.length) setTimeout(() => { if (!ocupado && !areasMapa.length) executar('areas'); }, 20000);
+
+  // ---------- 📍 Ícone e janela da área de caça ----------
+  const atalhoArea = fazAtalho('bot-calibia-area', 'Área de caça (arraste para mudar de lugar)', 'posArea', [() => innerWidth - 80, () => innerHeight - 740], () => abrirJanelaArea());
+  function atualizarAtalhoArea() {
+    const nome = CONFIG.areaFixa || '', a = areasMapa.find((x) => x.nome === nome);
+    const html = (a?.img ? `<img src="${esc(urlJogo(a.img))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px">📍</span>`)
+      + (nome ? '<span style="position:absolute;top:1px;right:3px;font-size:13px">📌</span>' : '')
+      + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Área</span>';
+    if (atalhoArea.dataset.html !== html) { atalhoArea.dataset.html = html; atalhoArea.innerHTML = html; }
+  }
+  let janelaArea = null, desenhouArea = '';
+  const HTML_JANELA_AREA = `<style>.ja2{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.ja2 h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.ja2 .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.ja2 .st{font-size:11px;opacity:.75;margin:2px 0 6px}.ja2 .ar{display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px;border:2px solid #8a6a2f44;border-radius:8px;cursor:pointer;background:#3a2c1a66}.ja2 .ar:hover{border-color:#c9a04a}.ja2 .ar.on{border-color:#ffd36b;background:#3a2c1a}.ja2 .ar img{flex:none;width:64px;height:40px;object-fit:cover;border-radius:5px;background:#1a140e}.ja2 .ar .ic{flex:none;width:64px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#1a140e;border-radius:5px}.ja2 .ar b{display:block}.ja2 .ar small{opacity:.7}.ja2 .ar .ok{margin-left:auto;color:#7fe08a;font-weight:700}.ja2 .ar.aqui small.agora{color:#7fe08a;opacity:1}.ja2 label{display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px}</style>
+  <div class="ja2"><h3><span>📍 Área de caça</span><span><button class="x" data-ja2="ler" title="Ler as áreas do Mapa de novo">↻</button><button class="x" data-ja2="fechar" title="Fechar">✕</button></span></h3><div class="st">Onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa.</div><div data-ja2="lista"></div><label><input type="checkbox" data-ja2="missoes"> Missões (tarefa do dia, Grupo, Bestiário) podem tirar da área escolhida</label><div class="st" data-ja2="rodape"></div></div>`;
+  async function abrirJanelaArea() {
+    if (janelaArea) { janelaArea.win?.focus(); return; }
+    janelaArea = await criarJanela('bot-calibia-janela-area', 360, 520, HTML_JANELA_AREA, () => { janelaArea = null; });
+    janelaArea.raiz.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ja2]');
+      if (b?.dataset.ja2 === 'fechar') return fecharJanelaArea();
+      if (b?.dataset.ja2 === 'ler') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } executar('areas'); return; }
+      const a = e.target.closest('[data-area]'); if (a) escolherArea(a.dataset.area);
+    });
+    janelaArea.raiz.querySelector('[data-ja2="missoes"]').addEventListener('change', (e) => { CONFIG.areaFixaMissoes = e.target.checked; if (e.target.checked === CONFIG_PADRAO.areaFixaMissoes) delete configSalva.areaFixaMissoes; else configSalva.areaFixaMissoes = e.target.checked; persistir(); preencherConfig(); });
+    desenhouArea = ''; renderJanelaArea();
+  }
+  function fecharJanelaArea() { if (!janelaArea) return; if (janelaArea.win) janelaArea.win.close(); else janelaArea.raiz.remove(); janelaArea = null; }
+  function escolherArea(nome) {
+    CONFIG.areaFixa = nome;
+    if (nome === CONFIG_PADRAO.areaFixa) delete configSalva.areaFixa; else configSalva.areaFixa = nome;
+    escolhaManual = null; persistir(); preencherConfig(); montarOpcoesArea(); render();
+    status(nome ? `📌 área de caça: ${nome}` : 'área de caça: automática');
+  }
+  function renderJanelaArea() {
+    if (!janelaArea) return;
+    const l = janelaArea.raiz.querySelector('[data-ja2="lista"]'); if (!l) return;
+    const aqui = estaCacando() ? lugarAtual() : '';
+    const chave = JSON.stringify([CONFIG.areaFixa, CONFIG.areaFixaMissoes, areasMapa.map((a) => a.nome), aqui, areaCaca]); if (chave === desenhouArea) return; desenhouArea = chave;
+    const item = (nome, titulo, sub, img) => `<div class="ar${(CONFIG.areaFixa || '') === nome ? ' on' : ''}${aqui && aqui === nome ? ' aqui' : ''}" data-area="${esc(nome)}">${img ? `<img src="${esc(urlJogo(img))}" alt="">` : `<span class="ic">${nome ? '📍' : '🔄'}</span>`}<span><b>${esc(titulo)}</b><small>${esc(sub)}</small>${aqui && aqui === nome ? ' <small class="agora">· caçando aqui</small>' : ''}</span>${(CONFIG.areaFixa || '') === nome ? '<span class="ok">✓</span>' : ''}</div>`;
+    l.innerHTML = item('', 'Automática', `a última onde você caçou${areaCaca ? ` (${areaCaca})` : ''}`, '')
+      + (areasMapa.length ? areasMapa.map((a) => item(a.nome, a.nome, (a.rec || '').replace(/^Recomendado:?\s*/i, 'recomendado: '), a.img)).join('') : '<div class="st">Ainda não li as áreas do Mapa — clique em ↻.</div>');
+    janelaArea.raiz.querySelector('[data-ja2="missoes"]').checked = !!CONFIG.areaFixaMissoes;
+    janelaArea.raiz.querySelector('[data-ja2="rodape"]').textContent = `${areasMapa.length} área(s) liberada(s) · contrato de chefe sempre tem prioridade.`;
+  }
 
   // ---------- 🧪 Comprar poções de vida e de mana (Comerciante → Poções) ----------
   // Mantém na mochila a quantidade escolhida (padrão 100 de cada). Compra o que falta a cada hora, ou na hora
@@ -3410,7 +3491,7 @@
 #bot-calibia-barra[data-lado=baixo]{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
 #bot-calibia-barra > *{position:relative!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}`;
   barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-  const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoSkins];
+  const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoSkins, atalhoArea];
   function aplicarBarra() {
     const lado = CONFIG.barraAtalhos || 'esquerda';
     if (lado === 'solto') { for (const a of ATALHOS_DA_BARRA()) if (a.parentNode === barraAtalhos) document.body.appendChild(a); barraAtalhos.remove(); estiloBarra.remove(); return; }
@@ -3467,7 +3548,7 @@
   // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
   // ainda não tenha lugar aparece em "Outros", então nada some.
   const ABAS_CFG = [
-    ['geral', '⚙️ Geral', [['Funcionamento', ['horarioAtivo', 'horarioInicio', 'cacarSempre', 'areaManualMin', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+    ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
     ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
     ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
     ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
@@ -3595,7 +3676,7 @@
     if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
     cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
   }
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez
