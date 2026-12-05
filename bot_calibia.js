@@ -3392,11 +3392,11 @@
   .jc .bc-link{background:#3a2c1a;border:1px solid #8a6a2f;border-radius:6px;color:#ffd36b;font-size:12px;cursor:pointer;padding:4px 10px;text-decoration:none}
   .jc .bc-link:hover{background:#4a3a26}
   .jc .vazio{opacity:.6;font-size:12px;padding:10px}
-  .jc .bc-cf.esc,.jc .gp.esc,.jc .bc-dica.esc,.jc .bc-acoes.esc{display:none}
+  .jc .bc-cf.esc,.jc .gp.esc,.jc .bc-dica.esc,.jc .bc-acoes.esc,.jc .vazio.esc{display:none}
   </style>`;
   const HTML_JANELA_CFG = `${CSS_CFG}<div class="jc"><h3><span>⚙️ Configurações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><input class="busca" data-jcfg="busca" placeholder="🔎 procurar…" autocomplete="off"><button class="x" data-jcfg="fechar" title="Fechar">✕</button></h3><div class="corpo"><nav data-jcfg="nav"></nav><div class="conteudo" data-jcfg="slot"></div></div></div>`;
   const cfgOrganizada = document.createElement('div');
-  let abaCfg = 'geral', janelaCfg = null;
+  let abaCfg = 'geral', janelaCfg = null, botoesAbasCfg = [];
   (function organizarConfig() {
     const velha = painel.querySelector('.bc-config'); if (!velha) return;
     const linhas = {};
@@ -3426,14 +3426,15 @@
     }
     cfgOrganizada.className = 'cfg-org';
     cfgOrganizada.innerHTML = `<div data-nav="1">${nav.map(([id, t]) => `<button type="button" data-tab="${id}">${t}</button>`).join('')}</div>`;
-    for (const s of secoes) cfgOrganizada.appendChild(s);
+    botoesAbasCfg = [...cfgOrganizada.querySelectorAll('[data-tab]')];
+  for (const s of secoes) cfgOrganizada.appendChild(s);
     cfgOrganizada.insertAdjacentHTML('beforeend', '<div class="vazio esc" data-jcfg="nada">Nada encontrado.</div>');
     cfgRaiz = cfgOrganizada;
     velha.remove();
   })();
   function mostrarAbaCfg(id) {
     abaCfg = id;
-    for (const b of cfgOrganizada.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === id);
+    for (const b of botoesAbasCfg) b.classList.toggle('on', b.dataset.tab === id);
     for (const s of cfgOrganizada.querySelectorAll('section')) s.classList.toggle('on', s.dataset.aba === id);
   }
   function filtrarCfg(txt) {
@@ -3445,7 +3446,7 @@
       s.classList.toggle('on', q ? !!s.querySelector('.gp:not(.esc)') : s.dataset.aba === abaCfg);
     }
     cfgOrganizada.querySelector('[data-jcfg="nada"]').classList.toggle('esc', !q || achou > 0);
-    for (const b of cfgOrganizada.querySelectorAll('[data-tab]')) b.classList.toggle('on', !q && b.dataset.tab === abaCfg);
+    for (const b of botoesAbasCfg) b.classList.toggle('on', !q && b.dataset.tab === abaCfg);
   }
   async function abrirJanelaCfg() {
     if (janelaCfg) { fecharJanelaCfg(); return; } // ⚙️ abre e fecha
