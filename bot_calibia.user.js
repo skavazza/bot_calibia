@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.66
+// @version      1.67
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -3029,6 +3029,10 @@
       const itens = acompanhamento.itens.map((i) => ({ ...i }));
       for (const l of linhas) {
         const nome = $('.acompanhando__nome', l)?.innerText.trim() || ''; const [tem, total] = fracao($('.acompanhando__conta', l)?.innerText || '');
+        // contrato: o quadro mostra os abates completos → vai já no Tom lutar (sem esperar a próxima checagem)
+        if (contrato && !contrato.lutaPronta && tem != null && total && tem >= total && contrato.chefe && nome.includes(contrato.chefe) && tarefas.contrato.ligada && Date.now() - (lerTelaAcomp.avisouLuta || 0) > 5 * 60000) {
+          lerTelaAcomp.avisouLuta = Date.now(); tarefas.contrato.proxima = Date.now() + 3000; status(`contrato ${contrato.chefe}: abates completos — indo lutar`);
+        }
         const it = itens.find((x) => x.nome === nome || x.nome.endsWith(' ' + nome));
         if (it && tem != null && it.tem !== tem) {
           it.tem = tem; it.total = total || it.total;
