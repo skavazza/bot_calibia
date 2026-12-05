@@ -145,7 +145,7 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 
 ### 🧙 Skins do herói
 
-O ícone **Skins** (na barra dos ícones) abre a janela para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul (novas em breve). Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
+O ícone **Skins** (na barra dos ícones) abre a janela para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul, Cavaleiro carmesim, Arqueiro verde e Mago azul e branco. Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
 
 **Adicionar uma skin nova:** coloque a imagem (PNG transparente 380×589, como os desenhos do jogo) e um rosto 128×128 em `skins/`, e acrescente uma linha em `skins/skins.json` (`id`, `nome`, `corpo`, `rosto`). O bot lê essa lista do GitHub, então a skin aparece para todos sem atualizar o bot. As imagens originais ficam em `skins/fontes/`.
 

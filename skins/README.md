@@ -17,6 +17,9 @@ Skins trocam o desenho do **seu** herói (na caçada, no retrato do cabeçalho e
 | Mago roxo (ataque) | `mago-roxo-ataque` |
 | Mago vermelho e preto | `mago-vermelho` |
 | Mago dourado e azul | `mago-dourado` |
+| Cavaleiro carmesim | `cavaleiro-carmesim` |
+| Arqueiro verde | `arqueiro-verde` |
+| Mago azul e branco | `mago-azul` |
 
 A lista que o bot usa é o arquivo [`skins.json`](skins.json). Como o bot a lê direto do GitHub, **uma skin nova aparece para todos assim que é publicada**, sem atualizar o bot.
 

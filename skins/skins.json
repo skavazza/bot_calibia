@@ -19,5 +19,26 @@
     "corpo": "skins/mago-dourado.webp",
     "rosto": "skins/mago-dourado-rosto.webp",
     "escala": 1.46
+  },
+  {
+    "id": "mago-azul",
+    "nome": "Mago azul e branco",
+    "corpo": "skins/mago-azul.webp",
+    "rosto": "skins/mago-azul-rosto.webp",
+    "escala": 1.05
+  },
+  {
+    "id": "arqueiro-verde",
+    "nome": "Arqueiro verde",
+    "corpo": "skins/arqueiro-verde.webp",
+    "rosto": "skins/arqueiro-verde-rosto.webp",
+    "escala": 1.25
+  },
+  {
+    "id": "cavaleiro-carmesim",
+    "nome": "Cavaleiro carmesim",
+    "corpo": "skins/cavaleiro-carmesim.webp",
+    "rosto": "skins/cavaleiro-carmesim-rosto.webp",
+    "escala": 1.2
   }
 ]

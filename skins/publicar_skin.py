@@ -29,19 +29,18 @@ def main():
     tela = Image.new('RGBA', (W, H), (0, 0, 0, 0)); tela.alpha_composite(corpo, ((W - corpo.width) // 2, H - corpo.height))
     tela.save(AQUI / f'{a.id}.webp', 'WEBP', quality=82, method=6)
 
-    # rosto: centro informado, ou estimado — o tronco fica no meio do corpo e a cabeça logo acima dele
-    if a.rosto_x is None or a.rosto_y is None:
-        alfa = np.asarray(tela)[:, :, 3] > 128
-        ys, _ = np.nonzero(alfa); topo, base = ys.min(), ys.max(); alt = base - topo
-        tronco = alfa[topo + int(alt * .30): topo + int(alt * .55)]
-        cx = int(np.median(np.nonzero(tronco)[1]))
-        coluna = alfa[:, max(0, cx - 15):cx + 15].any(axis=1)
-        cabeca = int(np.argmax(coluna))
-        a.rosto_x = a.rosto_x or cx; a.rosto_y = a.rosto_y or cabeca + a.rosto_tam // 2 - 5
-    # escala: o desenho do jogo vai da cabeça (topo) aos pés (base); a skin tem efeitos/círculo, então aumenta até a cabeça bater
-    alfa2 = np.asarray(tela)[:, :, 3] > 128; base2 = np.nonzero(alfa2)[0].max()
-    cabeca2 = a.rosto_y - a.rosto_tam // 2 + 5
-    escala = round(min(1.6, max(1.0, 585 / max(1, base2 - cabeca2))), 2)
+    # cabeça estimada: o tronco fica no meio do corpo e a cabeça logo acima dele
+    alfa = np.asarray(tela)[:, :, 3] > 128
+    ys, _ = np.nonzero(alfa); topo, base = ys.min(), ys.max(); alt = base - topo
+    tronco = alfa[topo + int(alt * .30): topo + int(alt * .55)]
+    cx = int(np.median(np.nonzero(tronco)[1]))
+    coluna = alfa[:, max(0, cx - 15):cx + 15].any(axis=1)
+    cabeca = int(np.argmax(coluna))
+    # escala: o desenho do jogo vai da cabeça (topo) aos pés (base); skins com efeitos/círculo ocupam menos, então aumenta
+    escala = round(min(1.6, max(1.0, 585 / max(1, base - cabeca))), 2)
+    # rosto: centro informado (--rosto-x/--rosto-y) ou o da cabeça estimada
+    if a.rosto_x is None: a.rosto_x = cx
+    if a.rosto_y is None: a.rosto_y = cabeca + a.rosto_tam // 2 - 5
     t = a.rosto_tam
     r = tela.crop((a.rosto_x - t // 2, a.rosto_y - t // 2, a.rosto_x + t // 2, a.rosto_y + t // 2))
     fundo = Image.new('RGBA', r.size, (42, 33, 24, 255)); fundo.alpha_composite(r)
