@@ -185,3 +185,5 @@ O próprio bot mostra de hora em hora um lembrete com o QR Code e o botão *Copi
 ## Licença
 
 Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, desde que mantenha o aviso de copyright. O software é fornecido "como está", sem garantias.
+
+| `mostrarOnline` | true | 👥 Mostra no painel quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |

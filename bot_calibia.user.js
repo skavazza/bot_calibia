@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.72
+// @version      1.73
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -88,6 +88,7 @@
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
+      mostrarOnline: true,           // 👥 mostra no painel quantos jogadores estão online (consulta pública da Wiki do jogo, a cada 5 min)
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
       comprarPocoes: true,           // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
@@ -293,7 +294,7 @@
         <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div>
+        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div>
 
         <div class="bc-sep"></div>
         <h4>💰 Venda de equipamentos</h4>
@@ -329,7 +330,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -1392,7 +1393,7 @@
         status('tudo parado');
       },
       doacao() { mostrarDoacao(); },
-      destruir() { api.parar(); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -2761,7 +2762,7 @@
       const mv = el('[data-v2="motivo"]'); if (mv) { const t = motivoDaCaca(); if (mv.textContent !== t) mv.textContent = t; }
       const ev = Object.entries(eventos).sort((a, b) => b[1].aberto - a[1].aberto).find(([nome, e]) => e.aberto || /Abre em/i.test(e.info));
       const evl = el('[data-v2="evento-linha"]'); if (evl) { evl.style.display = ev ? '' : 'none'; if (ev) el('[data-v2="evento"]').textContent = `${ev[0]} · ${ev[1].aberto ? 'aberto!' : ev[1].info.replace(/^.*?(Abre em [^·]+).*$/i, '$1').trim()}`; }
-      const mdl = el('[data-v2="mundo-linha"]'); if (mdl) { const tm = CONFIG.chefeMundo ? textoChefeMundo() : ''; mdl.style.display = tm ? '' : 'none'; if (tm) el('[data-v2="mundo"]').textContent = tm; }
+      const onl = el('[data-v2="online-linha"]'); if (onl) onl.style.display = CONFIG.mostrarOnline ? '' : 'none'; const mdl = el('[data-v2="mundo-linha"]'); if (mdl) { const tm = CONFIG.chefeMundo ? textoChefeMundo() : ''; mdl.style.display = tm ? '' : 'none'; if (tm) el('[data-v2="mundo"]').textContent = tm; }
       if (CONFIG.cacarBestiario && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário atualizado
     }
     const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
@@ -2856,6 +2857,28 @@
       janelaArea.raiz.querySelector('[data-ja2="missoes"]').checked = !!CONFIG.areaFixaMissoes;
       janelaArea.raiz.querySelector('[data-ja2="rodape"]').textContent = `${areasMapa.length} área(s) liberada(s) · contrato de chefe sempre tem prioridade.`;
     }
+
+    // ---------- 👥 Jogadores online (a mesma consulta da página "online" da Wiki do jogo) ----------
+    let online = null;
+    async function lerOnline() {
+      if (!CONFIG.mostrarOnline || typeof fetch !== 'function') return;
+      try {
+        const d = await fetch('/api/v1/wiki/online', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null));
+        if (!d || typeof d.total !== 'number') return;
+        const lista = Array.isArray(d.jogadores) ? d.jogadores : [];
+        const nv = meuNivel(), menor = lista.length ? Math.min(...lista.map((j) => j.nivel || 0)) : 0;
+        const pos = lista.findIndex((j) => NOME_HEROI && j.nome === NOME_HEROI);
+        online = { total: d.total, pos: pos >= 0 ? pos + 1 : null, perto: nv && menor <= nv - 5 ? lista.filter((j) => Math.abs((j.nivel || 0) - nv) <= 5).length : null, quando: Date.now() };
+        const el2 = el('[data-v2="online"]'); if (el2) el2.textContent = textoOnline();
+      } catch {}
+    }
+    function textoOnline() {
+      if (!online) return '—';
+      return `${fmt(online.total)}${online.perto != null ? ` · ${fmt(online.perto)} perto do seu nível` : ''}${online.pos ? ` · você é o #${online.pos} em nível` : ''}`;
+    }
+    if (window.__botCalibiaOnline) clearInterval(window.__botCalibiaOnline);
+    window.__botCalibiaOnline = setInterval(lerOnline, 5 * 60000);
+    setTimeout(lerOnline, 4000);
 
     // ---------- 🧪 Comprar poções de vida e de mana (Comerciante → Poções) ----------
     // Mantém na mochila a quantidade escolhida (padrão 100 de cada). Compra o que falta a cada hora, ou na hora
@@ -3595,7 +3618,7 @@
     // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
-      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
       ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
