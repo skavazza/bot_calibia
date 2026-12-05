@@ -3728,7 +3728,7 @@
       return origFetch.apply(this, arguments);
     };
   }
-  const idPersonagem = () => window.__botCalibiaIdPers || '';
+  const idPersonagem = () => { try { const i = sessionStorage.getItem('calibia.heroiDaAba'); if (i) return i; } catch {} return window.__botCalibiaIdPers || ''; }; // id do herói desta aba
   const APIS_DIAG = [
     { nome: 'Jogadores online', url: () => '/api/v1/wiki/online' },
     { nome: 'Presentes da loja', url: () => '/api/v1/loja/presentes/novos' },

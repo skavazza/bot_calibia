@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.74
+// @version      1.75
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -3735,7 +3735,7 @@
         return origFetch.apply(this, arguments);
       };
     }
-    const idPersonagem = () => window.__botCalibiaIdPers || '';
+    const idPersonagem = () => { try { const i = sessionStorage.getItem('calibia.heroiDaAba'); if (i) return i; } catch {} return window.__botCalibiaIdPers || ''; }; // id do herói desta aba
     const APIS_DIAG = [
       { nome: 'Jogadores online', url: () => '/api/v1/wiki/online' },
       { nome: 'Presentes da loja', url: () => '/api/v1/loja/presentes/novos' },
