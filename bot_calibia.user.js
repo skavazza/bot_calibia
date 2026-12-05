@@ -6,10 +6,11 @@
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
+// @author       Alberto Rodrigues - Skavazza
 // @description  Abre baús, faz a Chave do Deserto, entra na masmorra, faz o contrato do Chefe do dia e vende equipamentos e espólios.
 // @match        https://calibia.com.br/*
 // @match        https://www.calibia.com.br/*
-// @grant        Alberto Rodrigues - Skavazza
+// @grant        none
 // @run-at       document-idle
 // ==/UserScript==
 //
