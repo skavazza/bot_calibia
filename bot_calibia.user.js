@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.65
+// @version      1.66
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2808,8 +2808,15 @@
       const btn = gv('botao-comprar'), custo = numero((btn?.innerText.match(/([\d.]+)/) || [])[1]);
       if (!clicavel(btn) || +inp.value !== falta || (preco && custo !== falta * preco)) { await fecharCompraPocao(); return `${nome}: conferência falhou (ouro suficiente?) — não comprei`; }
           btn.click(); await sleep(1000);
-          // diagnóstico: o que mudou na tela depois do clique (vai para o console)
-          try { const cx = gv('detalhe-compra'); console.log('[bot-calibia] poções/diag', JSON.stringify({ botao: (gv('botao-comprar')?.innerText || '').replace(/\s+/g, ' '), botaoClasse: gv('botao-comprar')?.className, desabilitado: gv('botao-comprar')?.disabled, caixa: (cx?.innerText || '(fechou)').replace(/\s+/g, ' ').slice(0, 220), qtd: cx?.querySelector('.quantidade__valor')?.value, avisos: $$('[role="status"], [role="alert"], [class*="toast"], [class*="aviso"], [class*="notific"]').filter(visivel).map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 120)) })); } catch {}
+      // o jogo confirma na própria caixa: "Comprar 100 × Poção de Mana por 5.600 de ouro? Não dá para desfazer." → Comprar
+      {
+        const cx = await esperar(() => { const c = gv('detalhe-compra'); return c && /Não dá para desfazer/i.test(c.innerText) && c; }, 4000);
+        const txt = (cx?.innerText || '').replace(/\s+/g, ' ');
+        const q = numero((txt.match(/Comprar\s+([\d.]+)\s*×/i) || [])[1]), v = numero((txt.match(/por\s+([\d.]+)\s*de ouro\?/i) || [])[1]);
+        const sim = cx && $$('button', cx).filter(clicavel).find((b) => b.innerText.trim() === 'Comprar');
+        if (!cx || !sim || q !== falta || (custo && v !== custo)) { const nao = cx && $$('button', cx).find((b) => /^Cancelar$/i.test(b.innerText.trim())); nao?.click(); await sleep(400); await fecharCompraPocao(); return `${nome}: confirmação diferente do esperado (${q || '?'} por ${v || '?'}) — não comprei`; }
+        sim.click(); await sleep(1200);
+      }
       // o jogo pode pedir confirmação: clica no botão de confirmar desse aviso
       let aviso = '';
       for (let i = 0; i < 3; i++) {
