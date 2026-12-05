@@ -66,6 +66,8 @@
     areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
     areaFixa: '',                  // 📍 área de caça escolhida por você ('' = automática: a última onde você caçou)
     areaFixaMissoes: false,        // com área escolhida: tarefa do dia, Grupo e Bestiário podem tirar dela?
+    areaPorNivel: false,           // 🔼 sem área escolhida: troca sozinho para a área recomendada para o nível do herói
+    areaNivelFolga: 0,             // 🔼 só entra numa área quando o nível passar o mínimo dela por N níveis
     mochilaMinLivres: 10,          // com até N espaços livres, avisa e antecipa a venda
     anunciarMercado: false,        // anuncia no Mercado os equipamentos com + e ★ que seriam vendidos
     mercadoFator: 2,               // só anuncia se o Mercado pagar pelo menos N × o Comerciante
@@ -369,6 +371,8 @@
         <div class="bc-cf"><span title="Quando houver o Devorador de Mundos, faz o ataque do dia e pega o prêmio.">🌍 Devorador: atacar todo dia</span><input type="checkbox" data-cfg="devoradorAtacar"></div>
         <div class="bc-cf"><span title="Se outra aba ou outro navegador estiver rodando o bot no mesmo personagem (o herói muda de lugar sem este bot e sem você), este bot pausa e avisa.">🤖 Pausar se houver outro bot no personagem</span><input type="checkbox" data-cfg="vigiarOutroBot"></div>
         <div class="bc-cf"><span title="Onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Automática = a última área onde você caçou. A lista vem do Mapa (↻ lê de novo).">📍 Área de caça</span><span style="display:flex;gap:4px;align-items:center"><select data-cfg="areaFixa"><option value="">Automática</option></select><button type="button" class="bc-ler-areas" title="Ler as áreas do Mapa">↻</button></span></div>
+        <div class="bc-cf"><span title="Com a área em Automática: o bot escolhe sozinho a área recomendada para o nível do herói (a mais alta cuja faixa 'Nv. A a B' já foi alcançada) e troca quando você sobe de nível.">🔼 Trocar de área conforme o nível</span><input type="checkbox" data-cfg="areaPorNivel"></div>
+        <div class="bc-cf"><span title="Só passa para uma área nova quando o nível do herói estiver N níveis acima do mínimo recomendado dela (0 = assim que alcançar).">Folga de níveis para trocar <small>níveis</small></span><input type="number" min="0" max="30" data-cfg="areaNivelFolga"></div>
         <div class="bc-cf"><span title="Com uma área escolhida acima: se marcado, a tarefa do dia, as missões do Grupo e o Bestiário ainda podem levar o herói para outra área (e depois ele volta). Desmarcado: só o contrato de chefe tira o herói da área escolhida.">Missões podem tirar da área escolhida</span><input type="checkbox" data-cfg="areaFixaMissoes"></div>
         <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
         <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
@@ -467,7 +471,7 @@
     for (const k of ['bausSessao', 'baus', 'vendidos', 'ouro', 'espolios', 'marcas', 'doados']) {
       el(`[data-v="${k}"]`).textContent = fmt(stats[k]);
     }
-    el('[data-v="areaCaca"]').textContent = CONFIG.areaFixa ? `📌 ${CONFIG.areaFixa}` : (areaCaca || '—');
+    el('[data-v="areaCaca"]').textContent = CONFIG.areaFixa ? `📌 ${CONFIG.areaFixa}` : areaDoNivel() ? `🔼 ${areaDoNivel()}` : (areaCaca || '—');
     for (const [nome, campo, texto] of [['venda', 'proxVenda', 'vendendo…'], ['espolios', 'proxEspolios', 'vendendo…'], ['colecao', 'proxColecao', 'doando…']]) {
       const t = tarefas[nome], alvo = el(`[data-v="${campo}"]`);
       if (tarefaAtual === nome) alvo.textContent = texto;
@@ -621,7 +625,7 @@
   // fica na área do contrato até a luta estar liberada (abates + espólios da área)
   const manualAtiva = () => !!(escolhaManual && Date.now() < escolhaManual.ate);
   const areaFixaAtiva = () => !!CONFIG.areaFixa;
-  const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || (areaFixaAtiva() ? ((CONFIG.areaFixaMissoes && areaExtra()) || CONFIG.areaFixa) : (areaExtra() || areaCaca));
+  const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || (areaFixaAtiva() ? ((CONFIG.areaFixaMissoes && areaExtra()) || CONFIG.areaFixa) : (areaExtra() || areaDoNivel() || areaCaca));
   // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
   const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
   const precisaTrocarArea = () => {
@@ -2691,6 +2695,7 @@
     if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
     if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
     if (areaFixaAtiva() && !(CONFIG.areaFixaMissoes && areaExtra())) return `📌 área escolhida (${CONFIG.areaFixa})`;
+    if (!areaFixaAtiva() && !areaExtra() && areaDoNivel()) return `🔼 área do seu nível (${areaDoNivel()})`;
     if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
     if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
     if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
@@ -2787,10 +2792,26 @@
   cfgRaiz.querySelector('[data-cfg="areaFixa"]')?.addEventListener('change', () => { escolhaManual = null; persistir(); desenhouArea = ''; status(CONFIG.areaFixa ? `📌 área de caça: ${CONFIG.areaFixa}` : 'área de caça: automática'); });
   if (!areasMapa.length) setTimeout(() => { if (!ocupado && !areasMapa.length) executar('areas'); }, 20000);
 
+  // 🔼 área recomendada para o nível do herói (só com a área em Automática e a opção ligada)
+  const faixaArea = (a) => { const m = String(a?.rec || '').match(/Nv\.?\s*(\d+)\s*(?:a|-|–)\s*(\d+)/i); return m ? [+m[1], +m[2]] : null; };
+  let areaNivelAnterior = '';
+  function areaDoNivel() {
+    if (!CONFIG.areaPorNivel || CONFIG.areaFixa || !areasMapa.length) return '';
+    const nv = meuNivel(); if (!nv) return '';
+    const boas = areasMapa.map((a) => [a, faixaArea(a)]).filter(([, f]) => f && nv >= f[0] + (CONFIG.areaNivelFolga || 0));
+    if (!boas.length) return '';
+    const melhor = boas.sort((x, y) => y[1][0] - x[1][0] || y[1][1] - x[1][1])[0][0].nome;
+    if (melhor !== areaNivelAnterior) {
+      if (areaNivelAnterior) { status(`🔼 nível ${nv}: a área do seu nível agora é ${melhor}`); avisar('🔼 Nova área de caça', `Nível ${nv}: indo caçar em ${melhor}.`); }
+      areaNivelAnterior = melhor;
+    }
+    return melhor;
+  }
+
   // ---------- 📍 Ícone e janela da área de caça ----------
   const atalhoArea = fazAtalho('bot-calibia-area', 'Área de caça (arraste para mudar de lugar)', 'posArea', [() => innerWidth - 80, () => innerHeight - 740], () => abrirJanelaArea());
   function atualizarAtalhoArea() {
-    const nome = CONFIG.areaFixa || '', a = areasMapa.find((x) => x.nome === nome);
+    const nome = CONFIG.areaFixa || areaDoNivel() || '', a = areasMapa.find((x) => x.nome === nome);
     const html = (a?.img ? `<img src="${esc(urlJogo(a.img))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px">📍</span>`)
       + (nome ? '<span style="position:absolute;top:1px;right:3px;font-size:13px">📌</span>' : '')
       + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Área</span>';
@@ -2806,7 +2827,7 @@
       const b = e.target.closest('[data-ja2]');
       if (b?.dataset.ja2 === 'fechar') return fecharJanelaArea();
       if (b?.dataset.ja2 === 'ler') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } executar('areas'); return; }
-      const a = e.target.closest('[data-area]'); if (a) escolherArea(a.dataset.area);
+      const a = e.target.closest('[data-area]'); if (a) { if (a.dataset.area === '@nivel') { CONFIG.areaPorNivel = true; configSalva.areaPorNivel = true; escolherArea(''); } else { if (a.dataset.area === '') { CONFIG.areaPorNivel = false; delete configSalva.areaPorNivel; } escolherArea(a.dataset.area); } }
     });
     janelaArea.raiz.querySelector('[data-ja2="missoes"]').addEventListener('change', (e) => { CONFIG.areaFixaMissoes = e.target.checked; if (e.target.checked === CONFIG_PADRAO.areaFixaMissoes) delete configSalva.areaFixaMissoes; else configSalva.areaFixaMissoes = e.target.checked; persistir(); preencherConfig(); });
     desenhouArea = ''; renderJanelaArea();
@@ -2822,9 +2843,11 @@
     if (!janelaArea) return;
     const l = janelaArea.raiz.querySelector('[data-ja2="lista"]'); if (!l) return;
     const aqui = estaCacando() ? lugarAtual() : '';
-    const chave = JSON.stringify([CONFIG.areaFixa, CONFIG.areaFixaMissoes, areasMapa.map((a) => a.nome), aqui, areaCaca]); if (chave === desenhouArea) return; desenhouArea = chave;
+    const chave = JSON.stringify([CONFIG.areaFixa, CONFIG.areaFixaMissoes, CONFIG.areaPorNivel, meuNivel(), areasMapa.map((a) => a.nome), aqui, areaCaca]); if (chave === desenhouArea) return; desenhouArea = chave;
     const item = (nome, titulo, sub, img) => `<div class="ar${(CONFIG.areaFixa || '') === nome ? ' on' : ''}${aqui && aqui === nome ? ' aqui' : ''}" data-area="${esc(nome)}">${img ? `<img src="${esc(urlJogo(img))}" alt="">` : `<span class="ic">${nome ? '📍' : '🔄'}</span>`}<span><b>${esc(titulo)}</b><small>${esc(sub)}</small>${aqui && aqui === nome ? ' <small class="agora">· caçando aqui</small>' : ''}</span>${(CONFIG.areaFixa || '') === nome ? '<span class="ok">✓</span>' : ''}</div>`;
-    l.innerHTML = item('', 'Automática', `a última onde você caçou${areaCaca ? ` (${areaCaca})` : ''}`, '')
+    const pn = !CONFIG.areaFixa && CONFIG.areaPorNivel, dn = areaDoNivel();
+    l.innerHTML = item('', 'Automática', `a última onde você caçou${areaCaca ? ` (${areaCaca})` : ''}`, '').replace(pn ? /class="ar on/ : /^$/, 'class="ar').replace(pn ? /<span class="ok">✓<\/span>/ : /^$/, '')
+      + `<div class="ar${pn ? ' on' : ''}" data-area="@nivel"><span class="ic">🔼</span><span><b>Pelo nível do herói</b><small>troca sozinho quando sobe de nível${dn ? ` · agora: ${esc(dn)}` : ''}</small></span>${pn ? '<span class="ok">✓</span>' : ''}</div>`
       + (areasMapa.length ? areasMapa.map((a) => item(a.nome, a.nome, (a.rec || '').replace(/^Recomendado:?\s*/i, 'recomendado: '), a.img)).join('') : '<div class="st">Ainda não li as áreas do Mapa — clique em ↻.</div>');
     janelaArea.raiz.querySelector('[data-ja2="missoes"]').checked = !!CONFIG.areaFixaMissoes;
     janelaArea.raiz.querySelector('[data-ja2="rodape"]').textContent = `${areasMapa.length} área(s) liberada(s) · contrato de chefe sempre tem prioridade.`;
@@ -3548,7 +3571,7 @@
   // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
   // ainda não tenha lugar aparece em "Outros", então nada some.
   const ABAS_CFG = [
-    ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+    ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
     ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
     ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
     ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],

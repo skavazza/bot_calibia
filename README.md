@@ -133,6 +133,8 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `areaManualMin` | 120 | Se você mesmo trocar de área de caça, o bot respeita a sua escolha por esse tempo (contrato, tarefa do dia e Bestiário esperam). 0 = desliga. |
 | `areaFixa` | (automática) | 📍 Área onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Escolha no ícone **Área** da barra ou em ⚙️ → Geral → *Onde caçar*. Vazio = a última área onde você caçou. |
 | `areaFixaMissoes` | false | Com área escolhida: se marcado, a tarefa do dia, o Grupo e o Bestiário ainda podem levar o herói para outra área. Desmarcado, só o contrato de chefe tira o herói da área escolhida. |
+| `areaPorNivel` | false | 🔼 Com a área em Automática: troca sozinho para a área recomendada para o nível do herói (a mais alta cuja faixa *Nv. A a B* já foi alcançada) e avisa quando muda. Também no ícone **Área** → *Pelo nível do herói*. |
+| `areaNivelFolga` | 0 | Só passa para uma área nova quando o nível estiver N níveis acima do mínimo dela. |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
 
 ## Pelo console
