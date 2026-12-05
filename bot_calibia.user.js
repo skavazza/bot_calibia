@@ -9,7 +9,7 @@
 // @description  Abre baús, faz a Chave do Deserto, entra na masmorra, faz o contrato do Chefe do dia e vende equipamentos e espólios.
 // @match        https://calibia.com.br/*
 // @match        https://www.calibia.com.br/*
-// @grant        none
+// @grant        Alberto Rodrigues - Skavazza
 // @run-at       document-idle
 // ==/UserScript==
 //
