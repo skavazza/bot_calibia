@@ -149,6 +149,8 @@ O ícone **Skins** (na barra dos ícones) abre a janela para escolher como o seu
 
 **Adicionar uma skin nova:** coloque a imagem (PNG transparente 380×589, como os desenhos do jogo) e um rosto 128×128 em `skins/`, e acrescente uma linha em `skins/skins.json` (`id`, `nome`, `corpo`, `rosto`). O bot lê essa lista do GitHub, então a skin aparece para todos sem atualizar o bot. As imagens originais ficam em `skins/fontes/`.
 
+Para **criar** skins novas a partir de uma imagem-base e referências (pose, roupa, paleta), use a skill em `skins/skill/criacao-de-skins-por-referencia/` (também em `.zip`).
+
 ## ☕ Apoie o projeto
 
 O Bot Calibia é gratuito. Se ele te ajuda, considere uma doação de **R$ 68,00** via Pix:
