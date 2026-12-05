@@ -38,6 +38,10 @@ def main():
         coluna = alfa[:, max(0, cx - 15):cx + 15].any(axis=1)
         cabeca = int(np.argmax(coluna))
         a.rosto_x = a.rosto_x or cx; a.rosto_y = a.rosto_y or cabeca + a.rosto_tam // 2 - 5
+    # escala: o desenho do jogo vai da cabeça (topo) aos pés (base); a skin tem efeitos/círculo, então aumenta até a cabeça bater
+    alfa2 = np.asarray(tela)[:, :, 3] > 128; base2 = np.nonzero(alfa2)[0].max()
+    cabeca2 = a.rosto_y - a.rosto_tam // 2 + 5
+    escala = round(min(1.6, max(1.0, 585 / max(1, base2 - cabeca2))), 2)
     t = a.rosto_tam
     r = tela.crop((a.rosto_x - t // 2, a.rosto_y - t // 2, a.rosto_x + t // 2, a.rosto_y + t // 2))
     fundo = Image.new('RGBA', r.size, (42, 33, 24, 255)); fundo.alpha_composite(r)
@@ -45,9 +49,10 @@ def main():
 
     lista_path = AQUI / 'skins.json'
     lista = json.loads(lista_path.read_text(encoding='utf-8')) if lista_path.exists() else []
-    item = {'id': a.id, 'nome': a.nome, 'corpo': f'skins/{a.id}.webp', 'rosto': f'skins/{a.id}-rosto.webp'}
+    item = {'id': a.id, 'nome': a.nome, 'corpo': f'skins/{a.id}.webp', 'rosto': f'skins/{a.id}-rosto.webp', 'escala': escala}
     lista = [x for x in lista if x.get('id') != a.id] + [item]
     lista_path.write_text(json.dumps(lista, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'escala {escala} (para ficar do tamanho do herói do jogo; ajuste "escala" no skins.json se quiser)')
     print(f'pronto: skins/{a.id}.webp, skins/{a.id}-rosto.webp e skins.json ({len(lista)} skins).')
     print(f'confira o rosto; se ficou fora do lugar, rode de novo com --rosto-x/--rosto-y (centro usado: {a.rosto_x},{a.rosto_y}).')
 

@@ -8,7 +8,7 @@ Skins trocam o desenho do **seu** herói (na caçada, no retrato do cabeçalho e
 2. Clique na skin desejada. Ela vale na hora para o personagem daquela aba — cada personagem guarda a sua escolha.
 3. **Original do jogo** volta ao desenho normal. O botão **↻** procura skins novas publicadas no GitHub.
 
-> A Skavazza usa o *Mago roxo* por padrão (opção *Automática*).
+> Por padrão o herói aparece com o desenho original do jogo.
 
 ## Skins disponíveis
 
@@ -46,14 +46,14 @@ Guarde o PNG em [`fontes/`](fontes/) e rode, na pasta do projeto (precisa de Pyt
 python skins/publicar_skin.py skins/fontes/minha_skin.png --id mago-azul --nome "Mago azul"
 ```
 
-O script gera `skins/<id>.webp` (corpo 380×589), `skins/<id>-rosto.webp` (retrato 128×128) e acrescenta a skin em `skins.json`. Confira o rosto: se o recorte ficou fora do lugar, rode de novo informando o centro do rosto na imagem 380×589:
+O script gera `skins/<id>.webp` (corpo 380×589), `skins/<id>-rosto.webp` (retrato 128×128) e acrescenta a skin em `skins.json`, com a **escala** que deixa o herói do mesmo tamanho do desenho do jogo (skins com círculo mágico e efeitos ocupam menos da imagem, então o bot aumenta — ex.: `"escala": 1.46`). Se ficar grande ou pequeno demais, ajuste o número no `skins.json`. Confira o rosto: se o recorte ficou fora do lugar, rode de novo informando o centro do rosto na imagem 380×589:
 
 ```bash
 python skins/publicar_skin.py skins/fontes/minha_skin.png --id mago-azul --nome "Mago azul" --rosto-x 176 --rosto-y 232
 ```
 
 > Sem Python? Dá para fazer à mão: salve o corpo em WebP/PNG 380×589 e um recorte 128×128 do rosto em `skins/`, e acrescente em `skins.json`:
-> `{ "id": "mago-azul", "nome": "Mago azul", "corpo": "skins/mago-azul.webp", "rosto": "skins/mago-azul-rosto.webp" }`
+> `{ "id": "mago-azul", "nome": "Mago azul", "corpo": "skins/mago-azul.webp", "rosto": "skins/mago-azul-rosto.webp", "escala": 1.2 }`
 
 ### 3. Publicar
 

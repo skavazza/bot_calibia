@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.53
+// @version      1.54
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -84,7 +84,7 @@
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
-      skinHeroi: 'auto',             // auto (Skavazza = mago roxo) | original | id de uma skin de skins/skins.json — só muda na sua tela
+      skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
 
@@ -311,7 +311,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói (na caçada, no retrato e na tela do Herói) por uma skin (mago roxo, lich…). Só muda na sua tela; os outros jogadores continuam vendo o herói normal.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin (mago roxo, lich…). Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -3041,9 +3041,8 @@
     function skinEscolhida() {
       let v = CONFIG.skinHeroi;
       if (v === 'mago') v = 'mago-roxo'; // versão antiga
-      if (v === 'original') return null;
-      if (v === 'auto') v = NOME_HEROI === 'Skavazza' ? 'mago-roxo' : '';
-      return skins.find((s) => s.id === v) || null;
+      if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
+          return skins.find((s) => s.id === v) || null;
     }
     function escolherSkin(id) {
       CONFIG.skinHeroi = id;
@@ -3054,10 +3053,10 @@
     function aplicarSkin() {
       const sk = skinEscolhida();
       const imgs = $$('img[src*="/assets/herois/"], img[data-bc-src]');
-      if (!sk) { for (const i of imgs) if (i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; i.style.objectFit = ''; } return; }
       const rosto = $('.cabecalho img[src*="/assets/herois/"], .cabecalho img[data-bc-src]');
       const m = (rosto?.dataset.bcSrc || rosto?.getAttribute('src') || '').match(/\/assets\/herois\/([^/?]+?)-rosto\.webp/);
       if (m) baseHeroi = m[1];
+      if (!sk) { for (const i of imgs) if (i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; i.style.objectFit = ''; i.style.transform = ''; } return; }
       if (!baseHeroi) return;
       const corpo = urlSkin(sk.corpo), cara = urlSkin(sk.rosto || sk.corpo);
       for (const i of imgs) {
@@ -3065,8 +3064,11 @@
         if (atual.includes('/assets/herois/')) i.dataset.bcSrc = atual; // o jogo trocou a imagem: guarda a nova original
         const arq = ((i.dataset.bcSrc || '').match(/\/assets\/herois\/([^/?]+)\.webp/) || [])[1];
         const nova = arq === baseHeroi ? corpo : arq === baseHeroi + '-rosto' ? cara : null;
-        if (!nova) { if (!atual.includes('/assets/herois/') && i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; } continue; }
+        if (!nova) { if (!atual.includes('/assets/herois/') && i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; i.style.transform = ''; } continue; }
         if (atual !== nova) { i.src = nova; i.style.objectFit = 'contain'; }
+      const k = nova === corpo && +sk.escala > 0 ? +sk.escala : 1; // skins com efeitos/círculo: aumenta para o herói ficar do tamanho do original
+      const tr = k !== 1 ? `scale(${k})` : '';
+      if (i.style.transform !== tr) { i.style.transform = tr; i.style.transformOrigin = '50% 100%'; }
       }
     }
     const atalhoSkins = fazAtalho('bot-calibia-skins', 'Skins do herói (arraste para mudar de lugar)', 'posSkins', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaSkins());
