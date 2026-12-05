@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.62
+// @version      1.63
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -85,6 +85,10 @@
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
+      comprarPocoes: true,           // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
+      pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
+      pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
+      pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
       missaoGrupo: true,             // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
       grupoACadaMin: 30,             // de quanto em quanto tempo olha o Grupo
       chefeMundo: true,              // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
@@ -358,6 +362,10 @@
           <h5>📅 Dia a dia</h5>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
+          <div class="bc-cf"><span title="Compra no Comerciante (Poções) o que faltar para ter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar.">🧪 Comprar poções sozinho</span><input type="checkbox" data-cfg="comprarPocoes"></div>
+          <div class="bc-cf"><span>Poções de vida para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesVida"></div>
+          <div class="bc-cf"><span>Poções de mana para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesMana"></div>
+          <div class="bc-cf"><span title="Forte recupera mais e custa mais. Se a forte ainda estiver trancada para o seu nível, compra a normal.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte</option></select></div>
           <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
           <div class="bc-cf"><span>Olhar o Grupo a cada <small>min</small></span><input type="number" min="10" max="240" data-cfg="grupoACadaMin"></div>
           <div class="bc-cf"><span title="Cidade → Vigia da Fenda: mostra no painel o chefe da semana, a sua sala e a preparação, e avisa no fim de semana se faltar sala ou heróis antes da trava (domingo 20h).">🌍 Acompanhar o Chefe do Mundo</span><input type="checkbox" data-cfg="chefeMundo"></div>
@@ -401,6 +409,7 @@
       masmorrasLer: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerMasmorras() },
       diaria: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoDia() },
       acomp: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerAcompanhamento() },
+      pocoes: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => comprarPocoes() },
       grupo: { ligada: false, proxima: null, aCadaMin: () => CONFIG.grupoACadaMin, fn: () => cuidarDoGrupo() },
       mundo: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoChefeDoMundo() },
       retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
@@ -2747,6 +2756,76 @@
     for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
     ligarDia();
 
+    // ---------- 🧪 Comprar poções de vida e de mana (Comerciante → Poções) ----------
+    // Mantém na mochila a quantidade escolhida (padrão 100 de cada). Compra o que falta a cada hora, ou na hora
+    // se a barra da caça mostrar menos de 1/4 do alvo. Confere o custo (quantidade × preço) antes de comprar.
+    function estoquePocoes() {
+      const r = {};
+      for (const i of $$('.recargas__pocao img[src*="/pocao"]')) {
+        const s = i.getAttribute('src') || ''; if (/seguro/.test(s)) continue;
+        const n = (i.closest('button') || i.parentElement).innerText.replace(/\D/g, '');
+        if (/de-vida/.test(s)) r.vida = n ? +n : 0; else if (/de-mana/.test(s)) r.mana = n ? +n : 0;
+      }
+      return r;
+    }
+    let pediuPocoesEm = 0;
+    function vigiarPocoes() {
+      if (!CONFIG.comprarPocoes || ocupado || !tarefas.pocoes.ligada) return;
+      const e = estoquePocoes(), poucas = (e.vida != null && CONFIG.pocoesVida > 0 && e.vida < CONFIG.pocoesVida / 4) || (e.mana != null && CONFIG.pocoesMana > 0 && e.mana < CONFIG.pocoesMana / 4);
+      if ((poucas || /Sem poções/i.test(textoTela())) && Date.now() - pediuPocoesEm > 10 * 60000) {
+        pediuPocoesEm = Date.now(); tarefas.pocoes.proxima = Date.now() + 3000; status('poções acabando: indo comprar');
+      }
+    }
+    async function abrirLojaPocoes() {
+      gv('aba-mapa')?.click(); await sleep(700); await sairDeSubtelas();
+      const cid = await esperar(() => clicavel(gv('aba-mapa-cidade')) && gv('aba-mapa-cidade'), 5000); if (!cid) throw new Error('o Mapa não abriu');
+      cid.click(); await sleep(800);
+      const com = await esperar(() => clicavel(gv('lugar-comercio')) && gv('lugar-comercio'), 5000); if (!com) throw new Error('o Comerciante não apareceu');
+      com.click();
+      const p = await esperar(() => clicavel(gv('servico-pocoes')) && gv('servico-pocoes'), 6000); if (!p) throw new Error('a loja de poções não abriu');
+      p.click();
+      if (!(await esperar(() => gv('vitrine'), 5000))) throw new Error('a vitrine de poções não abriu');
+    }
+    const fecharCompraPocao = async () => { const f = $$('.bancada .detalhe-item__fechar').find(visivel); if (f) { f.click(); await sleep(400); } };
+    async function comprarPocao(tipo, alvo) {
+      const forte = CONFIG.pocaoTipo === 'forte';
+      let card = gv(`comprar-pocao${forte ? '-forte' : ''}-de-${tipo}`);
+      if (forte && (!clicavel(card) || card.classList.contains('comerciante__trancada'))) card = gv(`comprar-pocao-de-${tipo}`); // forte ainda trancada: normal
+      const nome = card?.getAttribute('aria-label') || `Poção de ${tipo}`;
+      if (!clicavel(card) || card.classList.contains('comerciante__trancada')) return `${nome}: indisponível`;
+      card.click();
+      const caixa = await esperar(() => { const c = gv('detalhe-compra'); return c && c.querySelector('.mesa__nome')?.innerText.trim() === nome && c; }, 4000);
+      if (!caixa) return `${nome}: a compra não abriu`;
+      const tenho = numero((caixa.innerText.match(/na mochila:\s*([\d.]+)/i) || [])[1]);
+      const falta = alvo - tenho;
+      if (falta <= 0) { await fecharCompraPocao(); return null; }
+      const preco = numero((caixa.querySelector('.mesa__custo')?.innerText.match(/Cada uma:\s*([\d.]+)/i) || [])[1]);
+      const inp = caixa.querySelector('.quantidade__valor');
+      if (!inp) { await fecharCompraPocao(); return `${nome}: campo de quantidade não encontrado`; }
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, String(falta));
+      inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(500);
+      const btn = gv('botao-comprar'), custo = numero((btn?.innerText.match(/([\d.]+)/) || [])[1]);
+      if (!clicavel(btn) || +inp.value !== falta || (preco && custo !== falta * preco)) { await fecharCompraPocao(); return `${nome}: conferência falhou (ouro suficiente?) — não comprei`; }
+      btn.click(); await sleep(900); await confirmarAvisos(); await sleep(700);
+      const agora = numero(((gv('detalhe-compra')?.innerText || '').match(/na mochila:\s*([\d.]+)/i) || [])[1]);
+      stats.pocoesCompradas = (stats.pocoesCompradas || 0) + falta; stats.ouroPocoes = (stats.ouroPocoes || 0) + custo;
+      await fecharCompraPocao();
+      return `${nome}: +${fmt(falta)} por ${fmt(custo)} de ouro${agora ? ` (agora ${fmt(agora)})` : ''}`;
+    }
+    async function comprarPocoes() {
+      if (!CONFIG.pocoesVida && !CONFIG.pocoesMana) return;
+      await abrirLojaPocoes();
+      const msgs = [];
+      if (CONFIG.pocoesVida > 0) msgs.push(await comprarPocao('vida', CONFIG.pocoesVida));
+      if (CONFIG.pocoesMana > 0) msgs.push(await comprarPocao('mana', CONFIG.pocoesMana));
+      const feito = msgs.filter(Boolean); persistir();
+      status(feito.length ? `poções: ${feito.join(' · ')}` : `poções: já tem ${fmt(CONFIG.pocoesVida)} de vida e ${fmt(CONFIG.pocoesMana)} de mana ✓`);
+    }
+    const ligarPocoes = () => { if (CONFIG.comprarPocoes) ligar('pocoes', 60000); else desligar('pocoes', true); };
+    for (const k of ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.pocoes.ligada = false; ligarPocoes(); });
+    ligarPocoes();
+
     // ---------- 👥 Missões do Grupo: entrega o que já tem, recebe prêmios e caça na área das missões ----------
     // Tela do Grupo (botão ao lado do chat no lugar): "Abates de X — Em <área>", "Entrega: <espólio> — Sai em <área>", "Cace 2 h hoje".
     function grupoAtivo() { return !!(CONFIG.missaoGrupo && missaoGrupo?.area && Date.now() - missaoGrupo.quando < 20 * 3600000); }
@@ -3366,7 +3445,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['Funcionamento', ['horarioAtivo', 'horarioInicio', 'cacarSempre', 'areaManualMin', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']]]],
+      ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
@@ -3493,7 +3572,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez

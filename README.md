@@ -109,6 +109,10 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
 | `espoliosProtegidos` | Moeda de Escaravelho | Itens e espólios que o bot **nunca** vende (Comerciante, Tom, Mercado, doação, Ferreiro). Também dá para marcar no jogo: abra o item na Mochila e clique em **🛡️ Bot pode vender** → vira **🛡️ O bot nunca vende** (clique de novo para soltar). |
 | `skinHeroi` | original | 🧙 Skin do seu herói (caçada, retrato, tela do Herói) — só na sua tela. Escolha no ícone **Skins** da barra ou em ⚙️ → *Escolher…*. Padrão: original do jogo. |
+| `comprarPocoes` | true | 🧪 Compra poções no Comerciante para manter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar. |
+| `pocoesVida` | 100 | Quantas poções de vida manter (0 = não compra). |
+| `pocoesMana` | 100 | Quantas poções de mana manter (0 = não compra). |
+| `pocaoTipo` | normal | *normal* ou *forte* (se a forte ainda estiver trancada para o seu nível, compra a normal). |
 | `missaoGrupo` | true | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
 | `grupoACadaMin` | 30 | De quanto em quanto tempo olha o Grupo. |
 | `chefeMundo` | true | 🌍 Acompanha o Chefe do Mundo (chefe da semana, sua sala, preparação) no painel e avisa no fim de semana se faltar sala/heróis antes da trava (domingo 20h). |
