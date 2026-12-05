@@ -256,7 +256,7 @@
       #bot-calibia-painel .bc-config{display:none;margin-top:4px;padding:6px 8px;border:1px solid #8a6a2f88;border-radius:8px;background:#3a2c1a66}
       #bot-calibia-painel.bc-com-config .bc-config{display:block}
       #bot-calibia-painel .bc-config h5{margin:8px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em}
-      #bot-calibia-painel .bc-config h5:first-child{margin-top:0}
+      #bot-calibia-painel .bc-config h5:first-child{margin-top:0} @media (max-width:600px){[id^="bot-calibia-janela"]{left:4px!important;width:calc(100vw - 8px)!important;max-width:none!important}}
       #bot-calibia-painel .bc-cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
       #bot-calibia-painel .bc-cf input[type=number]{width:58px;background:#2a2118;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px;text-align:right}
       #bot-calibia-painel .bc-cf input[type=text]{flex:1;min-width:0;background:#2a2118;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px}
@@ -3393,6 +3393,22 @@
   .jc .bc-link:hover{background:#4a3a26}
   .jc .vazio{opacity:.6;font-size:12px;padding:10px}
   .jc .bc-cf.esc,.jc .gp.esc,.jc .bc-dica.esc,.jc .bc-acoes.esc,.jc .vazio.esc{display:none}
+@media (max-width:700px){
+#bot-calibia-janela-cfg{left:4px!important;right:4px!important;top:4px!important;width:auto!important;height:calc(100dvh - 8px)!important;max-height:none!important;resize:none!important}
+.jc h3{flex-wrap:wrap;padding:8px 10px 6px}
+.jc h3 .busca{order:3;flex-basis:100%;max-width:none;font-size:14px;padding:6px 10px}
+.jc .corpo{flex-direction:column}
+.jc nav{width:auto;flex-direction:row;overflow-x:auto;gap:4px;padding:6px 8px;border-bottom:1px solid #8a6a2f44;scrollbar-width:none}
+.jc nav button{flex:none;white-space:nowrap;padding:8px 10px;font-size:13px;border:1px solid #8a6a2f55}
+.jc nav button.on{box-shadow:inset 0 -3px 0 #c9a04a}
+.jc .conteudo{border-left:0;padding:8px 10px 16px}
+.jc .bc-cf{font-size:14px;margin-top:8px}
+.jc .bc-cf input[type=number]{width:72px;font-size:14px;padding:5px 6px}
+.jc .bc-cf input[type=text],.jc .bc-cf select,.jc .bc-cf button,.jc .bc-cf input[type=time]{font-size:14px;padding:5px 8px}
+.jc .bc-cf input[type=checkbox]{width:22px;height:22px}
+.jc .bc-link{font-size:14px;padding:8px 12px}
+.jc .x{font-size:20px;padding:2px 8px}
+}
   </style>`;
   const HTML_JANELA_CFG = `${CSS_CFG}<div class="jc"><h3><span>⚙️ Configurações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><input class="busca" data-jcfg="busca" placeholder="🔎 procurar…" autocomplete="off"><button class="x" data-jcfg="fechar" title="Fechar">✕</button></h3><div class="corpo"><nav data-jcfg="nav"></nav><div class="conteudo" data-jcfg="slot"></div></div></div>`;
   const cfgOrganizada = document.createElement('div');
