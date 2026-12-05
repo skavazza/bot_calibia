@@ -1,0 +1,32 @@
+[
+  {
+    "id": "mago-roxo",
+    "nome": "Mago roxo",
+    "corpo": "skins/mago-roxo.webp",
+    "rosto": "skins/mago-roxo-rosto.webp"
+  },
+  {
+    "id": "lich-verde",
+    "nome": "Lich verde",
+    "corpo": "skins/lich-verde.webp",
+    "rosto": "skins/lich-verde-rosto.webp"
+  },
+  {
+    "id": "mago-roxo-ataque",
+    "nome": "Mago roxo (ataque)",
+    "corpo": "skins/mago-roxo-ataque.webp",
+    "rosto": "skins/mago-roxo-ataque-rosto.webp"
+  },
+  {
+    "id": "mago-vermelho",
+    "nome": "Mago vermelho e preto",
+    "corpo": "skins/mago-vermelho.webp",
+    "rosto": "skins/mago-vermelho-rosto.webp"
+  },
+  {
+    "id": "mago-dourado",
+    "nome": "Mago dourado e azul",
+    "corpo": "skins/mago-dourado.webp",
+    "rosto": "skins/mago-dourado-rosto.webp"
+  }
+]
