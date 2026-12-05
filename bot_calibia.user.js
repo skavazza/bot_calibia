@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.55
+// @version      1.56
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -311,7 +311,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin (mago roxo, lich…). Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -3029,7 +3029,7 @@
     // ---------- 🧙 Skins do herói: troca o desenho do seu herói (cena, retrato, tela do Herói) só na sua tela ----------
     // As skins ficam no repositório (skins/skins.json + imagens): uma skin nova aparece aqui sem atualizar o bot.
     const SKINS_BASE = 'https://raw.githubusercontent.com/skavazza/bot_calibia/main/';
-    let skins = [{ id: 'mago-roxo', nome: 'Mago roxo', corpo: 'skins/mago-roxo.webp', rosto: 'skins/mago-roxo-rosto.webp' }]; // até o catálogo chegar
+    let skins = []; // chega do GitHub (skins/skins.json)
     const urlSkin = (p) => (/^(https?:|data:)/.test(p) ? p : SKINS_BASE + p);
     function carregarSkins() {
       if (typeof fetch !== 'function') return;
@@ -3040,8 +3040,7 @@
     let baseHeroi = '';
     function skinEscolhida() {
       let v = CONFIG.skinHeroi;
-      if (v === 'mago') v = 'mago-roxo'; // versão antiga
-      if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
+          if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
           return skins.find((s) => s.id === v) || null;
     }
     function escolherSkin(id) {

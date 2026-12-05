@@ -8,14 +8,12 @@ Skins trocam o desenho do **seu** herói (na caçada, no retrato do cabeçalho e
 2. Clique na skin desejada. Ela vale na hora para o personagem daquela aba — cada personagem guarda a sua escolha.
 3. **Original do jogo** volta ao desenho normal. O botão **↻** procura skins novas publicadas no GitHub.
 
-> Por padrão o herói aparece com o desenho original do jogo.
+> Por padrão o herói aparece com o desenho original do jogo. Novas skins serão adicionadas em breve.
 
 ## Skins disponíveis
 
 | Skin | id |
 |---|---|
-| Mago roxo | `mago-roxo` |
-| Lich verde | `lich-verde` |
 | Mago roxo (ataque) | `mago-roxo-ataque` |
 | Mago vermelho e preto | `mago-vermelho` |
 | Mago dourado e azul | `mago-dourado` |

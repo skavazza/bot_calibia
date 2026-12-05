@@ -1,19 +1,5 @@
 [
   {
-    "id": "mago-roxo",
-    "nome": "Mago roxo",
-    "corpo": "skins/mago-roxo.webp",
-    "rosto": "skins/mago-roxo-rosto.webp",
-    "escala": 1.17
-  },
-  {
-    "id": "lich-verde",
-    "nome": "Lich verde",
-    "corpo": "skins/lich-verde.webp",
-    "rosto": "skins/lich-verde-rosto.webp",
-    "escala": 1.11
-  },
-  {
     "id": "mago-roxo-ataque",
     "nome": "Mago roxo (ataque)",
     "corpo": "skins/mago-roxo-ataque.webp",
