@@ -1395,7 +1395,7 @@
   // ⧉ janela: abre a janela separada do Tom. Arraste o atalho para mudar de lugar.
   const atalhoTom = document.createElement('div');
   atalhoTom.id = 'bot-calibia-tom';
-  atalhoTom.innerHTML = '<button class="bt-tom" title="Abrir o Tom (arraste para mudar de lugar)"></button><button class="bt-janela" title="Abrir a janela separada do Tom">⧉ janela</button>';
+  atalhoTom.innerHTML = '<button class="bt-tom" title="Abrir a janela do Tom (arraste para mudar de lugar)"></button><button class="bt-janela" style="display:none"></button>';
   atalhoTom.style.cssText = 'position:fixed;z-index:2147483646;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;user-select:none';
   const botaoTom = atalhoTom.querySelector('.bt-tom'), botaoJanela = atalhoTom.querySelector('.bt-janela');
   botaoTom.style.cssText = 'width:56px;height:56px;border-radius:50%;border:2px solid #8a6a2f;background:#2a2118ee;color:#f3e9d2;'
@@ -1426,7 +1426,7 @@
   let abaAntesDoTom = null;
   function atualizarAtalhoTom() {
     if (abaAntesDoTom && !emTom() && !ocupado) abaAntesDoTom = null; // você saiu do Tom por conta própria
-    const voltar = !!(abaAntesDoTom && emTom());
+    const voltar = false; // o ícone abre a janela; não mostra mais "Voltar"
     const html = `<img src="${IMG_TOM}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 12%;${voltar ? 'filter:brightness(.5)' : ''}">`
       + `<span style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:10px;font-weight:700;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">${voltar ? '↩ Voltar' : 'Tom'}</span>`;
     if (botaoTom.dataset.html !== html) { botaoTom.dataset.html = html; botaoTom.innerHTML = html; }
@@ -1456,10 +1456,7 @@
     g(destino)?.click();
     atualizarAtalhoTom();
   }
-  botaoTom.addEventListener('click', () => {
-    if (arrastouTom) return;
-    if (abaAntesDoTom && emTom()) voltarDoTom(); else abrirTomNoJogo();
-  });
+  botaoTom.addEventListener('click', () => { if (!arrastouTom) abrirJanelaTom(); }); // abre direto a janela do Tom
   botaoJanela.addEventListener('click', () => { if (!arrastouTom) abrirJanelaTom(); });
 
   // ---------- janela separada do Tom ----------
@@ -3512,7 +3509,12 @@
 #bot-calibia-barra[data-lado=direita]{right:6px;top:50%;transform:translateY(-50%);flex-direction:column}
 #bot-calibia-barra[data-lado=topo]{top:6px;left:50%;transform:translateX(-50%);flex-direction:row}
 #bot-calibia-barra[data-lado=baixo]{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
-#bot-calibia-barra > *{position:relative!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}`;
+#bot-calibia-barra > *{position:relative!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}
+#bot-calibia-barra[data-peq]{gap:4px;padding:5px;border-radius:12px}
+#bot-calibia-barra[data-peq] > *{zoom:.78}
+#bot-calibia-barra[data-compacto]{display:grid;gap:4px;overflow:visible;max-height:none;max-width:none;justify-items:center;align-items:center}
+#bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
+#bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
   barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
   const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoSkins, atalhoArea];
   function aplicarBarra() {
@@ -3521,8 +3523,23 @@
     if (!estiloBarra.isConnected) document.head.appendChild(estiloBarra);
     barraAtalhos.dataset.lado = lado;
     if (!barraAtalhos.isConnected) document.body.appendChild(barraAtalhos);
-    for (const a of ATALHOS_DA_BARRA()) barraAtalhos.appendChild(a); // mantém a ordem
+    for (const a of ATALHOS_DA_BARRA()) barraAtalhos.appendChild(a); // mantém a ordem ajustarBarra();
   }
+  // celular/tela pequena: ícones menores e, se ainda não couberem, em mais de uma coluna (ou linha) — sem rolar
+  function ajustarBarra() {
+    if (!barraAtalhos.isConnected) return;
+    const vert = /esquerda|direita/.test(barraAtalhos.dataset.lado || ''), peq = innerWidth <= 700 || innerHeight <= 600;
+    barraAtalhos.toggleAttribute('data-peq', peq); delete barraAtalhos.dataset.compacto; barraAtalhos.style.removeProperty('--n');
+    const itens = [...barraAtalhos.children].filter((e) => e.getClientRects().length);
+    if (!itens.length) return;
+    const gap = peq ? 4 : 8, tam = itens.map((e) => { const r = e.getBoundingClientRect(); return (vert ? r.height : r.width) + gap; });
+    const disp = (vert ? innerHeight : innerWidth) - 24, total = tam.reduce((t, x) => t + x, 0);
+    if (total <= disp) return;
+    const n = Math.max(1, Math.floor(disp / (total / itens.length)));
+    barraAtalhos.dataset.compacto = '1'; barraAtalhos.style.setProperty('--n', String(n));
+  }
+  addEventListener('resize', () => { clearTimeout(ajustarBarra.t); ajustarBarra.t = setTimeout(ajustarBarra, 300); });
+  setInterval(() => { if (barraAtalhos.isConnected) ajustarBarra(); }, 10000);
   aplicarBarra();
   painel.querySelector('[data-cfg="barraAtalhos"]').addEventListener('change', () => setTimeout(aplicarBarra, 0)); painel.querySelector('.bc-abrir-skins').addEventListener('click', () => abrirJanelaSkins());
 
