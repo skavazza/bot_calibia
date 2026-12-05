@@ -515,8 +515,9 @@
   for (const b of painel.querySelectorAll('[data-ab]')) b.addEventListener('click', () => ({ chave: abrirJanelaChaves, masmorra: abrirJanelaMasmorras, contrato: abrirJanelaChefes, conquistas: abrirJanelaConquistas })[b.dataset.ab]());
   // ⚙️ configurações: cada campo grava em CONFIG e fica salvo; intervalo menor já vale para a próxima vez
   const CFG_TAREFA = { vendaACadaMin: 'venda', espolioACadaMin: 'espolios', colecaoACadaMin: 'colecao', chaveACadaMin: 'chave', masmorraACadaMin: 'masmorra', contratoACadaMin: 'contrato', conquistasACadaMin: 'conquistas' };
+  let cfgRaiz = painel.querySelector('.bc-config'); // vira a janela de configurações (mais abaixo)
   function preencherConfig() {
-    for (const inp of painel.querySelectorAll('[data-cfg]')) {
+    for (const inp of cfgRaiz.querySelectorAll('[data-cfg]')) {
       const v = CONFIG[inp.dataset.cfg];
       if (inp.type === 'checkbox') inp.checked = !!v;
       else inp.value = inp.dataset.lista ? v.join(', ') : inp.dataset.mult ? Math.round(v / +inp.dataset.mult) : v;
@@ -545,8 +546,8 @@
       render();
     });
   }
-  el('.bc-cfg').addEventListener('click', () => { painel.classList.toggle('bc-com-config'); if (painel.classList.contains('bc-com-config')) { preencherConfig(); el('.bc-config').scrollIntoView({ block: 'nearest' }); } });
-  el('[data-a="cfg-fechar"]').addEventListener('click', () => painel.classList.remove('bc-com-config'));
+  el('.bc-cfg').addEventListener('click', () => abrirJanelaCfg());
+  el('[data-a="cfg-fechar"]')?.addEventListener('click', () => fecharJanelaCfg());
   el('[data-a="cfg-padrao"]').addEventListener('click', () => {
     if (!confirm('Voltar todas as configurações para o padrão?')) return;
     for (const k of Object.keys(configSalva)) { CONFIG[k] = JSON.parse(JSON.stringify(CONFIG_PADRAO[k])); delete configSalva[k]; }
@@ -1362,7 +1363,7 @@
       status('tudo parado');
     },
     doacao() { mostrarDoacao(); },
-    destruir() { api.parar(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+    destruir() { api.parar(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
     config: CONFIG,
     stats,
     raridades,
@@ -3130,7 +3131,7 @@
     if (protegeu) lista.push(nome);
     CONFIG.espoliosProtegidos = lista;
     if (JSON.stringify(lista) === JSON.stringify(CONFIG_PADRAO.espoliosProtegidos)) delete configSalva.espoliosProtegidos; else configSalva.espoliosProtegidos = lista;
-    persistir(); if (painel.classList.contains('bc-com-config')) preencherConfig();
+    persistir(); preencherConfig();
     status(protegeu ? `🛡️ ${nome}: o bot nunca vende` : `${nome}: o bot pode vender de novo`);
   }
   function marcarDetalheItem() {
@@ -3353,6 +3354,121 @@
   window.botCalibia = api;
   window.botBaus = api; // compatibilidade
 
+  // ---------- ⚙️ Configurações numa janela própria, organizada em abas ----------
+  // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
+  // ainda não tenha lugar aparece em "Outros", então nada some.
+  const ABAS_CFG = [
+    ['geral', '⚙️ Geral', [['Funcionamento', ['horarioAtivo', 'horarioInicio', 'cacarSempre', 'areaManualMin', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+    ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']]]],
+    ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
+    ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
+    ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
+    ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'skin']]]],
+    ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
+  ];
+  const CSS_CFG = `<style>
+  .jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;box-sizing:border-box;height:100%;display:flex;flex-direction:column}
+  .jc h3{margin:0;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:move;flex:none;border-bottom:1px solid #8a6a2f55}
+  .jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+  .jc .busca{flex:1;max-width:190px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:3px 8px;cursor:text}
+  .jc .corpo{display:flex;flex:1;min-height:0}
+  .jc nav{flex:none;width:158px;display:flex;flex-direction:column;gap:2px;padding:8px 6px 10px 8px;overflow-y:auto}
+  .jc nav button{text-align:left;background:none;border:0;border-radius:8px;color:#c9b48a;padding:7px 9px;cursor:pointer;font:inherit;font-size:12.5px}
+  .jc nav button:hover{background:#3a2c1a88}
+  .jc nav button.on{background:#3a2c1a;color:#ffd36b;font-weight:700;box-shadow:inset 3px 0 0 #c9a04a}
+  .jc .conteudo{flex:1;overflow-y:auto;padding:8px 12px 14px;border-left:1px solid #8a6a2f44}
+  .jc section{display:none}.jc section.on{display:block}
+  .jc .gp{margin-bottom:10px;padding:6px 10px 8px;border:1px solid #8a6a2f44;border-radius:8px;background:#3a2c1a55}
+  .jc .gp h5{margin:0 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em}
+  .jc .bc-cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px}
+  .jc .bc-cf span[title]{text-decoration:underline dotted #8a6a2f;text-underline-offset:3px;cursor:help}
+  .jc .bc-cf input[type=number]{width:62px;background:#1a140e;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:2px 4px;text-align:right}
+  .jc .bc-cf input[type=text]{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px}
+  .jc .bc-cf input[type=time]{background:#1a140e;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 3px}
+  .jc .bc-cf input[type=checkbox]{accent-color:#c9a04a;margin:0;width:16px;height:16px}
+  .jc .bc-cf select,.jc .bc-cf button{background:#1a140e;color:#ffd36b;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:2px 6px}
+  .jc .bc-dica{font-size:11.5px;opacity:.75;margin:2px 0 6px}
+  .jc .bc-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .jc .bc-link{background:#3a2c1a;border:1px solid #8a6a2f;border-radius:6px;color:#ffd36b;font-size:12px;cursor:pointer;padding:4px 10px;text-decoration:none}
+  .jc .bc-link:hover{background:#4a3a26}
+  .jc .vazio{opacity:.6;font-size:12px;padding:10px}
+  .jc .bc-cf.esc,.jc .gp.esc,.jc .bc-dica.esc,.jc .bc-acoes.esc{display:none}
+  </style>`;
+  const HTML_JANELA_CFG = `${CSS_CFG}<div class="jc"><h3><span>⚙️ Configurações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><input class="busca" data-jcfg="busca" placeholder="🔎 procurar…" autocomplete="off"><button class="x" data-jcfg="fechar" title="Fechar">✕</button></h3><div class="corpo"><nav data-jcfg="nav"></nav><div class="conteudo" data-jcfg="slot"></div></div></div>`;
+  const cfgOrganizada = document.createElement('div');
+  let abaCfg = 'geral', janelaCfg = null;
+  (function organizarConfig() {
+    const velha = painel.querySelector('.bc-config'); if (!velha) return;
+    const linhas = {};
+    const chaveDa = (d) => d.querySelector('[data-cfg]')?.dataset.cfg || (d.querySelector('.bc-abrir-skins') ? 'skin' : /nunca vende/i.test(d.innerText) ? 'rotulo-protegidos' : null);
+    for (const d of [...velha.children]) {
+      if (d.matches('.bc-cf')) { const k = chaveDa(d) || ('outro-' + Object.keys(linhas).length); (linhas[k] ||= []).push(d); }
+      else if (d.matches('.bc-dica, .bc-acoes')) { const k = d.querySelector('[data-a="cfg-padrao"]') ? 'padrao' : 'backup'; (linhas[k] ||= []).push(d); }
+    }
+    velha.querySelector('[data-a="cfg-fechar"]')?.remove(); // a janela tem o ✕
+    const usados = new Set();
+    const nav = [], secoes = [];
+    for (const [id, titulo, grupos] of ABAS_CFG) {
+      const sec = document.createElement('section'); sec.dataset.aba = id;
+      for (const [nome, chaves] of grupos) {
+        const gp = document.createElement('div'); gp.className = 'gp'; gp.innerHTML = `<h5>${nome}</h5>`;
+        for (const k of chaves) for (const d of linhas[k] || []) { gp.appendChild(d); usados.add(k); }
+        if (gp.children.length > 1) sec.appendChild(gp);
+      }
+      nav.push([id, titulo]); secoes.push(sec);
+    }
+    const sobra = Object.keys(linhas).filter((k) => !usados.has(k));
+    if (sobra.length) {
+      const sec = document.createElement('section'); sec.dataset.aba = 'outros';
+      const gp = document.createElement('div'); gp.className = 'gp'; gp.innerHTML = '<h5>Outros</h5>';
+      for (const k of sobra) for (const d of linhas[k]) gp.appendChild(d);
+      sec.appendChild(gp); nav.push(['outros', '🧩 Outros']); secoes.push(sec);
+    }
+    cfgOrganizada.className = 'cfg-org';
+    cfgOrganizada.innerHTML = `<div data-nav="1">${nav.map(([id, t]) => `<button type="button" data-tab="${id}">${t}</button>`).join('')}</div>`;
+    for (const s of secoes) cfgOrganizada.appendChild(s);
+    cfgOrganizada.insertAdjacentHTML('beforeend', '<div class="vazio esc" data-jcfg="nada">Nada encontrado.</div>');
+    cfgRaiz = cfgOrganizada;
+    velha.remove();
+  })();
+  function mostrarAbaCfg(id) {
+    abaCfg = id;
+    for (const b of cfgOrganizada.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === id);
+    for (const s of cfgOrganizada.querySelectorAll('section')) s.classList.toggle('on', s.dataset.aba === id);
+  }
+  function filtrarCfg(txt) {
+    const q = txt.trim().toLowerCase(), secs = [...cfgOrganizada.querySelectorAll('section')];
+    let achou = 0;
+    for (const s of secs) {
+      for (const d of s.querySelectorAll('.bc-cf, .bc-dica, .bc-acoes')) { const ok = !q || d.innerText.toLowerCase().includes(q) || (d.querySelector('[title]')?.title || '').toLowerCase().includes(q); d.classList.toggle('esc', !ok); if (ok && q) achou++; }
+      for (const gp of s.querySelectorAll('.gp')) gp.classList.toggle('esc', !!q && !gp.querySelector('.bc-cf:not(.esc), .bc-dica:not(.esc), .bc-acoes:not(.esc)'));
+      s.classList.toggle('on', q ? !!s.querySelector('.gp:not(.esc)') : s.dataset.aba === abaCfg);
+    }
+    cfgOrganizada.querySelector('[data-jcfg="nada"]').classList.toggle('esc', !q || achou > 0);
+    for (const b of cfgOrganizada.querySelectorAll('[data-tab]')) b.classList.toggle('on', !q && b.dataset.tab === abaCfg);
+  }
+  async function abrirJanelaCfg() {
+    if (janelaCfg) { fecharJanelaCfg(); return; } // ⚙️ abre e fecha
+    janelaCfg = await criarJanela('bot-calibia-janela-cfg', 640, 560, HTML_JANELA_CFG, () => { janelaCfg = null; }, { naPagina: true });
+    const r = janelaCfg.raiz;
+    if (!stats.posJanelas?.['bot-calibia-janela-cfg']?.h) r.style.height = 'min(560px, 85vh)';
+    r.style.overflow = 'hidden';
+    const nav = r.querySelector('[data-jcfg="nav"]'), slot = r.querySelector('[data-jcfg="slot"]');
+    nav.append(...cfgOrganizada.querySelector('[data-nav]').children);
+    slot.appendChild(cfgOrganizada);
+    r.addEventListener('click', (e) => {
+      if (e.target.closest('[data-jcfg="fechar"]')) return fecharJanelaCfg();
+      const b = e.target.closest('[data-tab]'); if (b) { r.querySelector('[data-jcfg="busca"]').value = ''; filtrarCfg(''); mostrarAbaCfg(b.dataset.tab); slot.scrollTop = 0; }
+    });
+    r.querySelector('[data-jcfg="busca"]').addEventListener('input', (e) => filtrarCfg(e.target.value));
+    preencherConfig(); mostrarAbaCfg(abaCfg);
+  }
+  function fecharJanelaCfg() {
+    if (!janelaCfg) return;
+    const nav = janelaCfg.raiz.querySelector('[data-jcfg="nav"]'); // guarda as abas e as linhas (com os eventos) para a próxima vez
+    if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
+    cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
+  }
   timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); atualizarAtalhoSkins(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  

@@ -77,6 +77,8 @@ Antes de confirmar qualquer venda ou doação, o bot confere se só os itens cer
 
 ## Configuração
 
+> As configurações abrem numa **janela própria** (botão ⚙️ do painel), em abas: ⚙️ Geral, 🎯 Caça e missões, 💰 Venda e Mercado, ⚒️ Equipamento, ⚔️ Masmorras e chefes, 🖥️ Tela e 💾 Backup — com uma busca 🔎 para achar qualquer opção. Passe o mouse no nome sublinhado para ver a explicação.
+
 Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam salvas no navegador:
 
 - **Intervalos** de cada tarefa e da visita à mochila.
