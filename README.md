@@ -32,7 +32,7 @@ Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os cont
 
 | Seção | O que faz |
 |---|---|
-| 🎁 **Baús** | Abre os baús da mochila assim que aparecem e conta quantos abriu. |
+| 🎁 **Baús** | Abre os baús da mochila assim que aparecem e conta quantos abriu. A cada minuto, pergunta ao servidor do jogo se há baús e só abre a Mochila quando há, sem tirar você da tela à toa. |
 | 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo ficam a **área de caça** lembrada pelo bot e o **motivo da caça agora** (contrato, tarefa do dia, Bestiário ou a sua área). |
 | 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*, e mostra os espaços ocupados da mochila. |
 | 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. |
@@ -83,7 +83,7 @@ Antes de confirmar qualquer venda ou doação, o bot confere se só os itens cer
 
 Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam salvas no navegador:
 
-- **Intervalos** de cada tarefa e da visita à mochila.
+- **Intervalos** de cada tarefa e da checagem de baús.
 - **Limites**: itens guardados para a Chave, chaves de masmorra em reserva, tempo máximo de luta e espólios que nunca são vendidos.
 - **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
 - **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.

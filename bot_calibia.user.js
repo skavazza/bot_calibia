@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.78
+// @version      1.79
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -43,7 +43,7 @@
 
     const CONFIG = {
       intervaloMs: 1500,             // ritmo do loop de baús
-      checarMochilaACadaMs: 60000,   // passa na mochila mesmo sem badge
+      checarMochilaACadaMs: 60000,   // pergunta ao servidor se há baús (e só então abre a Mochila), mesmo sem badge
       tentativasSemBotao: 4,
       vendaACadaMin: 10,             // de quanto em quanto tempo roda a venda
       chaveACadaMin: 5,              // de quanto em quanto tempo tenta entregar no Tom
@@ -349,7 +349,7 @@
           <div class="bc-cf"><span title="Ligado: o bot faz o Chefe do dia antes de qualquer outro, mesmo sem marcar 'fazer' nele. Desligado: só faz os chefes marcados (o do dia entra no rodízio se estiver marcado).">Sempre fazer o Chefe do dia</span><input type="checkbox" data-cfg="chefeDoDia"></div>
           <div class="bc-cf"><span>Leitura das Conquistas</span><input type="number" min="5" max="720" data-cfg="conquistasACadaMin"></div>
           <div class="bc-cf"><span title="Só enquanto a janela do Acompanhamento estiver aberta; os números do canto da caça também se atualizam sozinhos">Leitura do Acompanhamento</span><input type="number" min="2" max="240" data-cfg="acompanharACadaMin"></div>
-          <div class="bc-cf"><span>Visita à mochila (baús) <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
+          <div class="bc-cf"><span title="De quanto em quanto tempo o bot pergunta ao servidor do jogo se há baús. Só abre a Mochila quando há.">Checagem de baús <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
           <h5>🛡️ Limites</h5>
           <div class="bc-cf"><span title="Itens de arma/escudo/aljava/livro guardados por classe para a Chave do Deserto">Itens guardados p/ Chave <small>por classe</small></span><input type="number" min="0" max="20" data-cfg="reservaPorClasse"></div>
           <div class="bc-cf"><span title="O bot não gasta as últimas N chaves de cada masmorra">Chaves de masmorra em reserva</span><input type="number" min="0" max="50" data-cfg="chavesDeReserva"></div>
@@ -752,6 +752,30 @@
 
     // ---------- BAÚS ----------
     let abaAnterior = null, semBotao = 0, qtdIgnorada = null, ultimaVisita = 0, esperaBaus = 0;
+    // 📡 em vez de abrir a Mochila de minuto em minuto, pergunta ao servidor (a mesma consulta que o jogo faz ao abrir)
+    // se há baús; só vai à Mochila quando há. Se a consulta falhar, vai como antes.
+    let bausApi = null, bausIgnorados = null, consultandoBaus = false, irNaMochila = false;
+    async function contarBausPelaApi() {
+      const id = idPersonagem();
+      if (!id) return null;
+      const r = await fetch(`/api/v1/personagens/${id}/caca`, { credentials: 'include' });
+      if (!r.ok) return null;
+      const bolsa = (await r.json())?.personagem?.bolsa;
+      if (!bolsa || typeof bolsa !== 'object') return null;
+      return Object.entries(bolsa).reduce((s, [k, q]) => s + (k.startsWith('bau-') ? (+q || 0) : 0), 0);
+    }
+    function consultarBaus() {
+      if (consultandoBaus) return;
+      consultandoBaus = true; ultimaVisita = Date.now();
+      contarBausPelaApi()
+        .then((n) => {
+          bausApi = n;
+          if (n === null) irNaMochila = true;                  // não deu para saber: confere na Mochila
+          else if (n !== bausIgnorados) { bausIgnorados = null; if (n > 0) irNaMochila = true; }
+        })
+        .catch(() => { bausApi = null; irNaMochila = true; })
+        .finally(() => { consultandoBaus = false; });
+    }
 
     function voltarAbaAnterior() {
       if (!abaAnterior) return;
@@ -781,22 +805,26 @@
             const n = numero(abrir.textContent) || 1;
             abrir.click();
             esperaBaus = Date.now() + 3500; // o botão ainda aparece por um instante: não conta 2x
-            stats.bausSessao += n; stats.baus += n; persistir(); render();
+            stats.bausSessao += n; stats.baus += n; bausApi = null; bausIgnorados = null; persistir(); render();
             status(`abriu ${n} baú${n > 1 ? 's' : ''}`);
             semBotao = 0;
             return;
           }
           if (temBadge && ++semBotao < CONFIG.tentativasSemBotao) return;
           if (temBadge) qtdIgnorada = qtd;
+          if (bausApi) bausIgnorados = bausApi; // o servidor conta baús que a Mochila não deixa abrir: não volta por eles
           semBotao = 0;
           voltarAbaAnterior();
           return;
         }
 
-        if (temBadge || Date.now() - ultimaVisita >= CONFIG.checarMochilaACadaMs) {
+        if (temBadge || irNaMochila) {
+          irNaMochila = false;
           abaAnterior = abaAtual();
           abaMochila.click();
+          return;
         }
+        if (Date.now() - ultimaVisita >= CONFIG.checarMochilaACadaMs) consultarBaus();
       } catch (e) { console.error('[bot-calibia]', e); status('erro (baús): ' + e.message); }
     }
 
