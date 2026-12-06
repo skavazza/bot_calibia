@@ -54,5 +54,13 @@
     "rosto": "skins/arqueira-purpura-rosto.webp",
     "escala": 1.12,
     "classe": "arqueiro"
+  },
+  {
+    "id": "mago-sombrio",
+    "nome": "Mago sombrio com cetro",
+    "corpo": "skins/mago-sombrio.webp",
+    "rosto": "skins/mago-sombrio-rosto.webp",
+    "escala": 1.1,
+    "classe": "mago"
   }
 ]
