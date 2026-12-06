@@ -24,6 +24,8 @@ O script tem endereço de atualização: o Tampermonkey busca as versões novas 
 
 Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os contadores ficam salvos no navegador (`localStorage`) e voltam na próxima vez.
 
+**Primeira vez:** o bot começa só **abrindo baús**. Todo o resto (venda, espólios, coleção, chaves, masmorras, contratos, equipar, poções, recompensa diária, tarefas do dia, Grupo e Chefe do Mundo) vem desligado: ligue no painel e em ⚙️ só o que combina com o seu objetivo. Quem já usava o bot antes da versão 1.76 continua com o que tinha.
+
 **Vários personagens:** as escolhas, configurações e contadores ficam salvos **por personagem** (o nome aparece no topo do painel). Na primeira vez de um personagem novo, o bot copia as configurações que já existiam no navegador, mas não a área de caça, o contrato, as chaves e as masmorras, que são de cada herói. Se você trocar de personagem sem recarregar a página, o bot para e pede para recarregar (F5).
 
 ## O painel principal
@@ -86,7 +88,7 @@ Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam s
 - **Funcionamento**: só funcionar num horário (ex.: das 08:00 às 23:00, também vale horário que vira a noite) e voltar a caçar se o herói ficar 2 minutos parado na cidade.
 - **Derrota em masmorra**: descer um nível de dificuldade e/ou pular aquela masmorra por um tempo (padrão: 120 min), em vez de gastar outra chave.
 - **Tela do jogo** (⚙️ → 🖥️): no computador, deixar o jogo **mais largo** — *Larga*, *Ampla* ou *Tela cheia* — com o mesmo tamanho de letra. Com **Separar os quadros** (ligado), o personagem, o lugar e o menu ficam numa coluna à esquerda e os quadros de cada tela aparecem lado a lado, em vez de empilhados; na caça, a cena fica grande à esquerda e o quadro de tempo/EXP à direita. A separação vale nas larguras *Ampla* e *Tela cheia* quando a janela é bem mais larga que alta; em *Larga* ou em janela estreita, o bot só alarga o jogo. *Celular* deixa como o jogo vem.
-- **Equipamento**: equipar sozinho o que o jogo marca como *Melhor que o seu* — na hora, quando sai de um baú (botão Equipar da abertura), e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda (selados nunca são vendidos). Ligado por padrão.
+- **Equipamento**: equipar sozinho o que o jogo marca como *Melhor que o seu* — na hora, quando sai de um baú (botão Equipar da abertura), e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda (selados nunca são vendidos). Desligado por padrão.
 - **Mercado**: anunciar no Mercado, pelo preço sugerido, os equipamentos com **+** e **★** que o jogo marca como piores ou de outra classe (rendem muito mais que no Comerciante). Só anuncia se o Mercado pagar pelo menos 2× o Comerciante, nunca anuncia selados, travados ou guardados para a Chave e deixa 2 vagas de oferta livres para você. As ofertas que **o bot** anunciou e ficam paradas (48 h sem vender e sem ser "a próxima a vender") têm o preço baixado 10% de cada vez, nunca abaixo do mínimo do jogo nem de 2× o Comerciante; as ofertas que você mesmo anunciou nunca são mexidas. Desligado por padrão: o item anunciado sai da mochila e não volta (taxa de 2% ao anunciar).
 - **Ferreiro**: *desmanchar* as sobras de nível 30+ em fragmentos (que sobem o ★ do seu equipamento) e/ou *forjar* 8 sobras do mesmo nível em 1 item do nível seguinte para a sua classe. Sobra é item sem + e ★ que o jogo marca como pior ou de outra classe; o bot nunca usa itens com + ou ★, melhores que os seus, travados, selados ou guardados para a Chave. Com essas opções, as sobras ficam guardadas (não vão ao Comerciante) até a oficina usar, a não ser que a mochila esteja apertada ou o item seja de nível muito abaixo do seu. Desligado por padrão.
 - **Dia a dia**: pegar a recompensa diária no Menu; fazer as tarefas do dia do tipo *"Cace N min em X"* (o bot vai caçar lá até completar e depois volta); caçar para completar o **Bestiário** (opcional: sem contrato nem tarefa, caça onde falta menos para o próximo troféu); e avisar e antecipar a venda quando a mochila estiver quase cheia.
@@ -109,14 +111,14 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `chavesDeReserva` | 0 | chaves de masmorra que o bot não gasta |
 | `espoliosProtegidos` | Moeda de Escaravelho | Itens e espólios que o bot **nunca** vende (Comerciante, Tom, Mercado, doação, Ferreiro). Também dá para marcar no jogo: abra o item na Mochila e clique em **🛡️ Bot pode vender** → vira **🛡️ O bot nunca vende** (clique de novo para soltar). |
 | `skinHeroi` | original | 🧙 Skin do seu herói (caçada, retrato, tela do Herói) — só na sua tela. Escolha no ícone **Skins** da barra ou em ⚙️ → *Escolher…*. Padrão: original do jogo. |
-| `comprarPocoes` | true | 🧪 Compra poções no Comerciante para manter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar. |
+| `comprarPocoes` | false | 🧪 Compra poções no Comerciante para manter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar. |
 | `pocoesVida` | 100 | Quantas poções de vida manter (0 = não compra). |
 | `pocoesMana` | 100 | Quantas poções de mana manter (0 = não compra). |
 | `pocaoTipo` | normal | *normal* ou *forte* (se a forte ainda estiver trancada para o seu nível, compra a normal). |
-| `missaoGrupo` | true | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
+| `missaoGrupo` | false | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
 | `grupoACadaMin` | 30 | De quanto em quanto tempo olha o Grupo. |
-| `chefeMundo` | true | 🌍 Acompanha o Chefe do Mundo (chefe da semana, sua sala, preparação) no painel e avisa no fim de semana se faltar sala/heróis antes da trava (domingo 20h). |
-| `devoradorAtacar` | true | 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio. |
+| `chefeMundo` | false | 🌍 Acompanha o Chefe do Mundo (chefe da semana, sua sala, preparação) no painel e avisa no fim de semana se faltar sala/heróis antes da trava (domingo 20h). |
+| `devoradorAtacar` | false | 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio. |
 | `vigiarOutroBot` | true | 🤖 Pausa se outro bot estiver no mesmo personagem (outra aba do navegador, ou o herói muda de lugar sem este bot e sem você). |
 | `lutaMaxMin` | 25 | tempo máximo esperando uma luta acabar |
 | `horarioAtivo` / `horarioInicio` / `horarioFim` | não / 08:00 / 23:00 | horário de funcionamento |
@@ -125,10 +127,10 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `notificar` | não | notificações do sistema |
 | `anunciarMercado` / `mercadoFator` / `mercadoVagasLivres` | não / 2 / 2 | anúncio automático no Mercado |
 | `mercadoBaixarHoras` / `mercadoBaixarPct` | 48 / 10 | baixar o preço das ofertas paradas do bot |
-| `equiparMelhor` | sim | equipar itens melhores |
+| `equiparMelhor` | não | equipar itens melhores |
 | `larguraJogo` / `separarQuadros` | celular / sim | largura do jogo no computador e quadros lado a lado |
 | `desmancharSobras` / `forjarSobras` | não / não | Ferreiro: desmanchar e forjar sobras |
-| `resgatarDiaria` / `missaoDeCaca` | sim / sim | recompensa diária e tarefas de caça do dia |
+| `resgatarDiaria` / `missaoDeCaca` | não / não | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
 | `areaManualMin` | 120 | Se você mesmo trocar de área de caça, o bot respeita a sua escolha por esse tempo (contrato, tarefa do dia e Bestiário esperam). 0 = desliga. |
 | `areaFixa` | (automática) | 📍 Área onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Escolha no ícone **Área** da barra ou em ⚙️ → Geral → *Onde caçar*. Vazio = a última área onde você caçou. |

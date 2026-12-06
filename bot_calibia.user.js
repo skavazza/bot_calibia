@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.75
+// @version      1.76
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -10,7 +10,7 @@
 // @description  Abre baús, faz a Chave do Deserto, entra na masmorra, faz o contrato do Chefe do dia e vende equipamentos e espólios.
 // @match        https://calibia.com.br/*
 // @match        https://www.calibia.com.br/*
-// @grant        none
+// @grant        Alberto Rodrigues - Skavazza
 // @run-at       document-idle
 // ==/UserScript==
 //
@@ -68,8 +68,8 @@
       descerAposDerrota: true,       // derrota na masmorra: desce um nível de dificuldade
       pausaAposDerrotaMin: 120,      // derrota na masmorra: pula ela por N minutos (0 = não pula)
       notificar: false,              // notificações do sistema (chefe, derrota, erro, sessão)
-      resgatarDiaria: true,          // pega a recompensa diária no Menu
-      missaoDeCaca: true,            // faz as tarefas do dia do tipo "Cace N min em X"
+      resgatarDiaria: false,         // pega a recompensa diária no Menu
+      missaoDeCaca: false,           // faz as tarefas do dia do tipo "Cace N min em X"
       cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
       areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
       areaFixa: '',                  // 📍 área de caça escolhida por você ('' = automática: a última onde você caçou)
@@ -83,7 +83,7 @@
       mercadoBaixarHoras: 48,        // ofertas do bot paradas há N horas têm o preço baixado (0 = nunca)
       mercadoBaixarPct: 10,          // quanto baixa por vez (%)
       desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
-      equiparMelhor: true,           // equipa sozinho o que o jogo marca como "Melhor que o seu"
+      equiparMelhor: false,          // equipa sozinho o que o jogo marca como "Melhor que o seu"
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
@@ -91,14 +91,14 @@
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
       mostrarOnline: true,           // 👥 mostra no painel quantos jogadores estão online (consulta pública da Wiki do jogo, a cada 5 min)
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
-      comprarPocoes: true,           // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
+      comprarPocoes: false,          // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
       pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
-      missaoGrupo: true,             // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
+      missaoGrupo: false,            // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
       grupoACadaMin: 30,             // de quanto em quanto tempo olha o Grupo
-      chefeMundo: true,              // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
-      devoradorAtacar: true,         // 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio
+      chefeMundo: false,             // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
+      devoradorAtacar: false,        // 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio
       vigiarOutroBot: true,          // 🤖 pausa se outro bot (outra aba/navegador) estiver mexendo no mesmo personagem
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
@@ -150,6 +150,11 @@
     // configurações feitas no painel (⚙️) por cima do CONFIG padrão
     const CONFIG_PADRAO = JSON.parse(JSON.stringify(CONFIG));
     const configSalva = Object.fromEntries(Object.entries(salvo.config || {}).filter(([k]) => k in CONFIG));
+    // v1.76: o bot passou a começar só com os baús. Quem já usava continua com o que tinha.
+    const PADROES_V = 2;
+    if (salvo.ligados && (salvo.padroes || 1) < PADROES_V) {
+      for (const k of ['resgatarDiaria', 'missaoDeCaca', 'equiparMelhor', 'comprarPocoes', 'missaoGrupo', 'chefeMundo', 'devoradorAtacar']) if (!(k in configSalva)) configSalva[k] = true;
+    }
     Object.assign(CONFIG, configSalva);
     const stats = {
       baus: salvo.baus || 0, bausSessao: 0,
@@ -203,7 +208,7 @@
     let dungeonsConhecidas = salvo.dungeonsConhecidas || [];
     let ultimaMasmorra = salvo.ultimaMasmorra || null;
     // o que estava ligado da última vez (para o Tampermonkey religar igual)
-    const ligados = Object.assign({ baus: true, chave: true, venda: true, espolios: true, masmorra: true, contrato: true, colecao: false }, salvo.ligados);
+    const ligados = Object.assign({ baus: true, chave: false, venda: false, espolios: false, masmorra: false, contrato: false, colecao: false }, salvo.ligados);
     let pausado = !!salvo.pausado;
     const derrotasDung = salvo.derrotasDung || {}; // masmorra: { ate, modo } depois de uma derrota
     const historico = salvo.historico || {};       // estatísticas por dia
@@ -226,7 +231,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados,
         }));
       } catch {}
     };
@@ -982,10 +987,16 @@
       }
       await sleep(300);
 
-      // conferência: só podem estar marcados os itens da lista
+      // Confere quantidade e identidade: a contagem sozinha não detecta um item trocado.
       const marcadas = $$('.linha-espolio--marcada');
-      if (marcadas.length !== lista.length) {
-        status(`conferência falhou (${marcadas.length} marcados, esperado ${lista.length}) — cancelado`);
+      const idsEsperados = new Set(lista.map((nome) => `oferta-${nome}`));
+      const idsMarcados = marcadas.map((linha) => linha.getAttribute('data-guia'));
+      const identidadesCorretas = idsEsperados.size === lista.length
+        && idsMarcados.length === idsEsperados.size
+        && idsMarcados.every((id) => idsEsperados.has(id))
+        && new Set(idsMarcados).size === idsMarcados.length;
+      if (!identidadesCorretas) {
+        status(`conferência falhou (${marcadas.length} marcados; ${idsEsperados.size} esperados e identidade conferida) — cancelado`);
         $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
         return;
       }
