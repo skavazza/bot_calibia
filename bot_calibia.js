@@ -3204,15 +3204,58 @@
     if (!caixa2 || caixa2.querySelector('.mesa__nome')?.innerText.trim() !== nome) { const c = gv(card.getAttribute('data-guia')); if (clicavel(c)) { c.click(); caixa2 = await esperar(() => { const x = gv('detalhe-compra'); return x && x.querySelector('.mesa__nome')?.innerText.trim() === nome && x; }, 4000); } }
     const agora = numero(((caixa2?.innerText || '').match(/na mochila:\s*([\d.]+)/i) || [])[1]);
     await fecharCompraPocao();
-    if (!(agora >= tenho + falta)) {
+    if (!(agora > tenho)) {                                 // o herói pode beber algumas enquanto compra
       avisar('🧪 Poções', `Não consegui comprar ${nome}: tinha ${tenho}, continua ${agora}.`);
       return `${nome}: a compra NÃO entrou (tinha ${fmt(tenho)}, agora ${fmt(agora)})${aviso ? ` · aviso do jogo: "${aviso}"` : ''}`;
     }
     stats.pocoesCompradas = (stats.pocoesCompradas || 0) + falta; stats.ouroPocoes = (stats.ouroPocoes || 0) + custo;
     return `${nome}: +${fmt(falta)} por ${fmt(custo)} de ouro (agora ${fmt(agora)})`;
   }
+  // 📡 compra pelo servidor, a mesma chamada que a loja do Comerciante faz (POST /comercio/comprar), sem sair da caça.
+  // Devolve as mensagens, ou null se não deu para usar a API (aí compra pela tela, como antes).
+  const PRECO_POCAO = { 'pocao-de-vida': 50, 'pocao-de-mana': 56, 'pocao-forte-de-vida': 200, 'pocao-forte-de-mana': 170 };
+  const chaveUnica = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  async function comprarPocoesPelaApi(p) {
+    const id = idPersonagem();
+    if (!id || !p?.bolsa) return null;
+    const msgs = [];
+    for (const [tipo, alvo] of [['vida', CONFIG.pocoesVida], ['mana', CONFIG.pocoesMana]]) {
+      if (!(alvo > 0)) continue;
+      const item = CONFIG.pocaoTipo === 'forte' && (p.nivel || 0) >= 50 ? `pocao-forte-de-${tipo}` : `pocao-de-${tipo}`; // forte só do nível 50
+      const nome = `${item.includes('forte') ? 'Poção Forte' : 'Poção'} de ${tipo === 'vida' ? 'Vida' : 'Mana'}`;
+      const tenho = +p.bolsa[item] || 0, falta = alvo - tenho;
+      if (falta <= 0) continue;
+      const custo = falta * PRECO_POCAO[item];
+      if ((p.ouro || 0) < custo) { msgs.push(`${nome}: ouro insuficiente (${fmt(custo)} para ${fmt(falta)}) — não comprei`); continue; }
+      let r;
+      try {
+        r = await fetch(`/api/v1/personagens/${id}/comercio/comprar`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ item, quantidade: falta }) });
+      } catch { return msgs.length ? msgs : null; }
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.bolsa) {
+        const erro = j?.error?.message;
+        if (!msgs.length && !erro) return null;            // resposta estranha: compra pela tela
+        msgs.push(`${nome}: o jogo recusou${erro ? ` ("${erro}")` : ''}`); continue;
+      }
+      const agora = +j.bolsa[item] || 0;
+      estadoJogo = null;                                    // a mochila mudou
+      if (!(agora > tenho)) { avisar('🧪 Poções', `Não consegui comprar ${nome}: tinha ${tenho}, continua ${agora}.`); msgs.push(`${nome}: a compra NÃO entrou (tinha ${fmt(tenho)}, agora ${fmt(agora)})`); p = j; continue; }
+      stats.pocoesCompradas = (stats.pocoesCompradas || 0) + falta; stats.ouroPocoes = (stats.ouroPocoes || 0) + custo; // o ouro muda com a caça: conta quantidade × preço
+      msgs.push(`${nome}: +${fmt(falta)} por ${fmt(custo)} de ouro (agora ${fmt(agora)})`);
+      p = j;
+    }
+    return msgs;
+  }
   async function comprarPocoes() {
     if (!CONFIG.pocoesVida && !CONFIG.pocoesMana) return;
+    const p = (await lerEstadoDoJogo(0))?.personagem;
+    if (p?.naDungeon) { status('poções: na masmorra não dá para comprar — compro quando sair'); return; }
+    const pelaApi = await comprarPocoesPelaApi(p).catch(() => null);
+    if (pelaApi) {
+      persistir();
+      status(pelaApi.length ? `poções: ${pelaApi.join(' · ')}` : `poções: já tem ${fmt(CONFIG.pocoesVida)} de vida e ${fmt(CONFIG.pocoesMana)} de mana ✓`);
+      return;
+    }
     await abrirLojaPocoes();
     const msgs = [];
     if (CONFIG.pocoesVida > 0) msgs.push(await comprarPocao('vida', CONFIG.pocoesVida));
