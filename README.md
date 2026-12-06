@@ -179,6 +179,10 @@ O ícone **Skins** (na barra dos ícones) abre a janela — primeiro as skins da
 
 Para **criar** skins novas (gerar a imagem com a skill, preparar com `skins/publicar_skin.py` e publicar), siga o passo a passo em [skins/README.md](skins/README.md).
 
+### 🔒 Skins oficiais
+
+A aba **🔒 Skins oficiais** em ⚙️ Configurações é protegida por senha. Depois de liberada, ela deixa escolher qualquer **visual**, **mascote**, **aura**, **ultimate** e **moldura** oficial do jogo para o seu herói. Como as skins do bot, isso vale **só na sua tela**: nada é comprado nem enviado ao servidor, e os outros jogadores continuam vendo o herói como ele é. A troca aparece em cerca de 1 segundo, porque o bot reconecta a atualização ao vivo da caça. Cada personagem guarda a sua escolha. "voltar tudo para o do jogo" desfaz as escolhas, e "🔒 trancar a aba" pede a senha de novo.
+
 ## ☕ Apoie o projeto
 
 O Bot Calibia é gratuito. Se ele te ajuda, considere uma doação de **R$ 68,00** via Pix:

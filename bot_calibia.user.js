@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.86
+// @version      1.87
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1497,7 +1497,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4186,6 +4186,118 @@
       };
     }
     const idPersonagem = () => { try { const i = sessionStorage.getItem('calibia.heroiDaAba'); if (i) return i; } catch {} return window.__botCalibiaIdPers || ''; }; // id do herói desta aba
+
+    // ---------- 🔒 Skins oficiais: visual, mascote, aura, ultimate e moldura do jogo, só na sua tela (aba com senha) ----------
+    // O bot troca, nas respostas do servidor que chegam ao jogo, o que o SEU herói está usando. Nada é enviado ao servidor:
+    // os outros jogadores continuam vendo o herói como ele é, e ao desligar tudo volta ao normal na próxima atualização.
+    const SENHA_OFICIAIS = 'skavazza';
+    const CHAVE_OFICIAIS_OK = 'botCalibia.oficiais.ok', CHAVE_OFICIAIS = 'botCalibia.oficiais:' + (NOME_HEROI || '?');
+    const OFICIAIS = {
+      visual: [[1, 'Versão 1'], [2, 'Versão 2'], [3, 'Guarda Real'], [4, 'Rei Abóbora'], [5, 'Ceifador da Vigília'], [6, 'Corcel Real'], [7, 'Guardião Celestial'], [8, 'Traje de Feirante'], [9, 'Cavaleiro da Feira'], [10, 'Andarilho do Abismo'], [11, 'Montaria Espectral'], [12, 'Arauto Espectral'], [13, 'Corcel do Arauto'], [14, 'Lorde Demoníaco'], [15, 'Cavaleiro do Trono'], [16, 'Rei do Inverno Eterno'], [17, 'Duende de Natal'], [18, 'Traje de Noel'], [19, 'Guardião do Natal'], [20, 'Guardião na Rena de Guerra'], [21, 'Imperador Ancestral'], [22, 'Cavaleiro do Leão Dourado'], [25, 'Matador de Dragões'], [28, 'Senhor da Penumbra'], [31, 'Conde da Rosa Negra'], [34, 'Guardião de Anúbis'], [37, 'Sentinela da Fenda']],
+      mascote: [['lobo', 'Lobo'], ['urso', 'Urso'], ['leao', 'Leão'], ['escaravelho', 'Escaravelho'], ['aranha-gigante', 'Aranha Gigante'], ['dragao', 'Dragão'], ['dragao-rubro', 'Dragão Rubro'], ['diabo-de-fogo', 'Diabo de Fogo'], ['elemental-de-fogo', 'Elemental de Fogo'], ['gato-mercador', 'Gato Mercador'], ['chama-errante', 'Chama Errante'], ['corvo', 'Corvo'], ['corvo-espectral', 'Corvo Espectral'], ['morcego-mutante', 'Morcego Mutante'], ['filhote-de-rena', 'Filhote de Rena'], ['boneco-de-neve', 'Boneco de Neve']],
+      aura: [['aura', 'Aura do Abismo'], ['aura-espectral', 'Aura Espectral'], ['aura-natal', 'Aura de Neve'], ['aura-cosmica', 'Aura Cósmica']],
+      ultimate: [['ultimate', 'Ultimate do Abismo'], ['ultimate-espectral', 'Ultimate Espectral'], ['ultimate-natal', 'Golpe de Natal'], ['ultimate-cosmica', 'Ultimate Cósmica']],
+      moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal']],
+    };
+    const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura' };
+    const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '1'; } catch { return false; } };
+    let oficiais = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_OFICIAIS) || 'null') || {}; } catch { return {}; } })();
+    const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
+    const tipoDoEnfeite = (id) => (/^aura/.test(id) ? 'aura' : /^ultimate/.test(id) ? 'ultimate' : /^moldura/.test(id) ? 'moldura' : null);
+    function vestirOficiais(p, parcial) { // muda só o objeto do SEU herói numa resposta do servidor (parcial: só o que veio)
+      const o = oficiais;
+      if (o.visual && p.aparencia) p.aparencia = { ...p.aparencia, versao: +o.visual };
+      if (o.mascote && (!parcial || 'mascote' in p)) p.mascote = o.mascote === 'nenhum' ? null : o.mascote;
+      if ((o.aura || o.ultimate || o.moldura) && (!parcial || 'abismo' in p)) {
+        let enf = (p.abismo?.enfeites || []).slice();
+        for (const t of ['aura', 'ultimate', 'moldura']) {
+          if (!o[t]) continue;
+          enf = enf.filter((e) => tipoDoEnfeite(e) !== t);
+          if (o[t] !== 'nenhum') enf.push(o[t]);
+        }
+        p.abismo = { ...(p.abismo || {}), enfeites: enf };
+      }
+    }
+    function mexerNasOficiais(j, aoVivo) {
+      if (!oficiaisLiberadas() || !oficiais.ligado) return false;
+      if (aoVivo) { // a conexão ao vivo da caça: o estado inteiro ou só o que mudou, sempre do seu herói
+        if (j?.tipo !== 'estado' || !j.personagem || typeof j.personagem !== 'object') return false;
+        vestirOficiais(j.personagem, 'parcial' in j); return true;
+      }
+      const meu = idPersonagem(); let mudou = false;
+      const andar = (x, fundo) => {
+        if (!x || typeof x !== 'object' || fundo > 7) return;
+        if (Array.isArray(x)) { for (const y of x) andar(y, fundo + 1); return; }
+        if (x.aparencia && typeof x.aparencia === 'object' && 'versao' in x.aparencia && ((meu && x.id === meu) || (NOME_HEROI && x.nome === NOME_HEROI))) { vestirOficiais(x); mudou = true; }
+        for (const k in x) { const v = x[k]; if (v && typeof v === 'object') andar(v, fundo + 1); }
+      };
+      andar(j, 0);
+      return mudou;
+    }
+    window.__botCalibiaOficiais = mexerNasOficiais; // o gancho abaixo chama sempre a versão do bot que está rodando
+    if (!window.__botCalibiaOficiaisHook) {
+      window.__botCalibiaOficiaisHook = true;
+      const origFetch2 = window.fetch;
+      window.fetch = async function (u, opt) {
+        const r = await origFetch2.apply(this, arguments);
+        try {
+          const f = window.__botCalibiaOficiais, s = typeof u === 'string' ? u : (u && u.url) || '';
+          if (!f || !r.ok || !/\/api\/v1\//.test(s) || !/json/.test(r.headers.get('content-type') || '')) return r;
+          const j = await r.clone().json();
+          if (!f(j)) return r;
+          return new Response(JSON.stringify(j), { status: r.status, statusText: r.statusText, headers: r.headers });
+        } catch { return r; }
+      };
+    }
+    if (!window.__botCalibiaOficiaisWs) {
+      window.__botCalibiaOficiaisWs = true;
+      // a caça chega por uma conexão ao vivo: troca também o que vem por ela (inclusive na conexão que já estava aberta)
+      const dData = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'), jaTrocado = new WeakMap();
+      if (dData?.get) Object.defineProperty(MessageEvent.prototype, 'data', { configurable: true, enumerable: dData.enumerable, get() {
+        const v = dData.get.call(this);
+        try {
+          const f = window.__botCalibiaOficiais, ws = this.target;
+          if (!f || typeof v !== 'string' || !(ws instanceof WebSocket) || !/\/personagens\/[^/]+\/ao-vivo/.test(ws.url) || !v.includes('"estado"')) return v;
+          window.__botCalibiaAoVivo = ws;
+          if (jaTrocado.has(this)) return jaTrocado.get(this);
+          const j = JSON.parse(v), out = f(j, true) ? JSON.stringify(j) : v;
+          jaTrocado.set(this, out); return out;
+        } catch { return v; }
+      } });
+    }
+    const secOficiais = document.createElement('section'); secOficiais.dataset.aba = 'oficiais';
+    cfgOrganizada.querySelector('[data-nav]').insertAdjacentHTML('beforeend', '<button type="button" data-tab="oficiais">🔒 Skins oficiais</button>');
+    botoesAbasCfg = [...cfgOrganizada.querySelectorAll('[data-nav] [data-tab]')];
+    cfgOrganizada.querySelector('[data-jcfg="nada"]').before(secOficiais);
+    function renderOficiais() {
+      if (!oficiaisLiberadas()) {
+        secOficiais.innerHTML = `<div class="gp"><h5>🔒 Área protegida</h5><div class="bc-dica">Digite a senha para liberar as skins oficiais do jogo.</div><div class="bc-cf"><input type="password" data-of="senha" placeholder="senha" autocomplete="off" style="flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px"><button type="button" data-of="entrar">Entrar</button></div><div class="bc-dica" data-of="erro" style="color:#e89c9c"></div></div>`;
+        return;
+      }
+      const sel = (t) => `<div class="bc-cf"><span>${NOMES_OFICIAIS[t]}</span><select data-of-sel="${t}"><option value="">do jogo (o que você usa)</option>${t === 'visual' ? '' : '<option value="nenhum">nenhum</option>'}${OFICIAIS[t].map(([v, n]) => `<option value="${esc(String(v))}"${String(oficiais[t] || '') === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+      secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
+      secOficiais.querySelectorAll('[data-of-sel]').forEach((s) => { s.value = String(oficiais[s.dataset.ofSel] || ''); });
+    }
+    function mudouOficiais(msg) { salvarOficiais(); renderOficiais(); status(msg); recarregarHeroiNaTela(); }
+    function recarregarHeroiNaTela() { // fecha a conexão ao vivo da caça: o jogo reconecta sozinho em ~1 s e recebe o herói inteiro de novo
+      try { const ws = window.__botCalibiaAoVivo; if (ws && ws.readyState === 1) ws.close(); } catch {}
+    }
+    secOficiais.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-of]'); if (!b) return;
+      if (b.dataset.of === 'entrar') {
+        const campo = secOficiais.querySelector('[data-of="senha"]');
+        if ((campo.value || '').trim().toLowerCase() === SENHA_OFICIAIS) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '1'); } catch {} renderOficiais(); status('🔓 skins oficiais liberadas'); }
+        else { secOficiais.querySelector('[data-of="erro"]').textContent = 'Senha errada.'; campo.select(); }
+      } else if (b.dataset.of === 'limpar') { oficiais = { ligado: oficiais.ligado }; mudouOficiais('skins oficiais: tudo como no jogo'); }
+      else if (b.dataset.of === 'trancar') { try { localStorage.removeItem(CHAVE_OFICIAIS_OK); } catch {} renderOficiais(); status('🔒 aba das skins oficiais trancada'); recarregarHeroiNaTela(); }
+    });
+    secOficiais.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-of="senha"]')) secOficiais.querySelector('[data-of="entrar"]').click(); });
+    secOficiais.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.matches('[data-of="ligado"]')) { oficiais.ligado = t.checked; mudouOficiais(t.checked ? '✨ skins oficiais ligadas' : 'skins oficiais desligadas'); }
+      else if (t.matches('[data-of-sel]')) { if (t.value) oficiais[t.dataset.ofSel] = t.value; else delete oficiais[t.dataset.ofSel]; if (t.value) oficiais.ligado = true; mudouOficiais(`${NOMES_OFICIAIS[t.dataset.ofSel]}: ${t.selectedOptions[0]?.textContent || ''}`); }
+    });
+    renderOficiais();
     const APIS_DIAG = [
       { nome: 'Jogadores online', url: () => '/api/v1/wiki/online' },
       { nome: 'Presentes da loja', url: () => '/api/v1/loja/presentes/novos' },
