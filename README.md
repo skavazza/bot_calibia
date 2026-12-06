@@ -51,7 +51,7 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janela. A janela abre em *picture-in-picture* quando o navegador permite; senão, flutua dentro da página.
 
 - **Tom**: abre o Tom no jogo e vira **↩ Voltar** para retornar à tela anterior. O botão **⧉ janela** mostra Marcas, espólios, chaves e contrato, com atalhos para vender, entregar, doar, contrato e masmorra.
-- **Chefes** (Contratos): lista os chefes do Tom liberados para o seu nível, com retrato, área, nível de luta e situação. Marque **fazer** nos que o bot deve fazer em rodízio (o *Chefe do dia* sempre vem primeiro). O bot aceita o contrato, caça na área certa, entrega os espólios, luta e volta para a sua área de caça.
+- **Chefes** (Contratos): lista os chefes do Tom liberados para o seu nível, com retrato, área, nível de luta e situação. Marque **fazer** nos que o bot deve fazer em rodízio. Com ⚙️ → *Sempre fazer o Chefe do dia* (ligado por padrão), o *Chefe do dia* vem primeiro mesmo sem estar marcado; desligado, o bot só faz os marcados. O bot aceita o contrato, caça na área certa, entrega os espólios, luta e volta para a sua área de caça.
 - **Chaves** (das masmorras): lista as chaves que o Tom faz, com quantidade na mochila e progresso da próxima. Marque **fazer** nas chaves que o bot deve montar.
 - **Masmorras**: lista as masmorras liberadas, com imagem, nível, vitórias, selos e chaves. Escolha a **dificuldade** de cada uma e marque **fazer**. O bot entra nas marcadas em rodízio e pula as que estão sem chave ou acima do seu nível. Quando um modo já deu todo o Domínio, ele sobe sozinho para o próximo.
 - **Acompanhamento**: tudo o que você começou e o jogo acompanha na caça (contratos de chefe, chaves das masmorras, mascote do Tom, Bestiário…), **não só os 3 do canto**, com imagem, barra de progresso, a marca *no canto da caça* e uma **previsão de término** pelo ritmo atual. Com a janela aberta, relê a cada 15 min (ajustável em ⚙️ → Intervalos). O ícone mostra o % do item mais perto de terminar. Clique numa linha para abrir aquilo no jogo.
@@ -105,6 +105,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `colecaoACadaMin` | 15 | intervalo das doações à coleção |
 | `masmorraACadaMin` | 10 | intervalo das tentativas de entrar em masmorra |
 | `contratoACadaMin` | 5 | intervalo das checagens de contrato |
+| `chefeDoDia` | true | ⭐ faz sempre o Chefe do dia primeiro, mesmo sem marcar **fazer** nele |
 | `conquistasACadaMin` | 30 | intervalo do "Atualizar sozinho" das Conquistas |
 | `acompanharACadaMin` | 15 | releitura do Acompanhamento (com a janela aberta) |
 | `reservaPorClasse` | 2 | itens de classe guardados para a Chave do Deserto |

@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.77
+// @version      1.78
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -58,6 +58,7 @@
       masmorraDificuldade: 'normal', // normal | dificil | pesadelo
       chavesDeReserva: 0,            // não usa as últimas N chaves
       contratoACadaMin: 5,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
+      chefeDoDia: true,              // ⭐ contratos: sempre faz o Chefe do dia primeiro, mesmo sem marcar "fazer" nele
       conquistasACadaMin: 30,        // com "Atualizar sozinho" ligado, relê as Conquistas
       acompanharACadaMin: 15,       // com a janela do Acompanhamento aberta, relê a cada N minutos
       lutaMaxMin: 25,                // tempo máximo esperando uma masmorra/luta terminar
@@ -345,6 +346,7 @@
           <div class="bc-cf"><span>Entrega de chaves</span><input type="number" min="1" max="240" data-cfg="chaveACadaMin"></div>
           <div class="bc-cf"><span>Entrada em masmorra</span><input type="number" min="1" max="240" data-cfg="masmorraACadaMin"></div>
           <div class="bc-cf"><span>Checagem de contrato</span><input type="number" min="1" max="240" data-cfg="contratoACadaMin"></div>
+          <div class="bc-cf"><span title="Ligado: o bot faz o Chefe do dia antes de qualquer outro, mesmo sem marcar 'fazer' nele. Desligado: só faz os chefes marcados (o do dia entra no rodízio se estiver marcado).">Sempre fazer o Chefe do dia</span><input type="checkbox" data-cfg="chefeDoDia"></div>
           <div class="bc-cf"><span>Leitura das Conquistas</span><input type="number" min="5" max="720" data-cfg="conquistasACadaMin"></div>
           <div class="bc-cf"><span title="Só enquanto a janela do Acompanhamento estiver aberta; os números do canto da caça também se atualizam sozinhos">Leitura do Acompanhamento</span><input type="number" min="2" max="240" data-cfg="acompanharACadaMin"></div>
           <div class="bc-cf"><span>Visita à mochila (baús) <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
@@ -1255,16 +1257,16 @@
       const nv = meuNivel();
       let alvo = chefes.find((c) => c.ativa);
       if (!alvo) {
-        // 1º o Chefe do dia; senão os marcados no painel, em rodízio (do nível mais alto pro mais baixo)
+        // 1º o Chefe do dia (se "Sempre fazer o Chefe do dia" estiver ligado); senão os marcados no painel, em rodízio (do nível mais alto pro mais baixo)
         const podeFazer = (c) => c.livre && c.luta <= nv;
-        const doDia = chefes.find((c) => c.doDia && podeFazer(c));
+        const doDia = CONFIG.chefeDoDia ? chefes.find((c) => c.doDia && podeFazer(c)) : null;
         const marcados = chefes.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.luta - a.luta);
         const i = marcados.findIndex((c) => c.nome === ultimoChefe);
         alvo = doDia || (marcados.length ? marcados[(i + 1) % marcados.length] : null);
       }
       if (!alvo) {
         contrato = null; persistir();
-        stats.contratoTxt = chefesMarcados.length ? 'nenhum marcado disponível' : 'chefe do dia acima do nível';
+        stats.contratoTxt = chefesMarcados.length ? 'nenhum marcado disponível' : CONFIG.chefeDoDia ? 'chefe do dia acima do nível' : 'nenhum chefe marcado';
         status(`contrato: nada para fazer${chefesMarcados.length ? '' : ' (marque chefes no painel)'}`);
         return;
       }
@@ -1783,7 +1785,7 @@
         const nome = cx.dataset.fazer;
         chefesMarcados = cx.checked ? [...new Set([...chefesMarcados, nome])] : chefesMarcados.filter((n) => n !== nome);
         persistir();
-        status(chefesMarcados.length ? `contrato: faz ${chefesMarcados.join(', ')}` : 'contrato: só o Chefe do dia');
+        status(chefesMarcados.length ? `contrato: faz ${chefesMarcados.join(', ')}` : CONFIG.chefeDoDia ? 'contrato: só o Chefe do dia' : 'contrato: nenhum chefe marcado');
       });
       desenhouChefes = '';
       renderJanelaChefes();
@@ -3634,7 +3636,7 @@
       ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
-      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
+      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
             ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
