@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.80
+// @version      1.81
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -883,6 +883,12 @@
     }
 
     async function fazerChaveDe(nome) {
+      // 📡 nada na mochila do que falta entregar: nem abre o Tom
+      const p = await sincronizarChavesAgora().catch(() => null);
+      if (chaveTemEntrega(nome, p) === false) {
+        const m = masmorrasConhecidas.find((x) => x.nome === nome);
+        return `${nome.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')}: nada para entregar (${m ? `${m.entregues}/${m.total}` : '—'})`;
+      }
       status(`indo no Tom (${nome})…`);
       await abrirTelaDaChave(nome);
       let info = lerTelaDaChave();
@@ -1184,6 +1190,7 @@
     async function entrarMasmorra() {
       if (emLuta()) return;
       if (contrato?.lutaPronta) { status('masmorra: esperando a luta do chefe'); return; }
+      await sincronizarChavesAgora().catch(() => null); // 📡 chaves na mochila agora (sem abrir o Tom)
       const nv = meuNivel();
       const marcadas = masmorrasEntrar.length ? masmorrasEntrar : [CONFIG.masmorraId];
       const ok = marcadas.filter((id) => {
@@ -1921,6 +1928,38 @@
       if (!(await esperar(() => $$('.linha-encomenda').some(visivel)))) throw new Error('lista de chaves não abriu');
       await sleep(300);
     }
+    // ---------- 📡 chaves e masmorras pelo servidor ----------
+    // nome da masmorra → id do servidor (ankra, mintwallin…) e item da chave na mochila (pela imagem: chave-do-deserto…)
+    const idApiDaMasmorra = (nome) => (dungeonsConhecidas.find((d) => d.nome === nome)?.id || '').replace(/^masmorra-/, '') || null;
+    const itemDaChave = (m) => (m?.img || '').match(/\/itens\/([^/.]+)\.webp/)?.[1] || null;
+    // atualiza chaves na mochila e entregas de cada masmorra já conhecida, sem abrir o Tom
+    function sincronizarChaves(p) {
+      if (!p?.dungeons || !p.bolsa || !masmorrasConhecidas.length) return false;
+      let mudou = false;
+      const lista = masmorrasConhecidas.map((m) => {
+        const d = p.dungeons[idApiDaMasmorra(m.nome)], item = itemDaChave(m);
+        if (!d || !item || !Array.isArray(d.receita)) return m;
+        const total = d.receita.reduce((s, r) => s + r.quantidade, 0);
+        const entregues = d.receita.reduce((s, r) => s + Math.min(r.quantidade, d.encomenda?.[r.item] || 0), 0); // encomenda = o que já foi entregue
+        const qtd = p.bolsa[item] || 0;
+        if (qtd !== m.qtd || entregues !== m.entregues || total !== m.total) mudou = true;
+        return { ...m, qtd, entregues, total };
+      });
+      if (mudou) guardarMasmorras(lista);
+      return true;
+    }
+    async function sincronizarChavesAgora() {
+      const p = (await lerEstadoDoJogo(5000).catch(() => null))?.personagem;
+      return p ? sincronizarChaves(p) && p : null;
+    }
+    // a chave desta masmorra tem algo para entregar agora? true/false; null = não dá para saber (vai ao Tom)
+    function chaveTemEntrega(nome, p) {
+      const d = p?.dungeons?.[idApiDaMasmorra(nome)];
+      if (!d || !Array.isArray(d.receita) || !p.bolsa) return null;
+      const faltam = d.receita.filter((r) => (d.encomenda?.[r.item] || 0) < r.quantidade);
+      if (!faltam.length || faltam.some((r) => r.item.startsWith('item-de-'))) return null; // pronta, ou pede item de classe: o Tom decide qual serve
+      return faltam.some((r) => (p.bolsa[r.item] || 0) > 0);
+    }
     async function lerChaves() {
       status('chaves: lendo…');
       await abrirListaDeChaves();
@@ -2025,6 +2064,7 @@
       desenhouChaves = '';
       renderJanelaChaves();
       if (!masmorrasConhecidas.length) executar('chaves');
+      else sincronizarChavesAgora().then((p) => { if (p) { desenhouChaves = ''; renderJanelaChaves(); } }).catch(() => {}); // 📡 quantidades frescas, sem abrir o Tom
     }
     function fecharJanelaChaves() {
       if (!janelaChaves) return;
@@ -2222,6 +2262,7 @@
       desenhouDung = '';
       renderJanelaMasmorras();
       if (!dungeonsConhecidas.length) executar('masmorrasLer');
+      else sincronizarChavesAgora().then((p) => { if (p) { desenhouDung = ''; renderJanelaMasmorras(); } }).catch(() => {}); // 📡 chaves frescas
     }
     function fecharJanelaMasmorras() {
       if (!janelaDung) return;
