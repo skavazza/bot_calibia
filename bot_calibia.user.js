@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.81
+// @version      1.82
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -137,7 +137,7 @@
     const CHAVE_ANTIGA = 'botCalibia.v1';
     const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
     // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
-    const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos'];
+    const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos', 'colecaoVista'];
     const salvo = (() => {
       try {
         let s = JSON.parse(localStorage.getItem(CHAVE));
@@ -226,13 +226,14 @@
     let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
     const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
     let revisouPrecos = salvo.revisouPrecos || 0;
+    let colecaoVista = salvo.colecaoVista || null; // 📡 o que a Coleção aceitou na última visita: { aceitos: {id: qtd que ficou na mochila}, fora: [ids], quando }
     const persistir = () => {
       try {
         localStorage.setItem(CHAVE, JSON.stringify({
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista,
         }));
       } catch {}
     };
@@ -1143,7 +1144,26 @@
       return { linha, nome, travado: /Travado/i.test(sub), qtd: numero((sub.match(/(\d[\d.]*)\s*na mochila/) || [])[1]) };
     }
 
+    // 📡 a Coleção só lista os espólios da mochila que ela ainda aceita (cada linha tem o id na imagem). Depois de cada
+    // visita o bot guarda o que ela aceitou e o que ficou de fora; até a próxima, só volta ao Tom se aparecer na mochila
+    // um espólio aceito (ou que ele nunca viu). A cada 6 h confere na tela de todo jeito.
+    const idDaLinha = (linha) => ($('img', linha)?.getAttribute('src') || '').match(/\/itens\/([^/.]+)\.webp/)?.[1] || null;
+    async function colecaoTemNovidade() {
+      if (!colecaoVista || Date.now() - colecaoVista.quando > 6 * 3600000) return null;
+      const bolsa = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa;
+      if (!bolsa) return null;
+      const fora = new Set(colecaoVista.fora);
+      return Object.entries(bolsa).some(([id, q]) => q > 0 && !fora.has(id) && !(id in colecaoVista.aceitos && q <= colecaoVista.aceitos[id]));
+    }
+    async function guardarColecaoVista(idsAceitos) {
+      const bolsa = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa;
+      if (!bolsa || idsAceitos.includes(null)) { colecaoVista = null; persistir(); return; }
+      const aceitos = Object.fromEntries(idsAceitos.map((id) => [id, bolsa[id] || 0]));
+      colecaoVista = { aceitos, fora: Object.keys(bolsa).filter((id) => !(id in aceitos)), quando: Date.now() };
+      persistir();
+    }
     async function doarColecao(soSimular = false) {
+      if (!soSimular && (await colecaoTemNovidade()) === false) { status('coleção: nada novo para doar'); return; }
       status('coleção: indo no Tom…');
       await abrirMochila();
       g('atalho-tom').click();
@@ -1153,10 +1173,11 @@
       await sleep(400);
 
       const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas()].map((n) => n.toLowerCase());
+      const idsListados = $$('[data-guia="colecao-espolio"]').filter(visivel).map(idDaLinha); // o que a coleção aceita agora
       const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
         .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
       if (soSimular) return alvos.map((e) => `${e.nome} (${e.qtd})`);
-      if (!alvos.length) { status('coleção: nada para doar'); return; }
+      if (!alvos.length) { await guardarColecaoVista(idsListados); status('coleção: nada para doar'); return; }
 
       for (const e of alvos) {
         if (!e.linha.classList.contains('linha-espolio--marcada')) { e.linha.click(); await sleep(150); }
@@ -1182,6 +1203,7 @@
       await sleep(1200);
 
       stats.doados += qtd; persistir();
+      await guardarColecaoVista(idsListados);
       status(`coleção: doou ${fmt(qtd)} espólios (${alvos.length} tipo${alvos.length > 1 ? 's' : ''}) 🏆`);
     }
 
@@ -2348,8 +2370,33 @@
         const m = txt.match(/([\d.]+)\s*\/\s*([\d.]+)/);
         return { nome: $('.conquista__nome', c)?.innerText.trim() || '', area: c.closest('.conquistas__grupo')?.querySelector('.conquistas__area')?.innerText.trim() || '', img: $('.trofeu__monstro', c)?.getAttribute('src') || '', tier: TIERS.find((t) => cls.includes('trofeu--' + t)) || 'bloqueado', tem: m ? numero(m[1]) : 0, meta: m ? numero(m[2]) : 0 };
       });
-      if (JSON.stringify(monstros) !== JSON.stringify(stats.bestiario?.monstros)) { stats.bestiario = { monstros, quando: Date.now() }; persistir(); }
-      else stats.bestiario.quando = Date.now();
+      if (JSON.stringify(monstros) !== JSON.stringify(stats.bestiario?.monstros)) { stats.bestiario = { monstros, quando: Date.now(), tela: Date.now() }; persistir(); }
+      else stats.bestiario.quando = stats.bestiario.tela = Date.now();
+      return true;
+    }
+    // 📡 Conquistas pelo servidor: as metas de cada troféu vêm da tela (o servidor não manda); o "quanto tem" de cada
+    // monstro e os Pontos de Encanto vêm do servidor. Volta à tela quando um monstro bate a meta (para aprender a
+    // próxima), a cada 24 h, ou no ↻ da janela.
+    let conquistasForcarTela = false;
+    async function conquistasPelaApi() {
+      const ms = stats.bestiario?.monstros;
+      if (!ms?.length || !stats.conquistas || Date.now() - (stats.bestiario.tela || 0) > 24 * 3600000) return false;
+      const p = (await lerEstadoDoJogo().catch(() => null))?.personagem;
+      if (!p?.bestiario || !p.encantos) return false;
+      let subiu = false;
+      const monstros = ms.map((m) => {
+        const k = (m.img.match(/\/monstros\/([^/.]+)\./) || [])[1];
+        if (!k || m.tier === 'ouro' || !m.meta) return m;
+        const tem = p.bestiario[k] ?? m.tem;
+        if (tem >= m.meta) subiu = true;
+        return { ...m, tem };
+      });
+      if (subiu) return false; // troféu novo: a tela mostra a próxima meta
+      stats.bestiario = { ...stats.bestiario, monstros, quando: Date.now() };
+      const pr = p.encantos.proximo;
+      if (pr && p.encantos.ganhos != null) stats.conquistas.encanto = { pontos: p.encantos.ganhos, prox: pr.tem, meta: pr.precisa };
+      stats.conquistas.quando = Date.now();
+      persistir();
       return true;
     }
     async function abrirConquistasNoJogo(guia) {
@@ -2362,6 +2409,8 @@
       if (guia) g(guia)?.click();
     }
     async function lerConquistas() {
+      const forcar = conquistasForcarTela; conquistasForcarTela = false;
+      if (!forcar && (await conquistasPelaApi().catch(() => false))) { status('conquistas: atualizadas pelo servidor'); return; }
       status('conquistas: lendo…');
       await abrirConquistasNoJogo(); lerTelaConquistas();
       g('aba-conquistas-bestiario')?.click();
@@ -2395,7 +2444,7 @@
     function fecharJanelaConquistas() { if (!janelaConq) return; if (janelaConq.win) janelaConq.win.close(); else janelaConq.raiz.remove(); janelaConq = null; }
     async function acaoConquistas(guia, soLer) {
       if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
-      if (soLer) return executar('conquistas');
+      if (soLer) { conquistasForcarTela = true; return executar('conquistas'); } // ↻: lê a tela de verdade
       if (!(await esperarBotLivre())) return;
       if (emLuta()) { status('não dá para abrir durante a luta'); return; }
       try { await abrirConquistasNoJogo(guia); } catch (e) { status('conquistas: ' + e.message); }
