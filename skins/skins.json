@@ -62,5 +62,21 @@
     "rosto": "skins/mago-sombrio-rosto.webp",
     "escala": 1.1,
     "classe": "mago"
+  },
+  {
+    "id": "arqueiro-elfico",
+    "nome": "Arqueiro élfico (flecha elétrica)",
+    "corpo": "skins/arqueiro-elfico.webp",
+    "rosto": "skins/arqueiro-elfico-rosto.webp",
+    "escala": 1.18,
+    "classe": "arqueiro"
+  },
+  {
+    "id": "guerreira-dourada",
+    "nome": "Guerreira dourada (investida)",
+    "corpo": "skins/guerreira-dourada.webp",
+    "rosto": "skins/guerreira-dourada-rosto.webp",
+    "escala": 1.28,
+    "classe": "guerreiro"
   }
 ]
