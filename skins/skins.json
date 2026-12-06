@@ -46,5 +46,13 @@
     "rosto": "skins/cavaleiro-carmesim-rosto.webp",
     "escala": 1.2,
     "classe": "guerreiro"
+  },
+  {
+    "id": "arqueira-purpura",
+    "nome": "Arqueira púrpura (ataque)",
+    "corpo": "skins/arqueira-purpura.webp",
+    "rosto": "skins/arqueira-purpura-rosto.webp",
+    "escala": 1.12,
+    "classe": "arqueiro"
   }
 ]
