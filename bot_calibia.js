@@ -64,6 +64,7 @@
     resgatarDiaria: false,         // pega a recompensa diária no Menu
     missaoDeCaca: false,           // faz as tarefas do dia do tipo "Cace N min em X"
     cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
+    cacarColecao: false,           // sem contrato/tarefa, caça onde falta menos para um troféu da Coleção de espólios
     areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
     areaFixa: '',                  // 📍 área de caça escolhida por você ('' = automática: a última onde você caçou)
     areaFixaMissoes: false,        // com área escolhida: tarefa do dia, Grupo e Bestiário podem tirar dela?
@@ -129,7 +130,7 @@
   const CHAVE_ANTIGA = 'botCalibia.v1';
   const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
   // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
-  const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'eventos', 'revisouPrecos', 'colecaoVista'];
+  const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'colecaoTrofeus', 'eventos', 'revisouPrecos', 'colecaoVista', 'areaDoBot'];
   const salvo = (() => {
     try {
       let s = JSON.parse(localStorage.getItem(CHAVE));
@@ -172,10 +173,12 @@
     posJanelas: salvo.posJanelas || {},
     equipados: salvo.equipados || 0,
     bestiario: salvo.bestiario || null,
+    colecaoTrofeus: salvo.colecaoTrofeus || null, // troféus da Coleção de espólios: { itens: [{ nome, area, id, tier, tem, meta, naMochila }], quando, tela }
     posConq: salvo.posConq || null,
   };
   // área onde você caça normalmente (o bot volta pra ela depois de masmorra/contrato)
   let areaCaca = salvo.areaCaca || null;
+  let areaDoBot = salvo.areaDoBot || null; // área para onde o bot levou o herói por um motivo (contrato, tarefa, Bestiário, Coleção…): não vira a sua área de caça
   // contrato em andamento: { chefe, area, abatesOk, espolios: [nomes que ainda faltam] }
   let contrato = salvo.contrato || null;
   // o bot tirou você da caça (masmorra/luta) e precisa religar
@@ -225,7 +228,7 @@
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
         espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
         masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista,
+        areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista,
       }));
     } catch {}
   };
@@ -383,7 +386,7 @@
         <div class="bc-cf"><span title="Com a área em Automática: o bot escolhe sozinho a área recomendada para o nível do herói (a mais alta cuja faixa 'Nv. A a B' já foi alcançada) e troca quando você sobe de nível.">🔼 Trocar de área conforme o nível</span><input type="checkbox" data-cfg="areaPorNivel"></div>
         <div class="bc-cf"><span title="Só passa para uma área nova quando o nível do herói estiver N níveis acima do mínimo recomendado dela (0 = assim que alcançar).">Folga de níveis para trocar <small>níveis</small></span><input type="number" min="0" max="30" data-cfg="areaNivelFolga"></div>
         <div class="bc-cf"><span title="Com uma área escolhida acima: se marcado, a tarefa do dia, as missões do Grupo e o Bestiário ainda podem levar o herói para outra área (e depois ele volta). Desmarcado: só o contrato de chefe tira o herói da área escolhida.">Missões podem tirar da área escolhida</span><input type="checkbox" data-cfg="areaFixaMissoes"></div>
-        <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div>
+        <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do espólio mais perto do próximo troféu da Coleção (só espólios que você já começou). Liga junto a doação para a Coleção. Com o Bestiário também marcado, vence a área mais perto de um troféu.">Caçar para completar a Coleção de espólios</span><input type="checkbox" data-cfg="cacarColecao"></div>
         <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
         <h5>🔔 Avisos</h5>
         <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
@@ -654,7 +657,7 @@
     ultimoLugarVisto = lugar;
     if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
     escolhaManual = { area: lugar, ate: Date.now() + CONFIG.areaManualMin * 60000 };
-    if (lugar !== contrato?.area && lugar !== areaExtra()) areaCaca = lugar; // vira a sua área de caça
+    if (lugar !== contrato?.area && lugar !== areaExtra()) { areaCaca = lugar; areaDoBot = null; } // vira a sua área de caça
     persistir(); status(`área escolhida por você: ${lugar} — o bot fica aqui por ${CONFIG.areaManualMin} min`);
   }
   // guarda a área onde você caça normalmente (se não for a área do contrato)
@@ -664,7 +667,7 @@
     const lugar = lugarAtual();
     if (!lugar) return;
     if (!areaCaca) { areaCaca = lugar; persistir(); return; }
-    if (lugar === contrato?.area || lugar === areaExtra() || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe não vira área de caça
+    if (lugar === contrato?.area || lugar === areaExtra() || lugar === areaDoBot || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe (ou para onde o bot levou) não vira área de caça
     if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
   }
 
@@ -731,7 +734,7 @@
     await sleep(1200);
     await confirmarAvisos();
     if (await esperar(() => estaCacando() && lugarAtual() === alvo, 5000)) {
-      retomarCaca = false; persistir();
+      retomarCaca = false; areaDoBot = alvo === areaCaca ? null : alvo; persistir();
       status(`caçando em ${alvo}`);
     } else throw new Error(`não consegui caçar em ${alvo}`);
   }
@@ -2366,15 +2369,45 @@
     else stats.bestiario.quando = stats.bestiario.tela = Date.now();
     return true;
   }
+  // lê a tela da Coleção de espólios (troféus de bronze/prata/ouro de cada espólio doado)
+  function lerTelaColecaoTrofeus() {
+    if (!$$('.titulo-tela__texto').some((t) => visivel(t) && t.innerText.trim() === 'Coleção de espólios')) return false;
+    const cards = $$('.conquista').filter((c) => visivel(c) && $('.trofeu__espolio', c));
+    if (!cards.length) return false;
+    const itens = cards.map((c) => {
+      const cls = $('.trofeu', c)?.className || '';
+      const txt = $('.bestiario-barra__texto', c)?.innerText.trim() || '';
+      const m = txt.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+      const img = $('.trofeu__espolio', c)?.getAttribute('src') || '';
+      return { nome: $('.conquista__nome', c)?.innerText.trim() || '', area: c.closest('.conquistas__grupo')?.querySelector('.conquistas__area')?.innerText.trim() || '', img, id: (img.match(/\/itens\/([^/.]+)\./) || [])[1] || '', tier: TIERS.find((t) => cls.includes('trofeu--' + t)) || 'bloqueado', tem: m ? numero(m[1]) : 0, meta: m ? numero(m[2]) : 0 };
+    });
+    const naMochila = Object.fromEntries((stats.colecaoTrofeus?.itens || []).map((i) => [i.id, i.naMochila || 0]));
+    stats.colecaoTrofeus = { itens: itens.map((i) => ({ ...i, naMochila: naMochila[i.id] || 0 })), quando: Date.now(), tela: Date.now() };
+    persistir();
+    return true;
+  }
   // 📡 Conquistas pelo servidor: as metas de cada troféu vêm da tela (o servidor não manda); o "quanto tem" de cada
   // monstro e os Pontos de Encanto vêm do servidor. Volta à tela quando um monstro bate a meta (para aprender a
   // próxima), a cada 24 h, ou no ↻ da janela.
   let conquistasForcarTela = false;
   async function conquistasPelaApi() {
-    const ms = stats.bestiario?.monstros;
+    const ms = stats.bestiario?.monstros, ct = stats.colecaoTrofeus;
     if (!ms?.length || !stats.conquistas || Date.now() - (stats.bestiario.tela || 0) > 24 * 3600000) return false;
+    if (CONFIG.cacarColecao && (!ct?.itens?.length || Date.now() - (ct.tela || 0) > 24 * 3600000)) return false; // Coleção ainda não lida na tela
     const p = (await lerEstadoDoJogo().catch(() => null))?.personagem;
-    if (!p?.bestiario || !p.encantos) return false;
+    if (!p?.bestiario || !p.encantos || (CONFIG.cacarColecao && !p.colecao)) return false;
+    // Coleção: o doado vem do servidor (colecao) e o que está na mochila também (bolsa)
+    let itensColecao = null;
+    if (CONFIG.cacarColecao) {
+      let subiuCol = false;
+      itensColecao = ct.itens.map((i) => {
+        if (!i.id || i.tier === 'ouro' || !i.meta) return i;
+        const tem = p.colecao[i.id] ?? i.tem;
+        if (tem >= i.meta) subiuCol = true;
+        return { ...i, tem, naMochila: p.bolsa?.[i.id] || 0 };
+      });
+      if (subiuCol) return false; // troféu novo: a tela mostra a próxima meta
+    }
     let subiu = false;
     const monstros = ms.map((m) => {
       const k = (m.img.match(/\/monstros\/([^/.]+)\./) || [])[1];
@@ -2385,6 +2418,7 @@
     });
     if (subiu) return false; // troféu novo: a tela mostra a próxima meta
     stats.bestiario = { ...stats.bestiario, monstros, quando: Date.now() };
+    if (itensColecao) stats.colecaoTrofeus = { ...ct, itens: itensColecao, quando: Date.now() };
     const pr = p.encantos.proximo;
     if (pr && p.encantos.ganhos != null) stats.conquistas.encanto = { pontos: p.encantos.ganhos, prox: pr.tem, meta: pr.precisa };
     stats.conquistas.quando = Date.now();
@@ -2407,6 +2441,12 @@
     await abrirConquistasNoJogo(); lerTelaConquistas();
     g('aba-conquistas-bestiario')?.click();
     if (await esperar(() => $$('.conquista .bestiario-barra').some(visivel), 4000)) { await sleep(300); lerTelaBestiario(); }
+    if (CONFIG.cacarColecao) {
+      await abrirConquistasNoJogo('servico-colecao');
+      if (await esperar(() => $$('.conquista .trofeu__espolio').some(visivel), 4000)) { await sleep(300); lerTelaColecaoTrofeus(); }
+      const p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem; // o que já está na mochila conta para a meta
+      if (p?.bolsa && stats.colecaoTrofeus) { for (const i of stats.colecaoTrofeus.itens) i.naMochila = p.bolsa[i.id] || 0; persistir(); }
+    }
     status('conquistas: atualizadas');
   }
   const atalhoConq = fazAtalho('bot-calibia-conquistas', 'Conquistas (arraste para mudar de lugar)', 'posConq', [() => innerWidth - 80, () => innerHeight - 460], () => abrirJanelaConquistas());
@@ -2449,7 +2489,8 @@
     const c = stats.conquistas, b = stats.bestiario, aqui = lugarAtual();
     const quando = Math.max(c?.quando || 0, b?.quando || 0);
     q('quando').textContent = (quando ? `lido às ${new Date(quando).toLocaleTimeString().slice(0, 5)}` : '') + (on ? ` · próxima leitura ${relogio(tarefas.conquistas, 'conquistas', 'lendo…')}` : '') + ` · ${el('.bc-status').textContent}`;
-    const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, aqui]); if (chave === desenhouConq) return; desenhouConq = chave;
+    const ct = CONFIG.cacarColecao ? stats.colecaoTrofeus : null;
+    const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, ct?.itens, aqui]); if (chave === desenhouConq) return; desenhouConq = chave;
     const pct = (tem, total) => (total ? Math.min(100, Math.round((tem / total) * 100)) : 0);
     const barra = (tem, total) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i></div>` : '');
     q('enc').innerHTML = c?.encanto ? `<div class="enc" title="Os troféus do bestiário, da coleção e dos chefes enchem a barra dos Encantos, no Ancião"><div class="top"><span>✨ Pontos de Encanto</span><b>${fmt(c.encanto.pontos)}</b></div><div class="top" style="font-size:11px;opacity:.8"><span>próximo ponto</span><span>${fmt(c.encanto.prox)}/${fmt(c.encanto.meta)}</span></div>${barra(c.encanto.prox, c.encanto.meta)}</div>` : '';
@@ -2460,6 +2501,14 @@
         .sort((x, y) => (y.area === aqui) - (x.area === aqui) || y.tem / y.meta - x.tem / x.meta).slice(0, 8);
       hb += `<h4>🐾 Bestiário · próximos troféus <span>${conta('ouro')} ouro · ${conta('prata')} prata · ${conta('bronze')} bronze / ${b.monstros.length}</span></h4>`;
       for (const m of andando) hb += `<div class="it${m.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-bestiario" title="Clique para abrir o Bestiário no jogo"><span class="ic"><img src="${esc(urlJogo(m.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(m.nome)}</b><b>${fmt(m.tem)}/${fmt(m.meta)}</b></span><small>${esc(m.area)} · <span class="tier t-${m.tier}">${m.tier === 'bloqueado' ? 'sem troféu' : m.tier}</span> → <span class="tier t-${PROX_TIER[m.tier].toLowerCase()}">${PROX_TIER[m.tier]}</span>${m.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}</small>${barra(m.tem, m.meta)}</span></div>`;
+      if (!andando.length) hb += '<div class="st">nenhum troféu em andamento</div>';
+    }
+    if (ct?.itens?.length) {
+      const conta = (t) => ct.itens.filter((i) => i.tier === t).length, soma = (i) => (i.tem || 0) + (i.naMochila || 0);
+      const andando = ct.itens.filter((i) => i.tier !== 'ouro' && i.meta && soma(i) > 0)
+        .sort((x, y) => (y.area === aqui) - (x.area === aqui) || soma(y) / y.meta - soma(x) / x.meta).slice(0, 8);
+      hb += `<h4>🧺 Coleção · próximos troféus <span>${conta('ouro')} ouro · ${conta('prata')} prata · ${conta('bronze')} bronze / ${ct.itens.length}</span></h4>`;
+      for (const i of andando) hb += `<div class="it${i.area === aqui ? ' aqui' : ''}" data-guia-conq="servico-colecao" title="Clique para abrir a Coleção no jogo"><span class="ic"><img src="${esc(urlJogo(i.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${fmt(i.tem)}${i.naMochila ? ` +${fmt(i.naMochila)}` : ''}/${fmt(i.meta)}</b></span><small>${esc(i.area)} · <span class="tier t-${i.tier}">${i.tier === 'bloqueado' ? 'sem troféu' : i.tier}</span> → <span class="tier t-${PROX_TIER[i.tier].toLowerCase()}">${PROX_TIER[i.tier]}</span>${i.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}${i.naMochila ? ' · +na mochila' : ''}</small>${barra(soma(i), i.meta)}</span></div>`;
       if (!andando.length) hb += '<div class="st">nenhum troféu em andamento</div>';
     }
     q('best').innerHTML = hb;
@@ -2836,15 +2885,20 @@
 
   // ---------- dia a dia: recompensa diária, tarefa de caça do dia, Bestiário e mochila ----------
   function missaoAtiva() { return !!(CONFIG.missaoDeCaca && missaoCaca?.area && missaoCaca.feito < missaoCaca.meta && Date.now() - missaoCaca.quando < 24 * 3600000); }
-  function areaBestiario() {
-    if (!CONFIG.cacarBestiario || !stats.bestiario?.monstros) return null;
-    const porArea = {};
-    for (const m of stats.bestiario.monstros) { if (m.tier === 'ouro' || !m.meta || !(m.tem > 0) || !m.area) continue; porArea[m.area] = Math.max(porArea[m.area] || 0, m.tem / m.meta); }
-    const melhor = Object.entries(porArea).sort((a, b) => b[1] - a[1])[0];
-    return melhor ? melhor[0] : null;
+  // área onde falta menos para um troféu: Bestiário (monstros já começados) e/ou Coleção de espólios
+  // (espólios já começados; o que está na mochila conta, e o que a mochila já completa fica de fora: a doação resolve)
+  function areaTrofeu() {
+    let melhor = null;
+    const ver = (area, razao, fonte) => { if (area && (!melhor || razao > melhor.razao)) melhor = { area, razao, fonte }; };
+    if (CONFIG.cacarBestiario) for (const m of stats.bestiario?.monstros || []) if (m.tier !== 'ouro' && m.meta && m.tem > 0) ver(m.area, m.tem / m.meta, 'Bestiário');
+    if (CONFIG.cacarColecao) for (const i of stats.colecaoTrofeus?.itens || []) {
+      const soma = (i.tem || 0) + (i.naMochila || 0);
+      if (i.tier !== 'ouro' && i.meta && soma > 0 && soma < i.meta) ver(i.area, soma / i.meta, 'Coleção');
+    }
+    return melhor;
   }
-  // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Bestiário
-  function areaExtra() { return (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaBestiario() || null; }
+  // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Grupo > Bestiário/Coleção
+  function areaExtra() { return (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaTrofeu()?.area || null; }
   function motivoDaCaca() {
     if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
     if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
@@ -2852,7 +2906,7 @@
     if (!areaFixaAtiva() && !areaExtra() && areaDoNivel()) return `🔼 área do seu nível (${areaDoNivel()})`;
     if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
     if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
-    if (areaBestiario()) return `Bestiário (${areaBestiario()})`;
+    const tr = areaTrofeu(); if (tr) return `${tr.fonte} (${tr.area})`;
     return 'sua área de caça';
   }
   async function abrirCardDoMenu(guia) {
@@ -2945,8 +2999,20 @@
     const ev = Object.entries(eventos).sort((a, b) => b[1].aberto - a[1].aberto).find(([nome, e]) => e.aberto || /Abre em/i.test(e.info));
     const evl = el('[data-v2="evento-linha"]'); if (evl) { evl.style.display = ev ? '' : 'none'; if (ev) el('[data-v2="evento"]').textContent = `${ev[0]} · ${ev[1].aberto ? 'aberto!' : ev[1].info.replace(/^.*?(Abre em [^·]+).*$/i, '$1').trim()}`; }
     const onl = el('[data-v2="online-linha"]'); if (onl) onl.style.display = CONFIG.mostrarOnline ? '' : 'none'; const mdl = el('[data-v2="mundo-linha"]'); if (mdl) { const tm = CONFIG.chefeMundo ? textoChefeMundo() : ''; mdl.style.display = tm ? '' : 'none'; if (tm) el('[data-v2="mundo"]').textContent = tm; }
-    if (CONFIG.cacarBestiario && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário atualizado
+    if ((CONFIG.cacarBestiario || CONFIG.cacarColecao) && !tarefas.conquistas.ligada) api.iniciarConquistas(); // mantém o Bestiário e a Coleção atualizados
   }
+  // 🧺 Caçar para a Coleção: liga a doação junto, lê os troféus logo e avisa se a venda de espólios está ligada
+  painel.querySelector('[data-cfg="cacarColecao"]').addEventListener('change', () => {
+    if (!CONFIG.cacarColecao) return;
+    if (!tarefas.colecao.ligada) api.iniciarColecao();
+    if (tarefas.conquistas.ligada) tarefas.conquistas.proxima = Math.min(tarefas.conquistas.proxima || Infinity, Date.now() + 5000);
+    if (tarefas.espolios.ligada) {
+      const txt = 'A venda de espólios está ligada. A doação para a Coleção roda antes de cada venda, mas os espólios que sobram são vendidos.';
+      avisar('Bot Calibia: venda de espólios ligada', txt);
+      status('⚠️ venda de espólios ligada junto com a caçada para a Coleção');
+      setTimeout(() => { if (tarefas.espolios.ligada && confirm(`⚠️ ${txt}\n\nDesligar a venda de espólios?`)) api.pararEspolios(); }, 50);
+    }
+  });
   const ligarDia = () => { if (CONFIG.resgatarDiaria || CONFIG.missaoDeCaca) ligar('diaria', 30000); else desligar('diaria', true); };
   for (const k of ['resgatarDiaria', 'missaoDeCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.diaria.ligada = false; ligarDia(); });
   ligarDia();
@@ -3845,7 +3911,7 @@
   // ainda não tenha lugar aparece em "Outros", então nada some.
   const ABAS_CFG = [
     ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-    ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
+    ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
     ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
     ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
     ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
