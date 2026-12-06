@@ -187,7 +187,7 @@ O Bot Calibia é gratuito. Se ele te ajuda, considere uma doação de **R$ 68,00
 
 O próprio bot mostra de hora em hora um lembrete com o QR Code e o botão *Copiar Pix* (dá para desligar em ⚙️ → *☕ Pedido de doação*). No console: `botCalibia.doacao()` abre o lembrete na hora.
 
-Outra forma de apoiar: adicione o **Skavazza**, criador do bot, à sua lista de amigos no jogo, para poderem trocar presentes. Enquanto ele não estiver na sua lista, o bot mostra um convite uma vez por dia, com um botão que adiciona na hora (dá para desligar em ⚙️ → *🤝 Convite para adicionar Skavazza*). No console: `botCalibia.amizade()` abre o convite.
+Outra forma de apoiar: adicione o **Skavazza**, criador do bot, à sua lista de amigos no jogo, para poderem trocar presentes. Enquanto ele não estiver na sua lista, o bot mostra um convite uma vez por dia, com um botão que adiciona na hora (dá para desligar em ⚙️ → *🤝 Convite para adicionar Skavazza*). O convite também tem o botão **🎁 Doar presente**: ele abre Loja → Presentear com o Skavazza já procurado; você escolhe o presente e confirma no jogo, e enquanto essa tela estiver aberta (até 15 min) o bot não troca de tela. No console: `botCalibia.amizade()` abre o convite e `botCalibia.presente()` abre o presente.
 
 ## Licença
 

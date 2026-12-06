@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.85
+// @version      1.86
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -226,6 +226,7 @@
     let areasMapa = salvo.areasMapa || []; // 📍 áreas de caça abertas do mapa (para escolher em ⚙️)
     let chefeMundo = salvo.chefeMundo || null;   // 🌍 { chefe, sala, naSala, postura, atacouDia, quando }
     let ultimoCliqueVoce = Date.now();            // último clique/tecla seu na página
+    let presenteAte = 0, presenteDesde = 0;       // 🎁 você está escolhendo um presente na Loja: o bot não troca de tela
     let acompanhamento = salvo.acompanhamento || null; // "Acompanhando" da caça: { itens: [{ nome, sub, img, tem, total, noCanto }], quando }
     let ofertasBot = salvo.ofertasBot || [];   // ofertas que o bot anunciou: { nome, preco, quando }
     const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
@@ -480,6 +481,7 @@
     function agendador() {
       if (ocupado) return;
       if (pausado || foraDoHorario() || trocouHeroi) return; // ⏸️ pausado, fora do horário ou personagem trocado
+      if (esperandoPresente()) return;                    // 🎁 você está na tela de presentear
       lembrarAreaDeCaca();
       if (emLuta()) return; // masmorra/luta em andamento (ex.: página recarregada no meio)
       if ((retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
@@ -809,7 +811,7 @@
     }
 
     function tickBaus() {
-      if (ocupado || pausado || trocouHeroi || foraDoHorario() || emLuta() || Date.now() < esperaBaus) return;
+      if (ocupado || pausado || trocouHeroi || foraDoHorario() || emLuta() || Date.now() < esperaBaus || esperandoPresente()) return;
       if (abaAntesDoTom || emTom()) { abaAnterior = null; return; } // você está no Tom: não mexe na tela
       try {
         if (equiparDaAbertura()) return; // saiu algo melhor do baú: equipa em vez de fechar
@@ -1494,6 +1496,7 @@
       },
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
+      presente() { return abrirPresente(); },
       destruir() { api.parar(); clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
@@ -3802,11 +3805,13 @@
       d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#f5c542">🤝 Vamos ser amigos no jogo?</div>'
         + `<div style="margin-top:6px">Adicione o <b>${AMIGO_DO_BOT}</b>, criador do Bot Calibia, à sua lista de amigos. Assim dá para trocar <b>presentes</b> no jogo, e é uma forma de apoiar o bot. 🎁</div>`
         + `<button data-am="adicionar" style="width:100%;margin-top:10px;padding:7px;border:0;border-radius:8px;background:#3c8d3c;color:#fff;font-weight:700;cursor:pointer">➕ Adicionar ${AMIGO_DO_BOT} como amigo</button>`
+        + `<button data-am="presente" style="width:100%;margin-top:6px;padding:7px;border:0;border-radius:8px;background:#8a5a1f;color:#fff;font-weight:700;cursor:pointer">🎁 Doar presente para ${AMIGO_DO_BOT}</button>`
         + '<div data-am="msg" style="min-height:16px;font-size:12px;color:#8fd18f;margin-top:4px"></div>'
         + '<button data-am="fechar" style="margin-top:4px;padding:5px 14px;border:1px solid #8a6a2f;border-radius:8px;background:transparent;color:#c9b48a;cursor:pointer">Agora não</button>';
       d.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-am]'); if (!b) return;
         if (b.dataset.am === 'fechar') return fecharAmizade();
+        if (b.dataset.am === 'presente') { fecharAmizade(); return abrirPresente(); }
         if (b.dataset.am !== 'adicionar' || b.disabled) return;
         const msg = d.querySelector('[data-am="msg"]');
         b.disabled = true; msg.style.color = '#c9b48a'; msg.textContent = 'Adicionando…';
@@ -3828,6 +3833,42 @@
       });
       document.body.appendChild(d);
       avisoAmizade = d;
+    }
+    // 🎁 Doar presente: abre Loja → Presentear com o Skavazza já procurado. Você escolhe o presente e confirma no jogo;
+    // enquanto essa tela estiver aberta (até 15 min), o bot não roda tarefas que trocam de tela.
+    function esperandoPresente() {
+      if (!presenteAte) return false;
+      const agora = Date.now();
+      const naTela = visivel($('input[aria-label="Nome do personagem"]')) || /Escolha o presente|ainda dá para mandar \d+ presente/i.test(textoTela());
+      if (naTela && agora - presenteDesde < 15 * 60000) presenteAte = Math.max(presenteAte, agora + 30000);
+      if (agora < presenteAte) return true;
+      presenteAte = 0; status('🎁 presente: o bot voltou às tarefas');
+      return false;
+    }
+    async function abrirPresente() {
+      presenteDesde = Date.now(); presenteAte = presenteDesde + 60000;
+      status(`🎁 abrindo o presente para ${AMIGO_DO_BOT}…`);
+      try {
+        if (ocupado) await esperar(() => !ocupado, 30000);
+        gv('aba-loja')?.click();
+        const card = await esperar(() => clicavel(gv('servico-loja-presentear')) && gv('servico-loja-presentear'), 6000);
+        if (!card) throw new Error('a Loja não abriu');
+        const campo = () => { const i = $('input[aria-label="Nome do personagem"]'); return visivel(i) && i; };
+        let inp = null;
+        for (let i = 0; i < 3 && !inp; i++) {                // a Loja acabou de abrir: o 1º clique às vezes se perde
+          await sleep(800);
+          const c = gv('servico-loja-presentear'); if (clicavel(c)) c.click();
+          inp = await esperar(campo, 3000);
+        }
+        if (!inp) throw new Error('a tela de presentear não abriu');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, AMIGO_DO_BOT);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        await sleep(300);
+        if (inp.form?.requestSubmit) inp.form.requestSubmit(); else $$('button', inp.form || document).find((b) => /^Procurar$/i.test(b.innerText.trim()))?.click();
+        status(`🎁 escolha o presente para ${AMIGO_DO_BOT} e confirme na Loja — o bot espera`);
+      } catch (e) {
+        status(`🎁 não consegui abrir o presente (${e.message}): vá em Loja → Presentear e procure ${AMIGO_DO_BOT}`);
+      }
     }
     function verAmizade() {
       if (!CONFIG.pedirAmizade || avisoAmizade || avisoDoacao || conferindoAmizade) return;
