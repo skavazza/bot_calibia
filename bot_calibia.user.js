@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.84
+// @version      1.85
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -91,6 +91,7 @@
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
+      pedirAmizade: true,            // 🤝 uma vez por dia: convite para adicionar Skavazza (criador do bot) como amigo no jogo
       mostrarOnline: true,           // 👥 mostra no painel quantos jogadores estão online (consulta pública da Wiki do jogo, a cada 5 min)
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
       comprarPocoes: false,          // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
@@ -341,7 +342,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -1492,7 +1493,8 @@
         status('tudo parado');
       },
       doacao() { mostrarDoacao(); },
-      destruir() { api.parar(); clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      amizade() { mostrarAmizade(); },
+      destruir() { api.parar(); clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -3776,6 +3778,70 @@
     }
     function verDoacao() { if (CONFIG.pedirDoacao && !avisoDoacao && Date.now() - lerDoacao() >= 60 * 60000) mostrarDoacao(); }
 
+    // ---------- 🤝 Convite: adicionar Skavazza (criador do bot) como amigo — uma vez por dia, até virar amigo ----------
+    // Usa a lista de amigos do jogo (GET /amigos) e o mesmo pedido do botão "Adicionar" do jogo (POST /amigos {nome}).
+    const AMIGO_DO_BOT = 'Skavazza';
+    const CHAVE_AMIZADE = `botCalibia.amizade:${NOME_HEROI || '?'}`;
+    let avisoAmizade = null, conferindoAmizade = false;
+    function lerAmizade() { try { return JSON.parse(localStorage.getItem(CHAVE_AMIZADE)) || {}; } catch { return {}; } }
+    function gravarAmizade(o) { try { localStorage.setItem(CHAVE_AMIZADE, JSON.stringify({ ...lerAmizade(), ...o })); } catch {} }
+    if (!lerAmizade().ultimo) gravarAmizade({ ultimo: Date.now() - 24 * 3600000 + 30 * 60000 }); // primeira vez: daqui a 30 min
+    function fecharAmizade() { avisoAmizade?.remove(); avisoAmizade = null; }
+    async function jaEhAmigo() {
+      const id = idPersonagem(); if (!id) return null;
+      const j = await lerJson(`/api/v1/amigos?personagem=${encodeURIComponent(id)}`).catch(() => null);
+      if (!Array.isArray(j?.lista)) return null;
+      return j.lista.some((a) => (a.nome || '').toLowerCase() === AMIGO_DO_BOT.toLowerCase());
+    }
+    function mostrarAmizade() {
+      if (avisoAmizade) return;
+      gravarAmizade({ ultimo: Date.now() });
+      const d = document.createElement('div');
+      d.id = 'bot-calibia-amizade';
+      d.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;padding:14px 16px;background:#2a2118;color:#f3e6c8;border:2px solid #c9a24a;border-radius:12px;box-shadow:0 10px 40px #000c;font:14px/1.4 system-ui,sans-serif;text-align:center';
+      d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#f5c542">🤝 Vamos ser amigos no jogo?</div>'
+        + `<div style="margin-top:6px">Adicione o <b>${AMIGO_DO_BOT}</b>, criador do Bot Calibia, à sua lista de amigos. Assim dá para trocar <b>presentes</b> no jogo, e é uma forma de apoiar o bot. 🎁</div>`
+        + `<button data-am="adicionar" style="width:100%;margin-top:10px;padding:7px;border:0;border-radius:8px;background:#3c8d3c;color:#fff;font-weight:700;cursor:pointer">➕ Adicionar ${AMIGO_DO_BOT} como amigo</button>`
+        + '<div data-am="msg" style="min-height:16px;font-size:12px;color:#8fd18f;margin-top:4px"></div>'
+        + '<button data-am="fechar" style="margin-top:4px;padding:5px 14px;border:1px solid #8a6a2f;border-radius:8px;background:transparent;color:#c9b48a;cursor:pointer">Agora não</button>';
+      d.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-am]'); if (!b) return;
+        if (b.dataset.am === 'fechar') return fecharAmizade();
+        if (b.dataset.am !== 'adicionar' || b.disabled) return;
+        const msg = d.querySelector('[data-am="msg"]');
+        b.disabled = true; msg.style.color = '#c9b48a'; msg.textContent = 'Adicionando…';
+        let ok = false, erro = '';
+        try {
+          const r = await fetch('/api/v1/amigos', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: AMIGO_DO_BOT }) });
+          const j = await r.json().catch(() => null);
+          ok = r.ok; erro = j?.error?.message || '';
+          if (!ok && (await jaEhAmigo())) ok = true;          // já era amigo
+        } catch { erro = 'Sem conexão com o servidor.'; }
+        if (ok) {
+          gravarAmizade({ feito: true });
+          msg.style.color = '#8fd18f'; msg.textContent = `Pronto! ${AMIGO_DO_BOT} está na sua lista de amigos. Obrigado! 🙏`;
+          b.textContent = '✓ Adicionado'; setTimeout(fecharAmizade, 4000);
+        } else {
+          b.disabled = false;
+          msg.style.color = '#e0a06a'; msg.textContent = `Não deu para adicionar${erro ? `: ${erro}` : ''}. Tente pela lista de amigos do jogo, com o nome ${AMIGO_DO_BOT}.`;
+        }
+      });
+      document.body.appendChild(d);
+      avisoAmizade = d;
+    }
+    function verAmizade() {
+      if (!CONFIG.pedirAmizade || avisoAmizade || avisoDoacao || conferindoAmizade) return;
+      if (NOME_HEROI.toLowerCase() === AMIGO_DO_BOT.toLowerCase()) return;   // a própria conta do criador
+      const a = lerAmizade();
+      if (a.feito || Date.now() - (a.ultimo || 0) < 24 * 3600000) return;
+      conferindoAmizade = true;
+      jaEhAmigo().then((amigo) => {
+        if (amigo) gravarAmizade({ feito: true });
+        else if (amigo === false) mostrarAmizade();
+        else gravarAmizade({ ultimo: Date.now() - 24 * 3600000 + 10 * 60000 }); // não deu para conferir: tenta em 10 min
+      }).finally(() => { conferindoAmizade = false; });
+    }
+
     // ---------- 🧙 Skins do herói: troca o desenho do seu herói (cena, retrato, tela do Herói) só na sua tela ----------
     // As skins ficam no repositório (skins/skins.json + imagens): uma skin nova aparece aqui sem atualizar o bot.
     const SKINS_BASE = 'https://raw.githubusercontent.com/skavazza/bot_calibia/main/';
@@ -3961,7 +4027,7 @@
     // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
-      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
       ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
@@ -4143,7 +4209,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
