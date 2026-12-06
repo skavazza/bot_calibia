@@ -68,13 +68,14 @@ Por padrão, o bot nunca vende:
 - os itens de classe (arma, escudo, aljava ou livro, nível 10+) que a Chave do Deserto pede: guarda os de menor nível, 2 por classe, a não ser que **"Vender também os itens da Chave"** esteja marcado;
 - os espólios protegidos (`Moeda de Escaravelho`) e os que o contrato de chefe em andamento ainda pede.
 
-Antes de confirmar qualquer venda ou doação, o bot confere se só os itens certos ficaram marcados. Se não bater, ele cancela.
+Antes de confirmar qualquer venda ou doação, o bot confere se só os itens certos ficaram marcados: a quantidade e o nome de cada linha marcada (com + e ★). Se não bater, ele cancela e diz no status o que veio a mais ou faltou.
 
 ## Comportamento
 
 - O bot faz **uma tarefa por vez** e espera a anterior acabar.
 - Ele não mexe em nada durante uma luta.
 - Depois de cada tarefa, volta para a aba onde você estava e retoma a caça na sua área.
+- **Menos troca de tela:** o que dá para saber sem abrir tela, o bot pergunta ao servidor do jogo, com as mesmas consultas de leitura que o próprio jogo faz. Assim ele sabe se há baús, se a recompensa diária está disponível, qual é a tarefa de caça do dia, o andamento do Grupo, a sala e a preparação do Chefe do Mundo e se há evento no Menu. Só abre a tela quando há algo a fazer: abrir baús, pegar a diária, entregar ou receber no Grupo (ou a cada 3 h) e atacar o Devorador (ou uma vez por dia, para os prêmios). Se a consulta falhar, ele lê a tela como antes.
 - Se não conseguir voltar a caçar, tenta de novo com espera crescente (1, 2, 4… até 10 minutos), em vez de ficar preso tentando.
 
 ## Configuração

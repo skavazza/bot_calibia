@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.79
+// @version      1.80
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -462,7 +462,7 @@
           esperaRetomar = Date.now() + min * 60000;
           status(`erro ao voltar pra caça: ${e.message} · tento de novo em ${min} min`);
         }
-        g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click();
+        if (abaAtual() !== abaOrigem) g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click(); // tarefa só pelo servidor: não mexe na tela
         await sleep(300);
         ultimaVisita = Date.now();
         ocupado = false; tarefaAtual = null; fimTarefaBot = Date.now(); ultimoLugarVisto = lugarAtual() || ultimoLugarVisto;
@@ -750,17 +750,37 @@
       if (!(await esperar(() => visivel(g('atalho-tom'))))) throw new Error('mochila não abriu');
     }
 
+    // ---------- 📡 leituras pelo servidor (as mesmas consultas que o jogo faz; só leitura) ----------
+    // Evitam abrir telas só para olhar. Se uma consulta falhar, quem chamou lê a tela como antes.
+    let estadoJogo = null, estadoJogoEm = 0, catalogoJogo = null;
+    async function lerJson(url) {
+      const r = await fetch(url, { credentials: 'include' });
+      return r.ok ? r.json() : null;
+    }
+    // estado do herói (mochila, diária, tarefas, Grupo…): /personagens/{id}/caca, guardado por alguns segundos
+    async function lerEstadoDoJogo(maxIdadeMs = 15000) {
+      if (estadoJogo && Date.now() - estadoJogoEm < maxIdadeMs) return estadoJogo;
+      const id = idPersonagem();
+      if (!id) return null;
+      const j = await lerJson(`/api/v1/personagens/${id}/caca`);
+      if (!j?.personagem) return null;
+      estadoJogo = j; estadoJogoEm = Date.now();
+      return j;
+    }
+    // catálogo do jogo (áreas com nome e níveis): não muda durante a sessão
+    async function lerCatalogo() {
+      if (!catalogoJogo) { const j = await lerJson('/api/v1/catalogo'); if (Array.isArray(j?.areas)) catalogoJogo = j; }
+      return catalogoJogo;
+    }
+    const nomeDaArea = (id) => catalogoJogo?.areas?.find((a) => a.id === id)?.nome || null;
+
     // ---------- BAÚS ----------
     let abaAnterior = null, semBotao = 0, qtdIgnorada = null, ultimaVisita = 0, esperaBaus = 0;
     // 📡 em vez de abrir a Mochila de minuto em minuto, pergunta ao servidor (a mesma consulta que o jogo faz ao abrir)
     // se há baús; só vai à Mochila quando há. Se a consulta falhar, vai como antes.
     let bausApi = null, bausIgnorados = null, consultandoBaus = false, irNaMochila = false;
     async function contarBausPelaApi() {
-      const id = idPersonagem();
-      if (!id) return null;
-      const r = await fetch(`/api/v1/personagens/${id}/caca`, { credentials: 'include' });
-      if (!r.ok) return null;
-      const bolsa = (await r.json())?.personagem?.bolsa;
+      const bolsa = (await lerEstadoDoJogo(0))?.personagem?.bolsa;
       if (!bolsa || typeof bolsa !== 'object') return null;
       return Object.entries(bolsa).reduce((s, [k, q]) => s + (k.startsWith('bau-') ? (+q || 0) : 0), 0);
     }
@@ -1018,15 +1038,20 @@
       await sleep(300);
 
       // Confere quantidade e identidade: a contagem sozinha não detecta um item trocado.
+      // O jogo tira o data-guia das linhas marcadas: confere pelo nome que aparece em cada linha
+      // ("Título", "Título +N" ou "Título +N ★G"), comparado com o nome lido de cada item na Mochila.
       const marcadas = $$('.linha-espolio--marcada');
-      const idsEsperados = new Set(lista.map((nome) => `oferta-${nome}`));
-      const idsMarcados = marcadas.map((linha) => linha.getAttribute('data-guia'));
-      const identidadesCorretas = idsEsperados.size === lista.length
-        && idsMarcados.length === idsEsperados.size
-        && idsMarcados.every((id) => idsEsperados.has(id))
-        && new Set(idsMarcados).size === idsMarcados.length;
+      const nomeNaLinha = (linha) => linha.innerText.split('\n').map((t) => t.trim()).find((t) => t && !/^[+★]\d+$/.test(t) && !/^(Nível|Travado|Especial)/i.test(t)) || '';
+      const nomeEsperado = (n) => { const it = itens.find((x) => x.nome === n); return it?.titulo ? `${it.titulo}${it.mais ? ` +${it.mais}` : ''}${it.grau ? ` ★${it.grau}` : ''}` : null; };
+      const nomesEsperados = lista.map(nomeEsperado), esperados = new Set(nomesEsperados);
+      const nomesMarcados = marcadas.map(nomeNaLinha);
+      const identidadesCorretas = !nomesEsperados.includes(null) && esperados.size === lista.length
+        && nomesMarcados.length === esperados.size
+        && nomesMarcados.every((n) => esperados.has(n))
+        && new Set(nomesMarcados).size === nomesMarcados.length;
       if (!identidadesCorretas) {
-        status(`conferência falhou (${marcadas.length} marcados; ${idsEsperados.size} esperados e identidade conferida) — cancelado`);
+        const estranhos = nomesMarcados.filter((n) => !esperados.has(n)), faltando = [...esperados].filter((n) => !nomesMarcados.includes(n));
+        status(`conferência falhou (${marcadas.length} marcados, ${lista.length} esperados${estranhos.length ? `; a mais: ${estranhos.join(', ')}` : ''}${faltando.length ? `; faltando: ${faltando.join(', ')}` : ''}) — cancelado`);
         $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
         return;
       }
@@ -2755,9 +2780,38 @@
       if (!c) throw new Error('o Menu não abriu');
       return c;
     }
+    // 📡 tarefa do dia "Cace N em <área>" pelo servidor (tipo area-anterior; tempo em segundos).
+    // undefined = não deu para saber (lê a tela); null = não há tarefa de caça hoje.
+    async function missaoCacaPelaApi(p) {
+      const lista = p?.tarefas?.lista;
+      if (!Array.isArray(lista) || !(await lerCatalogo().catch(() => null))) return undefined;
+      const t = lista.find((x) => x.tipo === 'area-anterior');
+      if (!t) return null;
+      const area = nomeDaArea(t.areas?.[0]);
+      if (!area || !(t.quantidade > 0)) return undefined;
+      const meta = Math.round(t.quantidade / 60), feito = t.situacao === 'recebida' ? meta : Math.min(meta, Math.floor((t.feito || 0) / 60));
+      return { area, feito, meta, quando: Date.now() };
+    }
+    // 📡 evento do Menu pelo servidor (/eventos): o Menu agora abre menos, então o aviso de evento vem daqui
+    async function verEventosPelaApi() {
+      const id = idPersonagem();
+      const e = id ? await lerJson(`/api/v1/eventos?personagem=${encodeURIComponent(id)}`) : null;
+      if (!e?.id || !e.situacao) return;
+      const base = e.id.replace(/-\d{4}$/, ''), nome = base[0].toUpperCase() + base.slice(1).replace(/-/g, ' ');
+      const aberto = e.situacao === 'aberto';
+      const horas = e.abreEm ? Math.max(1, Math.ceil((e.abreEm - Date.now()) / 3600000)) : 0;
+      const info = aberto ? 'aberto' : e.situacao === 'em-breve' || (e.abreEm && e.abreEm > Date.now()) ? `Abre em ${horas}h` : 'acabou';
+      const antes = eventos[nome];
+      eventos[nome] = { aberto, info, quando: Date.now() };
+      if (aberto && antes && !antes.aberto) { status(`🎉 evento aberto: ${nome}`); avisar('🎉 Evento aberto', `${nome}: ${info}`); }
+      persistir();
+    }
     async function cuidarDoDia() {
       const msgs = [];
-      if (CONFIG.resgatarDiaria) {
+      await verEventosPelaApi().catch(() => {});
+      const p = (await lerEstadoDoJogo().catch(() => null))?.personagem;
+      if (CONFIG.resgatarDiaria && p?.diaria && !p.diaria.disponivel) msgs.push('diária já resgatada'); // 📡 nada a pegar: nem abre o Menu
+      else if (CONFIG.resgatarDiaria) {
         const card = await abrirCardDoMenu('card-diaria');
         if (/Volte amanhã|já pegou/i.test(card.innerText)) msgs.push('diária já resgatada');
         else {
@@ -2768,7 +2822,11 @@
           await sairDeSubtelas();
         }
       }
-      if (CONFIG.missaoDeCaca) {
+      const daApi = CONFIG.missaoDeCaca ? await missaoCacaPelaApi(p).catch(() => undefined) : undefined;
+      if (CONFIG.missaoDeCaca && daApi !== undefined) {
+        missaoCaca = daApi; persistir();
+        msgs.push(missaoCaca ? (missaoCaca.feito < missaoCaca.meta ? `tarefa do dia: caçar em ${missaoCaca.area} (${missaoCaca.feito}/${missaoCaca.meta} min)` : 'tarefa de caça do dia feita ✓') : 'nenhuma tarefa de caça hoje');
+      } else if (CONFIG.missaoDeCaca) {
         const card = await abrirCardDoMenu('card-missoes'); card.click(); await sleep(900);
         const cat = await esperar(() => clicavel(gv('categoria-dia')) && gv('categoria-dia'), 4000);
         if (cat) { cat.click(); await sleep(900); }
@@ -3022,7 +3080,24 @@
     // Tela do Grupo (botão ao lado do chat no lugar): "Abates de X — Em <área>", "Entrega: <espólio> — Sai em <área>", "Cace 2 h hoje".
     function grupoAtivo() { return !!(CONFIG.missaoGrupo && missaoGrupo?.area && Date.now() - missaoGrupo.quando < 20 * 3600000); }
     function grupoEntregas() { return CONFIG.missaoGrupo && missaoGrupo?.missoes ? missaoGrupo.missoes.filter((m) => m.entrega && m.feito < m.meta).map((m) => m.entrega) : []; }
+    // 📡 o que muda o que há para fazer no Grupo: dia/semana, missão concluída, item na mochila para entregar
+    const assinaturaGrupo = (g) => JSON.stringify([g.semana, g.dia, g.parte, g.paresFeitos, (g.missoes || []).map((m) => [m.tipo, m.feito >= m.quantidade, m.feito < m.quantidade && (m.naMochila || 0) > 0])]);
+    // nada novo no servidor desde a última vez na tela (e faz menos de 3 h): só atualiza o progresso, sem abrir a tela
+    function grupoPelaApi(g) {
+      if (!g?.missoes || !missaoGrupo?.missoes || missaoGrupo.assinatura !== assinaturaGrupo(g) || Date.now() - missaoGrupo.quando > 3 * 3600000) return false;
+      if (g.missoes.length === missaoGrupo.missoes.length) {
+        missaoGrupo.missoes.forEach((m, i) => { const a = g.missoes[i]; if (a?.quantidade > 0 && m.meta) m.feito = Math.min(m.meta, Math.round(a.feito * m.meta / a.quantidade)); }); // a tela e o servidor usam unidades diferentes: converte pela proporção
+        const pendente = missaoGrupo.missoes.find((m) => m.area && m.meta && m.feito < m.meta && !(m.entrega && m.feito + m.tenho >= m.meta));
+        Object.assign(missaoGrupo, { area: pendente?.area || null, nome: pendente?.nome || '', feito: pendente?.feito || 0, meta: pendente?.meta || 0 });
+        persistir();
+      }
+      const feitas = missaoGrupo.missoes.filter((m) => m.meta && m.feito >= m.meta).length;
+      status(missaoGrupo.area ? `grupo: ${missaoGrupo.nome} (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)}) em ${missaoGrupo.area}` : `grupo: ${feitas}/${missaoGrupo.missoes.length} missões feitas`);
+      return true;
+    }
     async function cuidarDoGrupo() {
+      const g0 = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.missoesDoGrupo;
+      if (g0 && grupoPelaApi(g0)) return;
       const botao = $$('.botao-do-grupo').find(visivel);
       if (!botao) { status('grupo: o botão do grupo não apareceu'); return; }
       botao.click();
@@ -3049,7 +3124,9 @@
         return { nome, feito: feito || 0, meta: meta || 0, area: onde || null, entrega: /^Entrega:/i.test(nome) ? nome.replace(/^Entrega:\s*/i, '').trim() : null, tenho };
       });
       const pendente = missoes.find((m) => m.area && m.meta && m.feito < m.meta && !(m.entrega && m.feito + m.tenho >= m.meta));
-      missaoGrupo = { missoes, area: pendente?.area || null, nome: pendente?.nome || '', feito: pendente?.feito || 0, meta: pendente?.meta || 0, quando: Date.now() };
+      // assinatura lida depois das entregas/prêmios, para a próxima vez saber se mudou algo
+      const g1 = msgs.length ? (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.missoesDoGrupo : g0;
+      missaoGrupo = { missoes, area: pendente?.area || null, nome: pendente?.nome || '', feito: pendente?.feito || 0, meta: pendente?.meta || 0, quando: Date.now(), assinatura: g1 ? assinaturaGrupo(g1) : null };
       persistir();
       const feitas = missoes.filter((m) => m.meta && m.feito >= m.meta).length;
       msgs.push(pendente ? `grupo: ${pendente.nome} (${fmt(pendente.feito)}/${fmt(pendente.meta)}) em ${pendente.area}` : `grupo: ${feitas}/${missoes.length} missões feitas`);
@@ -3071,22 +3148,47 @@
       lugar.click();
       return !!(await esperar(() => gv('servico-mundo-salas') || gv('servico-mundo-devorador'), 7000));
     }
+    // 📡 Chefe do Mundo pelo servidor (/mundo/{id}): chefe da semana, sala e preparação, sem abrir a Cidade
+    async function chefeMundoPelaApi() {
+      const id = idPersonagem();
+      const mu = id ? await lerJson(`/api/v1/mundo/${id}`) : null;
+      if (!mu?.semana) return null;
+      const membros = mu.sala?.membros || [];
+      const postura = mu.preparo?.salvo && mu.preparo.postura ? mu.preparo.postura[0].toUpperCase() + mu.preparo.postura.slice(1) : '';
+      return { chefe: mu.semana.chefe?.nome || '', sala: mu.sala ? `${membros.length}/3` : '', salaTxt: '', postura, naSala: !!mu.sala, quando: Date.now() };
+    }
+    // Devorador: só abre a tela se dá para atacar hoje, ou uma vez por dia (prêmios)
+    async function devoradorPedeTela() {
+      if (!CONFIG.devoradorAtacar) return false;
+      if (chefeMundo?.devVisitouDia !== hoje()) return true;
+      const id = idPersonagem();
+      const dv = id ? await lerJson(`/api/v1/devorador/${id}`).catch(() => null) : null;
+      if (!dv) return true; // não deu para saber: confere na tela
+      return !!dv.podeAtacar && chefeMundo?.atacouDia !== hoje();
+    }
     async function cuidarDoChefeDoMundo() {
-      if (!(await abrirChefeDoMundo())) { status('chefe do mundo: não encontrei na Cidade'); return; }
-      const linha2 = (g) => (gv(g)?.innerText.split('\n').map((s) => s.trim()).filter(Boolean) || []);
-      const t = textoTela();
-      const salas = linha2('servico-mundo-salas'), prep = linha2('servico-mundo-preparar');
-      const info = {
-        chefe: ((t.match(/Esta semana:\s*([^\n]+)/) || [])[1] || '').trim(),
-        sala: ((salas.join(' ').match(/(\d)\s*\/\s*3/) || [])[0] || '').replace(/\s/g, ''),
-        salaTxt: salas.slice(2).join(' '),
-        postura: prep[1] || '',
-        quando: Date.now(),
-      };
-      info.naSala = /Na sala de/i.test(info.salaTxt) || (/[1-3]\/3/.test(info.sala) && !/entre|crie|procure|sem sala/i.test(info.salaTxt));
+      let info = await chefeMundoPelaApi().catch(() => null);
+      const precisaTela = !info || (await devoradorPedeTela());
+      if (precisaTela && !(await abrirChefeDoMundo())) {
+        if (!info) { status('chefe do mundo: não encontrei na Cidade'); return; }
+      } else if (precisaTela && !info) {
+        const linha2 = (g) => (gv(g)?.innerText.split('\n').map((s) => s.trim()).filter(Boolean) || []);
+        const t = textoTela();
+        const salas = linha2('servico-mundo-salas'), prep = linha2('servico-mundo-preparar');
+        info = {
+          chefe: ((t.match(/Esta semana:\s*([^\n]+)/) || [])[1] || '').trim(),
+          sala: ((salas.join(' ').match(/(\d)\s*\/\s*3/) || [])[0] || '').replace(/\s/g, ''),
+          salaTxt: salas.slice(2).join(' '),
+          postura: prep[1] || '',
+          quando: Date.now(),
+        };
+        info.naSala = /Na sala de/i.test(info.salaTxt) || (/[1-3]\/3/.test(info.sala) && !/entre|crie|procure|sem sala/i.test(info.salaTxt));
+      }
+      info.devVisitouDia = precisaTela ? hoje() : chefeMundo?.devVisitouDia; // olhou a tela hoje (ataque e prêmios do Devorador)
       const msgs = [`chefe do mundo: ${info.chefe || '?'} · ${info.naSala ? `sala ${info.sala}` : 'sem sala'} · ${info.postura || 'sem preparação'}`];
       // Devorador de Mundos: ataque do dia + prêmio
-      const dev = gv('servico-mundo-devorador');
+      const dev = precisaTela ? gv('servico-mundo-devorador') : null;
+      if (!dev && chefeMundo?.atacouDia) info.atacouDia = chefeMundo.atacouDia;
       if (dev && CONFIG.devoradorAtacar) {
         dev.click(); await sleep(1500);
         const atacar = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim()));
