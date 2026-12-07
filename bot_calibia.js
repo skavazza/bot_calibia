@@ -90,6 +90,8 @@
     pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
     pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
     pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
+    pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
+    voltarHpPct: 90,               // ❤️ volta a caçar quando a vida se recuperar até esta %
     missaoGrupo: false,            // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
     grupoACadaMin: 30,             // de quanto em quanto tempo olha o Grupo
     chefeMundo: false,             // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
@@ -379,6 +381,8 @@
         <div class="bc-cf"><span>Poções de vida para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesVida"></div>
         <div class="bc-cf"><span>Poções de mana para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesMana"></div>
         <div class="bc-cf"><span title="Forte recupera mais e custa mais. Se a forte ainda estiver trancada para o seu nível, compra a normal.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte</option></select></div>
+        <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
+        <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
         <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
         <div class="bc-cf"><span>Olhar o Grupo a cada <small>min</small></span><input type="number" min="10" max="240" data-cfg="grupoACadaMin"></div>
         <div class="bc-cf"><span title="Cidade → Vigia da Fenda: mostra no painel o chefe da semana, a sua sala e a preparação, e avisa no fim de semana se faltar sala ou heróis antes da trava (domingo 20h).">🌍 Acompanhar o Chefe do Mundo</span><input type="checkbox" data-cfg="chefeMundo"></div>
@@ -449,7 +453,7 @@
     } finally {
       await sairDeSubtelas();
       try {
-        if (!emLuta() && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) {
+        if (!emLuta() && !paradoPorVida && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) {
           await garantirCaca();
           falhasRetomar = 0; esperaRetomar = 0;
         }
@@ -477,7 +481,7 @@
     if (esperandoPresente()) return;                    // 🎁 você está na tela de presentear
     lembrarAreaDeCaca();
     if (emLuta()) return; // masmorra/luta em andamento (ex.: página recarregada no meio)
-    if ((retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
+    if (!paradoPorVida && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
     for (const [nome, t] of Object.entries(tarefas)) {
       if (t.ligada && t.proxima && Date.now() >= t.proxima) { executar(nome); return; }
     }
@@ -645,7 +649,7 @@
   // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
   const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
   const precisaTrocarArea = () => {
-    if (!areaAlvo() || foraDaRotina()) return false;
+    if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
     if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
     if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
     return estaCacando() && lugarAtual() !== areaAlvo();
@@ -3181,6 +3185,40 @@
     return r;
   }
   let pediuPocoesEm = 0;
+  // ---------- ❤️ Segurança: para a caça com a vida baixa e volta quando ela se recupera ----------
+  var paradoPorVida = false; // eslint-disable-line no-var -- usado pelo agendador antes desta linha
+  let tentouPararEm = 0;
+  function vidaDoHeroi() { // cabeçalho: "84 / 275" (a primeira barra é a vida)
+    const m = infoCabecalho().match(/([\d.]+)\s*\/\s*([\d.]+)/); if (!m) return null;
+    const atual = numero(m[1]), max = numero(m[2]); return max > 0 ? { atual, max, pct: (atual / max) * 100 } : null;
+  }
+  function vigiarVida() {
+    if (pausado || emLuta()) return;
+    const v = vidaDoHeroi(); if (!v) return;
+    if (paradoPorVida) {
+      if (estaCacando()) { // você voltou a caçar na mão: a escolha é sua
+        if (v.pct > CONFIG.pararHpPct) { paradoPorVida = false; status('❤️ você voltou a caçar — segurança da vida liberada'); }
+        else if (Date.now() - tentouPararEm > 15000) pararPorVida(v);
+        return;
+      }
+      if (v.pct >= Math.max(CONFIG.voltarHpPct, CONFIG.pararHpPct + 5)) {
+        paradoPorVida = false; retomarCaca = true; persistir();
+        status(`❤️ vida em ${Math.round(v.pct)}% — voltando a caçar`); avisar('❤️ Vida recuperada', `Vida em ${Math.round(v.pct)}%: o bot voltou a caçar.`);
+      } else { const t = `❤️ esperando a vida subir: ${fmt(v.atual)} / ${fmt(v.max)} (${Math.round(v.pct)}%) · volta com ${CONFIG.voltarHpPct}%`; if (t !== vigiarVida.ultimo) { vigiarVida.ultimo = t; status(t); } }
+      return;
+    }
+    if (!(CONFIG.pararHpPct > 0) || !estaCacando() || v.pct > CONFIG.pararHpPct) return;
+    pararPorVida(v);
+  }
+  function pararPorVida(v) {
+    tentouPararEm = Date.now(); paradoPorVida = true;
+    const b = g('parar-caca');
+    if (clicavel(b)) b.click();
+    else { g('aba-caca')?.click(); setTimeout(() => { const b2 = g('parar-caca'); if (clicavel(b2)) b2.click(); }, 800); } // o botão Parar fica na aba Caça
+    status(`❤️ vida em ${Math.round(v.pct)}% (${fmt(v.atual)} / ${fmt(v.max)}) — parei a caça para o herói não morrer`);
+    avisar('❤️ Caça parada', `Vida em ${Math.round(v.pct)}%: o bot parou a caça e volta quando ela chegar a ${CONFIG.voltarHpPct}%.`);
+  }
+
   function vigiarPocoes() {
     if (!CONFIG.comprarPocoes || ocupado || !tarefas.pocoes.ligada) return;
     const e = estoquePocoes(), poucas = (e.vida != null && CONFIG.pocoesVida > 0 && e.vida < CONFIG.pocoesVida / 4) || (e.mana != null && CONFIG.pocoesMana > 0 && e.mana < CONFIG.pocoesMana / 4);
@@ -4096,7 +4134,7 @@
   // ainda não tenha lugar aparece em "Outros", então nada some.
   const ABAS_CFG = [
     ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-    ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']]]],
+    ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
     ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
     ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
     ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
@@ -4389,7 +4427,7 @@
     if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
     cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
   }
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez

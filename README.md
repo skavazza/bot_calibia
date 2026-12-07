@@ -118,6 +118,8 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `pocoesVida` | 100 | Quantas poções de vida manter (0 = não compra). |
 | `pocoesMana` | 100 | Quantas poções de mana manter (0 = não compra). |
 | `pocaoTipo` | normal | *normal* ou *forte* (se a forte ainda estiver trancada para o seu nível, compra a normal). |
+| `pararHpPct` | 20 | ❤️ Segurança: durante a caça, se a vida do herói cair até esta % o bot clica em **Parar**, avisa e não volta a caçar enquanto a vida não se recuperar. 0 = desliga. Fora das masmorras e lutas. |
+| `voltarHpPct` | 90 | ❤️ Depois de parar por vida baixa, volta para a área de caça quando a vida chegar a esta %. Na cidade a vida sobe devagar (uns 3 pontos a cada 10 s no nível 11). Se você voltar a caçar na mão com a vida acima do limite, o bot respeita. |
 | `missaoGrupo` | false | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
 | `grupoACadaMin` | 30 | De quanto em quanto tempo olha o Grupo. |
 | `chefeMundo` | false | 🌍 Acompanha o Chefe do Mundo (chefe da semana, sua sala, preparação) no painel e avisa no fim de semana se faltar sala/heróis antes da trava (domingo 20h). |
