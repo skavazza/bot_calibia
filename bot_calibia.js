@@ -3413,6 +3413,25 @@ A página será recarregada.`)) return;
     return { ok: r.ok, j, erro: j?.error?.message || (r.ok ? null : `HTTP ${r.status}`) };
   }
   const nomeDoPasse = (id) => { const n = String(id || 'passe').replace(/-\d{4}$/, '').replace(/-/g, ' '); return n.charAt(0).toUpperCase() + n.slice(1); };
+  // nome de um prêmio do passe (os mesmos tipos que a tela do passe mostra)
+  function textoPremioPasse(x) {
+    const e = x?.premio || x || {}, nomeId = (id) => String(id || '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    switch (e.tipo) {
+      case 'kit': return `Kit de caça (${e.minutos} min)`;
+      case 'medalha': return `Medalha ${nomeId(e.medalha)}`;
+      case 'aparencia': return `Aparência (visual ${e.versao})`;
+      case 'mascote': return `Mascote ${nomeId(e.mascote)}`;
+      case 'ouro': return 'Ouro';
+      case 'premium': return `${e.dias} dia${e.dias > 1 ? 's' : ''} de VIP`;
+      case 'gema': return `${e.quantidade > 1 ? `${e.quantidade} × ` : ''}${nomeId(e.gema)}`;
+      case 'seguro': return 'Seguro de Vida';
+      case 'cinzel': return 'Cinzel';
+      case 'mochila': return 'Linha extra na mochila';
+      case 'faro': return `Rastreador (${e.minutos} min)`;
+      case 'segunda-chance': return 'Segunda Chance';
+      default: return nomeId(e.tipo || 'prêmio');
+    }
+  }
   async function cuidarDosPasses() {
     const id = idPersonagem(); if (!id) return;
     for (const base of CAMINHOS_PASSE) {
@@ -3441,7 +3460,12 @@ A página será recarregada.`)) return;
         const n = Array.isArray(r.j?.premios) ? r.j.premios.length : 0;
         if (r.j?.estado?.evento) ev = r.j.estado.evento;
         memo.fichasResgate = ev.fichas;
-        if (n) { memo.premios += n; msgs.push(`pegou ${n} prêmio${n > 1 ? 's' : ''}`); }
+        if (n) {
+          memo.premios += n;
+          const nomes = r.j.premios.map(textoPremioPasse);
+          msgs.push(`pegou ${n} prêmio${n > 1 ? 's' : ''}: ${nomes.join(', ')}`);
+          avisar(`🎁 ${nomeDoPasse(ev.id)}: prêmio do passe`, `O bot pegou ${n > 1 ? `${n} prêmios` : '1 prêmio'}: ${nomes.join(', ')}.`);
+        }
       } else if (/nenhum/i.test(r.erro || '')) memo.fichasResgate = ev.fichas; // nada para pegar ainda
       else msgs.push(`prêmio: o jogo recusou ("${r.erro}")`);
     }
