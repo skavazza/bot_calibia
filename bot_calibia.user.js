@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.89
+// @version      1.90
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -98,6 +98,7 @@
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
       pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
+      passeBatalha: true,            // 🎁 abre os baús do passe de batalha da temporada e pega os prêmios grátis, pela API (nunca compra passe nem fichas)
       pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
       voltarHpPct: 90,               // ❤️ volta a caçar quando a vida se recuperar até esta %
       missaoGrupo: false,            // 👥 missões do Grupo: entrega o que tem, recebe prêmios e caça na área delas
@@ -240,7 +241,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes,
         }));
       } catch {}
     };
@@ -384,6 +385,7 @@
           <div class="bc-cf"><span title="Guarda as sobras (sem + e ★) até juntar 8 do mesmo nível e forja 1 item do nível seguinte para a sua classe">Forjar 8 sobras em 1 item</span><input type="checkbox" data-cfg="forjarSobras"></div>
           <h5>📅 Dia a dia</h5>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
+          <div class="bc-cf"><span title="Vale para o passe de qualquer temporada (Grande Feira, Natal…). A cada 3 min pergunta ao servidor se há baú pronto (da caça ou das tarefas) e abre, e pega os prêmios grátis dos marcos alcançados. Não sai da caça e nunca compra o passe nem fichas.">🎁 Abrir os baús do passe de batalha</span><input type="checkbox" data-cfg="passeBatalha"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
           <div class="bc-cf"><span title="Compra no Comerciante (Poções) o que faltar para ter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar.">🧪 Comprar poções sozinho</span><input type="checkbox" data-cfg="comprarPocoes"></div>
           <div class="bc-cf"><span>Poções de vida para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesVida"></div>
@@ -3193,6 +3195,61 @@
       return r;
     }
     let pediuPocoesEm = 0;
+    // ---------- 🎁 Passe de batalha da temporada: abre os baús e pega os prêmios grátis pela API ----------
+    // O passe muda a cada temporada (Grande Feira, Natal…), e o jogo usa um caminho para cada tipo de passe.
+    // O bot consulta todos os que conhece e cuida do que estiver aberto, seja qual for o nome da temporada.
+    // As mesmas chamadas que a tela do passe faz (GET estado, POST baus/abrir e resgatar), sem sair da caça.
+    // Nunca compra o passe nem fichas: isso gasta coroas.
+    const CAMINHOS_PASSE = ['/passe', '/eventos/presentes'];
+    var passes = salvo.passes || {}; // eslint-disable-line no-var -- gravado pelo persistir; { [id do evento]: { abertos, premios, fichasResgate } }
+    let passeEm = Date.now() - 150000, passeOcupado = false; // a 1ª olhada vem ~30 s depois de ligar
+    function vigiarPasse() {
+      if (!CONFIG.passeBatalha || pausado || trocouHeroi || passeOcupado || Date.now() - passeEm < 180000) return;
+      passeEm = Date.now(); passeOcupado = true;
+      cuidarDosPasses().catch((e) => console.error('[bot-calibia]', e)).finally(() => { passeOcupado = false; });
+    }
+    async function postarPasse(base, caminho, id) {
+      const r = await fetch(`/api/v1${base}/${caminho}?personagem=${encodeURIComponent(id)}`, { method: 'POST', credentials: 'include', headers: { 'Idempotency-Key': chaveUnica() } });
+      const j = await r.json().catch(() => null);
+      return { ok: r.ok, j, erro: j?.error?.message || (r.ok ? null : `HTTP ${r.status}`) };
+    }
+    const nomeDoPasse = (id) => { const n = String(id || 'passe').replace(/-\d{4}$/, '').replace(/-/g, ' '); return n.charAt(0).toUpperCase() + n.slice(1); };
+    async function cuidarDosPasses() {
+      const id = idPersonagem(); if (!id) return;
+      for (const base of CAMINHOS_PASSE) {
+        const s = await lerJson(`/api/v1${base}?personagem=${encodeURIComponent(id)}`).catch(() => null);
+        if (s?.situacao === 'aberto' && s.evento?.id) await cuidarDoPasse(base, s.evento, id);
+      }
+    }
+    async function cuidarDoPasse(base, ev, id) {
+      const memo = passes[ev.id] || (passes[ev.id] = { abertos: 0, premios: 0, fichasResgate: null });
+      const velhos = Object.keys(passes).filter((k) => k !== ev.id); if (velhos.length > 4) for (const k of velhos.slice(0, velhos.length - 4)) delete passes[k]; // não acumula temporadas velhas
+      const msgs = [];
+      // baús prontos (da caça e das tarefas)
+      let prontos = (+ev.baus?.caca || 0) + (+ev.baus?.tarefas || 0), abertos = 0, fichas = 0;
+      while (prontos > 0 && abertos < 10) {
+        const r = await postarPasse(base, 'baus/abrir', id);
+        if (!r.ok) { msgs.push(`não abriu o baú ("${r.erro}")`); break; }
+        abertos++; fichas += +r.j?.fichas || 0;
+        const ev2 = r.j?.estado?.evento;
+        if (ev2) { ev = ev2; prontos = (+ev.baus?.caca || 0) + (+ev.baus?.tarefas || 0); } else prontos--;
+      }
+      if (abertos) { memo.abertos += abertos; msgs.push(`abriu ${abertos} baú${abertos > 1 ? 's' : ''}${fichas ? ` (+${fmt(fichas)} ficha${fichas > 1 ? 's' : ''})` : ''}`); }
+      // prêmios grátis dos marcos: só pergunta quando as fichas mudaram (ou o jogo diz que há prêmio esperando)
+      if (ev.fichas !== memo.fichasResgate || (+ev.esperando || 0) > 0) {
+        const r = await postarPasse(base, 'resgatar', id);
+        if (r.ok) {
+          const n = Array.isArray(r.j?.premios) ? r.j.premios.length : 0;
+          if (r.j?.estado?.evento) ev = r.j.estado.evento;
+          memo.fichasResgate = ev.fichas;
+          if (n) { memo.premios += n; msgs.push(`pegou ${n} prêmio${n > 1 ? 's' : ''}`); }
+        } else if (/nenhum/i.test(r.erro || '')) memo.fichasResgate = ev.fichas; // nada para pegar ainda
+        else msgs.push(`prêmio: o jogo recusou ("${r.erro}")`);
+      }
+      persistir();
+      if (msgs.length) { estadoJogo = null; status(`🎁 ${nomeDoPasse(ev.id)}: ${msgs.join(' · ')} — fichas: ${fmt(ev.fichas || 0)}`); }
+    }
+
     // ---------- ❤️ Segurança: para a caça com a vida baixa e volta quando ela se recupera ----------
     var paradoPorVida = false; // eslint-disable-line no-var -- usado pelo agendador antes desta linha
     let tentouPararEm = 0;
@@ -4142,7 +4199,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
@@ -4435,7 +4492,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez

@@ -118,6 +118,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `pocoesVida` | 100 | Quantas poções de vida manter (0 = não compra). |
 | `pocoesMana` | 100 | Quantas poções de mana manter (0 = não compra). |
 | `pocaoTipo` | normal | *normal* ou *forte* (se a forte ainda estiver trancada para o seu nível, compra a normal). |
+| `passeBatalha` | true | 🎁 Passe de batalha da temporada (Grande Feira, Natal… o nome muda a cada temporada): a cada 3 min pergunta ao servidor e abre os baús prontos (da caça e das tarefas) e pega os prêmios grátis dos marcos alcançados. Usa as mesmas chamadas da tela do passe, sem sair da caça. **Nunca compra o passe nem fichas** (gasta coroas). |
 | `pararHpPct` | 20 | ❤️ Segurança: durante a caça, se a vida do herói cair até esta % o bot clica em **Parar**, avisa e não volta a caçar enquanto a vida não se recuperar. 0 = desliga. Fora das masmorras e lutas. |
 | `voltarHpPct` | 90 | ❤️ Depois de parar por vida baixa, volta para a área de caça quando a vida chegar a esta %. Na cidade a vida sobe devagar (uns 3 pontos a cada 10 s no nível 11). Se você voltar a caçar na mão com a vida acima do limite, o bot respeita. |
 | `missaoGrupo` | false | 👥 Missões do Grupo: entrega os espólios/peças que já tem, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos. |
