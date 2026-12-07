@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.99
+// @version      2.00
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -47,6 +47,7 @@
       tentativasSemBotao: 4,
       vendaACadaMin: 10,             // de quanto em quanto tempo roda a venda
       chaveACadaMin: 5,              // de quanto em quanto tempo tenta entregar no Tom
+      ordemAreas: ['chave', 'tarefa', 'grupo', 'trofeu'], // 🎯 prioridade das áreas de caça (depois da sua escolha e do contrato)
       chavesGuardar: 5,              // 🗝️ para de caçar o espólio de uma chave quando já tem estas chaves dela na mochila (0 = sem limite)
       masmorra: 'Masmorra do Deserto',
       reservaPorClasse: 2,           // itens de guerreiro/arqueiro/mago guardados para a chave
@@ -388,6 +389,7 @@
           <div class="bc-cf"><span title="Sobras de nível 30 ou mais (sem + e ★) viram fragmentos, que sobem o ★ do seu equipamento">Desmanchar sobras (nível 30+)</span><input type="checkbox" data-cfg="desmancharSobras"></div>
           <div class="bc-cf"><span title="Guarda as sobras (sem + e ★) até juntar 8 do mesmo nível e forja 1 item do nível seguinte para a sua classe">Forjar 8 sobras em 1 item</span><input type="checkbox" data-cfg="forjarSobras"></div>
           <h5>📅 Dia a dia</h5>
+          <div class="bc-cf bc-ordem" style="flex-wrap:wrap"><span title="Quando há mais de um motivo para caçar numa área, vale o primeiro desta lista. A sua escolha manual e o contrato do chefe vêm sempre antes; a área do nível e a sua área de caça, sempre depois. Use ▲ para subir.">🎯 Ordem das áreas de caça</span><div class="bc-ordem-lista" style="display:flex;flex-direction:column;gap:3px;width:100%"></div><input type="hidden" data-cfg="ordemAreas" data-lista="1"></div>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
           <div class="bc-cf"><span title="Vale para o passe de qualquer temporada (Grande Feira, Natal…). A cada 3 min pergunta ao servidor se há baú pronto (da caça ou das tarefas) e abre, e pega os prêmios grátis dos marcos alcançados. Não sai da caça e nunca compra o passe nem fichas.">🎁 Abrir os baús do passe de batalha</span><input type="checkbox" data-cfg="passeBatalha"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
@@ -586,7 +588,28 @@
         if (inp.type === 'checkbox') inp.checked = !!v;
         else inp.value = inp.dataset.lista ? v.join(', ') : inp.dataset.mult ? Math.round(v / +inp.dataset.mult) : v;
       }
+      try { renderOrdemAreas(); } catch {}
     }
+    // 🎯 ordem das áreas: a lista com ▲ escreve no campo escondido data-cfg="ordemAreas" (salvo como as outras configurações)
+    const NOMES_ORDEM = { chave: '🗝️ Chave das masmorras', tarefa: '📅 Tarefa de caça do dia', grupo: '👥 Missão do Grupo', trofeu: '🏆 Bestiário / Coleção' };
+    function ordemAreas() {
+      const o = (Array.isArray(CONFIG.ordemAreas) ? CONFIG.ordemAreas : []).filter((x, i, a) => NOMES_ORDEM[x] && a.indexOf(x) === i);
+      for (const x of Object.keys(NOMES_ORDEM)) if (!o.includes(x)) o.push(x);
+      return o;
+    }
+    function renderOrdemAreas() {
+      const o = ordemAreas();
+      for (const lista of document.querySelectorAll('.bc-ordem-lista')) {
+        lista.innerHTML = o.map((x, i) => `<div style="display:flex;align-items:center;gap:6px"><small style="opacity:.6;width:14px">${i + 1}.</small><span style="flex:1">${NOMES_ORDEM[x]}</span><button type="button" data-ordem-subir="${x}" ${i ? '' : 'disabled style="opacity:.3"'} title="Subir">▲</button></div>`).join('');
+      }
+    }
+    painel.querySelector('.bc-ordem-lista').addEventListener('click', (e) => { // na própria lista (vai junto para a janela): some com o bot
+      const b = e.target.closest?.('[data-ordem-subir]'); if (!b) return;
+      const o = ordemAreas(), i = o.indexOf(b.dataset.ordemSubir); if (i < 1) return;
+      [o[i - 1], o[i]] = [o[i], o[i - 1]];
+      const inp = b.closest('.bc-cf')?.querySelector('[data-cfg="ordemAreas"]'); if (!inp) return;
+      inp.value = o.join(', '); inp.dispatchEvent(new Event('change'));
+    });
     for (const inp of painel.querySelectorAll('[data-cfg]')) {
       inp.addEventListener('change', () => {
         const k = inp.dataset.cfg;
@@ -606,7 +629,7 @@
         const t = tarefas[CFG_TAREFA[k]];
         if (t?.ligada && t.proxima) t.proxima = Math.min(t.proxima, Date.now() + t.aCadaMin() * 60000);
         if (k === 'checarMochilaACadaMs') ultimaVisita = Math.min(ultimaVisita, Date.now());
-        status(`configuração: ${inp.closest('.bc-cf').innerText.replace(/\s+/g, ' ').trim() || k} = ${Array.isArray(v) ? (v.join(', ') || 'nenhum') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : inp.tagName === 'SELECT' ? inp.selectedOptions[0].text : inp.value}`);
+        status(`configuração: ${(inp.closest('.bc-cf').querySelector(':scope > span')?.innerText || inp.closest('.bc-cf').innerText).replace(/\s+/g, ' ').trim() || k} = ${Array.isArray(v) ? (v.join(', ') || 'nenhum') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : inp.tagName === 'SELECT' ? inp.selectedOptions[0].text : inp.value}`);
         render();
       });
     }
@@ -3128,17 +3151,23 @@
       }
       return melhor;
     }
-    // área "extra" (antes da sua área de caça, depois do contrato): 🗝️ chave > tarefa do dia > Grupo > Bestiário/Coleção
-    function areaExtra() { return (tarefas.chave.ligada && faltaChave?.area) || (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaTrofeu()?.area || null; }
+    // área "extra" (antes da sua área de caça, depois do contrato), na ordem escolhida (padrão: 🗝️ chave > tarefa do dia > Grupo > Bestiário/Coleção)
+    function motivoExtra() {
+      for (const m of ordemAreas()) {
+        if (m === 'chave' && tarefas.chave.ligada && faltaChave?.area) return { area: faltaChave.area, texto: `🗝️ chave: ${faltaChave.nome} (falta${faltaChave.falta > 1 ? 'm' : ''} ${faltaChave.falta})` };
+        if (m === 'tarefa' && missaoAtiva()) return { area: missaoCaca.area, texto: `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)` };
+        if (m === 'grupo' && grupoAtivo() && missaoGrupo.area) return { area: missaoGrupo.area, texto: `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})` };
+        if (m === 'trofeu') { const tr = areaTrofeu(); if (tr?.area) return { area: tr.area, texto: `${tr.fonte} (${tr.area})` }; }
+      }
+      return null;
+    }
+    function areaExtra() { return motivoExtra()?.area || null; }
     function motivoDaCaca() {
       if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
       if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
       if (areaFixaAtiva() && !(CONFIG.areaFixaMissoes && areaExtra())) return `📌 área escolhida (${CONFIG.areaFixa})`;
       if (!areaFixaAtiva() && !areaExtra() && areaDoNivel()) return `🔼 área do seu nível (${areaDoNivel()})`;
-      if (tarefas.chave.ligada && faltaChave) return `🗝️ chave: ${faltaChave.nome} (falta${faltaChave.falta > 1 ? 'm' : ''} ${faltaChave.falta})`;
-      if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
-      if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
-      const tr = areaTrofeu(); if (tr) return `${tr.fonte} (${tr.area})`;
+      const mx = motivoExtra(); if (mx) return mx.texto;
       return 'sua área de caça';
     }
     async function abrirCardDoMenu(guia) {
@@ -4377,7 +4406,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
