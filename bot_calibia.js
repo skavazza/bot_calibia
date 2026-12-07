@@ -683,6 +683,7 @@ A página será recarregada.`)) return;
   const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
   const precisaTrocarArea = () => {
     if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
+    if (tarefas.chave.ligada && !faltaChaveLida && Date.now() - inicioFaltaChave < 60000 && !cacaDoContrato()) return false; // espera saber o que falta para a chave (evita ir e voltar ao ligar)
     if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
     if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
     if (tarefas.chave.ligada && faltaChave?.area && !manualAtiva() && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // 🗝️ bot de chaves: sai da cidade para caçar o espólio que falta
@@ -1260,7 +1261,10 @@ A página será recarregada.`)) return;
       return (!d || (!d.fechada && d.nivel <= nv)) && (k === undefined || k > CONFIG.chavesDeReserva) && !masmorraEmPausa(id);
     });
     if (!ok.length) { status('masmorra: nenhuma marcada com chave'); return; }
-    const id = ok[(ok.indexOf(ultimaMasmorra) + 1) % ok.length];
+    // 🗝️ uma chave marcada pede o espólio que esta masmorra dá (ex.: Selo do Deserto → Masmorra do Deserto): ela vem antes do rodízio
+    const paraChave = masmorraParaChave((await lerEstadoDoJogo(15000).catch(() => null))?.personagem);
+    const id = paraChave && ok.includes(paraChave.id) ? paraChave.id : ok[(ok.indexOf(ultimaMasmorra) + 1) % ok.length];
+    if (paraChave && id === paraChave.id) status(`🗝️ masmorra: indo na ${dungeonsConhecidas.find((d) => d.id === id)?.nome || id} pelo ${nomeDoEspolio(paraChave.item)} (${paraChave.chave})`);
     ultimaMasmorra = id; persistir();
     await entrarNaMasmorra(id);
   }
@@ -1997,10 +2001,27 @@ A página será recarregada.`)) return;
   // vem da Coleção (Conquistas) ou da própria tela da chave no Tom ("CAÇA Fortaleza dos Minotauros").
   const slugEspolio = (n) => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   var areasDosEspolios = salvo.areasDosEspolios || {}; // eslint-disable-line no-var -- id do espólio → área; gravado pelo persistir
-  var faltaChave = null, faltaChaveSemArea = null;      // eslint-disable-line no-var -- usados pela escolha da área, declarada antes
+  var faltaChave = null, faltaChaveSemArea = null, faltaChaveLida = false, inicioFaltaChave = Date.now();      // eslint-disable-line no-var -- usados pela escolha da área, declarada antes
   const itemDaColecao = (id) => stats.colecaoTrofeus?.itens?.find((i) => i.id === id) || null;
   const areaDoEspolio = (id) => itemDaColecao(id)?.area || areasDosEspolios[id] || null;
   const nomeDoEspolio = (id) => itemDaColecao(id)?.nome || areasDosEspolios['nome:' + id] || id.replace(/-/g, ' ');
+  // espólios de "chave em cadeia": não caem na caça, são o prêmio de vencer uma masmorra (dados do jogo)
+  const ESPOLIO_DA_MASMORRA = { 'selo-do-deserto': 'masmorra-ankra', 'pedra-das-almas': 'masmorra-ghostlands', 'ficha-do-lorde-vampiro': 'masmorra-drefia' };
+  // com os bots de chaves e de masmorras ligados: a masmorra que dá o espólio que uma chave marcada ainda pede
+  function masmorraParaChave(p) {
+    if (!tarefas.chave.ligada || !p?.dungeons || !p.bolsa) return null;
+    for (const nome of (masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra])) {
+      const d = p.dungeons[idApiDaMasmorra(nome)];
+      if (!d || !Array.isArray(d.receita)) continue;
+      const itemChave = itemDaChave(masmorrasConhecidas.find((m) => m.nome === nome));
+      if (CONFIG.chavesGuardar > 0 && itemChave && (+p.bolsa[itemChave] || 0) >= CONFIG.chavesGuardar) continue;
+      for (const r of d.receita) {
+        const id = ESPOLIO_DA_MASMORRA[r.item];
+        if (id && r.quantidade - (d.encomenda?.[r.item] || 0) - (+p.bolsa[r.item] || 0) > 0) return { id, item: r.item, chave: nome };
+      }
+    }
+    return null;
+  }
   function calcularFaltaChave(p) {
     if (!tarefas.chave?.ligada || !p?.dungeons || !p.bolsa) { faltaChave = null; faltaChaveSemArea = null; return; }
     const alvos = masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
@@ -2013,7 +2034,7 @@ A página será recarregada.`)) return;
       const itemChave = itemDaChave(masmorrasConhecidas.find((m) => m.nome === nome));
       if (CONFIG.chavesGuardar > 0 && itemChave && (+p.bolsa[itemChave] || 0) >= CONFIG.chavesGuardar) { cheias.push(nome); continue; } // já tem chaves suficientes desta masmorra
       for (const r of d.receita) {
-        if (r.item.startsWith('item-de-')) continue;                   // peça de classe: não tem área certa
+        if (r.item.startsWith('item-de-') || ESPOLIO_DA_MASMORRA[r.item]) continue; // peça de classe (sem área certa) ou espólio de masmorra (o bot de masmorras cuida)
         const falta = r.quantidade - (d.encomenda?.[r.item] || 0) - (+p.bolsa[r.item] || 0);
         if (falta <= 0) continue;                                     // já entregue ou já na mochila
         const area = areaDoEspolio(r.item);
@@ -2027,6 +2048,7 @@ A página será recarregada.`)) return;
       if (achou) break;
     }
     const antes = faltaChave?.area;
+    faltaChaveLida = true;
     faltaChave = achou; faltaChaveSemArea = semArea;
     if (achou && achou.area !== antes) status(`🗝️ chave: falta ${achou.falta} ${achou.nome} — caçando em ${achou.area}`);
     else if (!achou && antes && cheias.length) status(`🗝️ chaves: já tem ${CONFIG.chavesGuardar} de ${cheias.map((n) => n.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')).join(', ')} — volta para a área de sempre`);
