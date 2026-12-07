@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.98
+// @version      1.99
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -244,7 +244,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
         }));
       } catch {}
     };
@@ -708,7 +708,7 @@
       ultimoLugarVisto = lugar;
       if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
       escolhaManual = { area: lugar, ate: Date.now() + CONFIG.areaManualMin * 60000 };
-      if (lugar !== contrato?.area && lugar !== areaExtra()) { areaCaca = lugar; areaDoBot = null; } // vira a sua área de caça
+      if (lugar !== contrato?.area && lugar !== areaExtra() && !areasDeChave.has(lugar)) { areaCaca = lugar; areaDoBot = null; } // vira a sua área de caça (área de chave não vira)
       persistir(); status(`área escolhida por você: ${lugar} — o bot fica aqui por ${CONFIG.areaManualMin} min`);
     }
     // guarda a área onde você caça normalmente (se não for a área do contrato)
@@ -717,8 +717,9 @@
       if (!estaCacando()) return;
       const lugar = lugarAtual();
       if (!lugar) return;
+      if (tarefas.chave.ligada && !faltaChaveLida) return;  // ainda não sabe a área da chave (logo depois de ligar)
       if (!areaCaca) { areaCaca = lugar; persistir(); return; }
-      if (lugar === contrato?.area || lugar === areaExtra() || lugar === areaDoBot || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe (ou para onde o bot levou) não vira área de caça
+      if (lugar === contrato?.area || lugar === areaExtra() || lugar === areaDoBot || areasDeChave.has(lugar) || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe (ou para onde o bot levou) não vira área de caça
       if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
     }
 
@@ -2009,6 +2010,7 @@
     // vem da Coleção (Conquistas) ou da própria tela da chave no Tom ("CAÇA Fortaleza dos Minotauros").
     const slugEspolio = (n) => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     var areasDosEspolios = salvo.areasDosEspolios || {}; // eslint-disable-line no-var -- id do espólio → área; gravado pelo persistir
+    var areasDeChave = new Set(salvo.areasDeChave || []); // eslint-disable-line no-var -- áreas onde o bot já caçou para chaves: não viram a sua área de caça
     var faltaChave = null, faltaChaveSemArea = null, faltaChaveLida = false, inicioFaltaChave = Date.now();      // eslint-disable-line no-var -- usados pela escolha da área, declarada antes
     const itemDaColecao = (id) => stats.colecaoTrofeus?.itens?.find((i) => i.id === id) || null;
     const areaDoEspolio = (id) => itemDaColecao(id)?.area || areasDosEspolios[id] || null;
@@ -2057,6 +2059,7 @@
       }
       const antes = faltaChave?.area;
       faltaChaveLida = true;
+      if (achou && !areasDeChave.has(achou.area)) { areasDeChave.add(achou.area); persistir(); }
       faltaChave = achou; faltaChaveSemArea = semArea;
       if (achou && achou.area !== antes) status(`🗝️ chave: falta ${achou.falta} ${achou.nome} — caçando em ${achou.area}`);
       else if (!achou && antes && cheias.length) status(`🗝️ chaves: já tem ${CONFIG.chavesGuardar} de ${cheias.map((n) => n.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')).join(', ')} — volta para a área de sempre`);
