@@ -32,3 +32,10 @@ Ideias de melhoria anotadas em 02/12/2026. Marque `[x]` quando ficar pronto.
 - [x] Chefe do Mundo e Devorador de Mundos
 - [x] Gráfico por dia nas estatísticas
 - [x] Skins por classe, com prévia
+
+## Ideias guardadas (não fazer por enquanto)
+
+- [ ] **Liberar a aba 🔒 Skins oficiais pelo botão "🎁 Doar presente"** — anotado em 06/12/2026. Hoje a aba só abre com a senha (acesso só do Skavazza), para evitar problema com o jogo por trocar skins pagas por presente. Se um dia for liberar:
+  - Em `abrirPresente()`, depois de preencher "Skavazza" na Loja → Presentear, o bot continua olhando a tela enquanto espera (`esperandoPresente()`).
+  - Quando o jogo mostrar a mensagem de presente enviado, o bot grava `localStorage['botCalibia.oficiais.ok'] = '1'`, a mesma marca da senha, e avisa "🔓 Obrigado! Skins oficiais liberadas".
+  - Ponto fraco: dá para burlar, porque o código é público e a pessoa pode abrir a tela sem concluir o envio. Para confirmar de verdade, combinar com uma lista `skins/doadores.json` no GitHub, lida como a `skins/skins.json`. Na conta Skavazza, o bot avisaria "🎁 presente recebido de Fulano" para você pôr o nome na lista. Depois de alguns dias, a aba só continuaria liberada para quem estivesse nela.
