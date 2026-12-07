@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.95
+// @version      1.96
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -47,6 +47,7 @@
       tentativasSemBotao: 4,
       vendaACadaMin: 10,             // de quanto em quanto tempo roda a venda
       chaveACadaMin: 5,              // de quanto em quanto tempo tenta entregar no Tom
+      chavesGuardar: 5,              // 🗝️ para de caçar o espólio de uma chave quando já tem estas chaves dela na mochila (0 = sem limite)
       masmorra: 'Masmorra do Deserto',
       reservaPorClasse: 2,           // itens de guerreiro/arqueiro/mago guardados para a chave
       vereditosParaVender: ['detalhe-item__veredito--pior', 'detalhe-item__veredito--classe'],
@@ -355,6 +356,7 @@
           <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
           <div class="bc-cf"><span>Doação à coleção</span><input type="number" min="1" max="240" data-cfg="colecaoACadaMin"></div>
           <div class="bc-cf"><span>Entrega de chaves</span><input type="number" min="1" max="240" data-cfg="chaveACadaMin"></div>
+          <div class="bc-cf"><span title="Com o bot de chaves ligado, ele vai caçar onde cai o espólio que falta. Quando já tiver esta quantidade de chaves daquela masmorra na mochila, ele para de caçar para ela e volta para a área de sempre; quando as chaves forem gastas e ficarem abaixo disso, volta a caçar para ela. 0 = sem limite.">🗝️ Parar de caçar para a chave com</span><input type="number" min="0" max="99" data-cfg="chavesGuardar"></div>
           <div class="bc-cf"><span>Entrada em masmorra</span><input type="number" min="1" max="240" data-cfg="masmorraACadaMin"></div>
           <div class="bc-cf"><span>Checagem de contrato</span><input type="number" min="1" max="240" data-cfg="contratoACadaMin"></div>
           <div class="bc-cf"><span title="Ligado: o bot faz o Chefe do dia antes de qualquer outro, mesmo sem marcar 'fazer' nele. Desligado: só faz os chefes marcados (o do dia entra no rodízio se estiver marcado).">Sempre fazer o Chefe do dia</span><input type="checkbox" data-cfg="chefeDoDia"></div>
@@ -2002,9 +2004,12 @@
       const alvos = masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
       const nv = p.nivel || meuNivel();
       let achou = null, semArea = null;
+      const cheias = [];
       for (const nome of alvos) {
         const d = p.dungeons[idApiDaMasmorra(nome)];
         if (!d || !Array.isArray(d.receita)) continue;
+        const itemChave = itemDaChave(masmorrasConhecidas.find((m) => m.nome === nome));
+        if (CONFIG.chavesGuardar > 0 && itemChave && (+p.bolsa[itemChave] || 0) >= CONFIG.chavesGuardar) { cheias.push(nome); continue; } // já tem chaves suficientes desta masmorra
         for (const r of d.receita) {
           if (r.item.startsWith('item-de-')) continue;                   // peça de classe: não tem área certa
           const falta = r.quantidade - (d.encomenda?.[r.item] || 0) - (+p.bolsa[r.item] || 0);
@@ -2022,6 +2027,14 @@
       const antes = faltaChave?.area;
       faltaChave = achou; faltaChaveSemArea = semArea;
       if (achou && achou.area !== antes) status(`🗝️ chave: falta ${achou.falta} ${achou.nome} — caçando em ${achou.area}`);
+      else if (!achou && antes && cheias.length) status(`🗝️ chaves: já tem ${CONFIG.chavesGuardar} de ${cheias.map((n) => n.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')).join(', ')} — volta para a área de sempre`);
+    }
+    // com o bot de chaves ligado, relê o servidor pelo menos a cada 60 s (a área da chave depende da mochila de agora)
+    let lendoFaltaChave = false;
+    function vigiarFaltaChave() {
+      if (!tarefas.chave.ligada || pausado || lendoFaltaChave || (estadoJogo && Date.now() - estadoJogoEm < 60000)) return;
+      lendoFaltaChave = true;
+      lerEstadoDoJogo(60000).catch(() => null).finally(() => { lendoFaltaChave = false; });
     }
     // espólios das chaves marcadas: a venda e a doação à Coleção não levam (só com o bot de chaves ligado)
     function espoliosDasChaves() {
@@ -4294,7 +4307,7 @@
       ['caca', '🎯 Caça e missões', [['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
-      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
+      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
             ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
@@ -4584,7 +4597,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
