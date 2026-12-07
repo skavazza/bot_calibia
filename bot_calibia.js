@@ -917,7 +917,7 @@ A página será recarregada.`)) return;
     }
     status(`indo no Tom (${nome})…`);
     await abrirTelaDaChave(nome);
-    try { guardarAreasDaTelaDaChave(); } catch (e) { console.error('[bot-calibia]', e); }
+    try { guardarAreasDaTelaDaChave(nome); } catch (e) { console.error('[bot-calibia]', e); }
     let info = lerTelaDaChave();
     const chavesAntes = info.chaves;
     let entregas = 0;
@@ -2001,6 +2001,7 @@ A página será recarregada.`)) return;
         const falta = r.quantidade - (d.encomenda?.[r.item] || 0) - (+p.bolsa[r.item] || 0);
         if (falta <= 0) continue;                                     // já entregue ou já na mochila
         const area = areaDoEspolio(r.item);
+        if (area === '-') continue;                                   // não cai em área de caça (ex.: Selo do Deserto vem da masmorra)
         if (!area) { semArea = semArea || { masmorra: nome, item: r.item }; continue; }
         const a = catalogoJogo?.areas?.find((x) => x.nome === area);
         if (a?.niveis?.min > nv) continue;                            // área acima do seu nível
@@ -2024,12 +2025,15 @@ A página será recarregada.`)) return;
     return nomes;
   }
   // tela da chave no Tom: "Chifre de Minotauro / CAÇA Fortaleza dos Minotauros · incomum" → guarda a área de cada espólio
-  function guardarAreasDaTelaDaChave() {
+  function guardarAreasDaTelaDaChave(masmorra) {
     let mudou = false;
     for (const m of textoTela().matchAll(/([^\n]+)\n\s*CAÇA\s*\n?\s*([^\n·]+?)\s*·/g)) {
       const nome = m[1].trim(), area = m[2].trim(), id = slugEspolio(nome);
       if (id && area && areasDosEspolios[id] !== area) { areasDosEspolios[id] = area; areasDosEspolios['nome:' + id] = nome; mudou = true; }
     }
+    // o que faltava sem área e a tela também não mostra "CAÇA": não vem da caça (ex.: espólio de masmorra); não volta ao Tom por ele
+    const sem = faltaChaveSemArea;
+    if (sem && sem.masmorra === masmorra && !areasDosEspolios[sem.item] && !itemDaColecao(sem.item)) { areasDosEspolios[sem.item] = '-'; mudou = true; }
     if (mudou) persistir();
   }
 
