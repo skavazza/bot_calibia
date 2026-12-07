@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.96
+// @version      1.97
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -299,7 +299,7 @@
         #bot-calibia-painel .bc-cf input[type=text]{flex:1;min-width:0;background:#2a2118;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px}
         #bot-calibia-painel .bc-cf small{opacity:.6;font-size:10px}
       </style>
-      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia${NOME_HEROI ? ` <small style="font-weight:400;opacity:.75">· ${NOME_HEROI}</small>` : ''}</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-info" title="Informações (área, ouro, coroas, online…)">ℹ️</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
+      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia${NOME_HEROI ? ` <small style="font-weight:400;opacity:.75">· ${NOME_HEROI}</small>` : ''}</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-info" title="Informações (área, ouro, coroas, online…)">ℹ️</button><button class="bc-ico bc-log" title="Histórico: as últimas 50 mensagens do bot">📜</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
       <div class="bc-corpo"><div class="bc-aviso" style="display:none"></div>
         <h4>🎁 Baús</h4>
         <button class="bc-toggle" data-t="baus">DESLIGADO</button>
@@ -421,7 +421,17 @@
 
     const infoBloco = painel.querySelector('.bc-info-bloco'); infoBloco.remove(); // ℹ️ mora na janela de informações
     const el = (s) => painel.querySelector(s) || infoBloco.querySelector(s);
-    const status = (txt) => { el('.bc-status').textContent = `${new Date().toLocaleTimeString().slice(0, 5)} · ${txt}`; console.log('[bot-calibia]', txt); };
+    // 📜 histórico do status: as últimas 50 mensagens, guardadas por herói (sobrevivem ao recarregar)
+    const CHAVE_LOG = `botCalibia.log:${NOME_HEROI || '?'}`;
+    const logStatus = (() => { try { const l = JSON.parse(localStorage.getItem(CHAVE_LOG)); return Array.isArray(l) ? l : []; } catch { return []; } })();
+    function registrarStatus(txt) {
+      const ult = logStatus[logStatus.length - 1];
+      if (ult && ult.t === txt) { ult.n = (ult.n || 1) + 1; ult.q = Date.now(); } // repetida: só conta
+      else { logStatus.push({ q: Date.now(), t: String(txt) }); if (logStatus.length > 50) logStatus.splice(0, logStatus.length - 50); }
+      if (!apagando) try { localStorage.setItem(CHAVE_LOG, JSON.stringify(logStatus)); } catch {}
+      try { renderJanelaLog(); } catch {}
+    }
+    const status = (txt) => { el('.bc-status').textContent = `${new Date().toLocaleTimeString().slice(0, 5)} · ${txt}`; console.log('[bot-calibia]', txt); registrarStatus(txt); };
     const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : n ?? '—');
 
     // ---------- agendador ----------
@@ -1528,7 +1538,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -2709,6 +2719,44 @@
       desenhouEst = ''; renderJanelaEst();
     }
     // ---------- ℹ️ Janela de informações: área, motivo da caça, evento, Chefe do Mundo, online, ouro e coroas ----------
+    // ---------- 📜 janela do histórico ----------
+    let janelaLog = null, logDesenhado = '';
+    const escLog = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const HTML_JANELA_LOG = `<style>
+    .jl{font:12px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
+    .jl h3{margin:0 -12px 6px;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
+    .jl .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+    .jl .lista{max-height:360px;overflow:auto}
+    .jl .ln{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #8a6a2f22;user-select:text}
+    .jl .ln b{color:#ffd36b;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .jl .ln small{opacity:.6;white-space:nowrap}
+    .jl .dica{font-size:11px;opacity:.7;margin-top:6px}
+    </style><div class="jl"><h3><span>📜 Histórico · ${escLog(NOME_HEROI || 'Bot Calibia')}</span><span><button class="x" data-jl="copiar" title="Copiar o histórico">📋</button><button class="x" data-jl="fechar" title="Fechar">✕</button></span></h3><div class="lista" data-jl="lista"></div><div class="dica">As últimas 50 mensagens do bot, a mais nova em cima. Ficam guardadas neste navegador, mesmo depois de recarregar a página.</div></div>`;
+    const horaLog = (q) => { const d = new Date(q), hoje = d.toDateString() === new Date().toDateString(); return (hoje ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('pt-BR'); };
+    const textoLog = () => logStatus.slice().reverse().map((x) => `${horaLog(x.q)} · ${x.t}${x.n > 1 ? ` (×${x.n})` : ''}`).join('\n');
+    function renderJanelaLog() {
+      if (!janelaLog) return;
+      const chave = logStatus.length + '|' + (logStatus[logStatus.length - 1]?.q || 0);
+      if (chave === logDesenhado) return;
+      logDesenhado = chave;
+      const lista = janelaLog.raiz.querySelector('[data-jl="lista"]');
+      lista.innerHTML = logStatus.length ? logStatus.slice().reverse().map((x) => `<div class="ln"><b>${horaLog(x.q)}</b><span>${escLog(x.t)}${x.n > 1 ? ` <small>×${x.n}</small>` : ''}</span></div>`).join('') : '<div class="dica">Nenhuma mensagem ainda.</div>';
+    }
+    async function abrirJanelaLog() {
+      if (janelaLog) { fecharJanelaLog(); return; } // 📜 abre e fecha
+      janelaLog = await criarJanela('bot-calibia-janela-log', 420, 440, HTML_JANELA_LOG, () => { janelaLog = null; }, { naPagina: true });
+      logDesenhado = '';
+      janelaLog.raiz.addEventListener('click', async (e) => {
+        if (e.target.closest('[data-jl="fechar"]')) fecharJanelaLog();
+        else if (e.target.closest('[data-jl="copiar"]')) { try { await navigator.clipboard.writeText(textoLog()); status('histórico copiado'); } catch { status('não deu para copiar o histórico'); } }
+      });
+      renderJanelaLog();
+    }
+    function fecharJanelaLog() { if (!janelaLog) return; janelaLog.raiz.remove(); janelaLog = null; }
+    el('.bc-log').addEventListener('click', () => abrirJanelaLog());
+    el('.bc-status').style.cursor = 'pointer'; el('.bc-status').title = 'Ver o histórico (📜)';
+    el('.bc-status').addEventListener('click', () => { if (!janelaLog) abrirJanelaLog(); });
+
     let janelaInfo = null, infoLidaEm = 0, lendoInfo = false;
     const HTML_JANELA_INFO = `<style>
     .ji{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
