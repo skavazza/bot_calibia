@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.92
+// @version      1.93
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -243,7 +243,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes,
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios,
         }));
       } catch {}
     };
@@ -798,6 +798,7 @@
       const j = await lerJson(`/api/v1/personagens/${id}/caca`);
       if (!j?.personagem) return null;
       estadoJogo = j; estadoJogoEm = Date.now();
+      try { calcularFaltaChave(j.personagem); } catch (e) { console.error('[bot-calibia]', e); }
       return j;
     }
     // catálogo do jogo (áreas com nome e níveis): não muda durante a sessão
@@ -918,12 +919,13 @@
     async function fazerChaveDe(nome) {
       // 📡 nada na mochila do que falta entregar: nem abre o Tom
       const p = await sincronizarChavesAgora().catch(() => null);
-      if (chaveTemEntrega(nome, p) === false) {
+      if (chaveTemEntrega(nome, p) === false && faltaChaveSemArea?.masmorra !== nome) {
         const m = masmorrasConhecidas.find((x) => x.nome === nome);
         return `${nome.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')}: nada para entregar (${m ? `${m.entregues}/${m.total}` : '—'})`;
       }
       status(`indo no Tom (${nome})…`);
       await abrirTelaDaChave(nome);
+      try { guardarAreasDaTelaDaChave(); } catch (e) { console.error('[bot-calibia]', e); }
       let info = lerTelaDaChave();
       const chavesAntes = info.chaves;
       let entregas = 0;
@@ -1134,7 +1136,7 @@
       if (!(await esperar(() => $$('.linha-espolio').some(visivel) && visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela de espólios não abriu');
       await sleep(300);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas()].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => n.toLowerCase());
       const alvos = $$('.linha-espolio').filter(visivel).map(lerLinhaEspolio)
         .filter((e) => e.nome && !e.travado && raridades[e.raridade] && !protegidos.includes(e.nome.toLowerCase()));
       if (soSimular) return alvos.map((e) => `${e.nome} (${e.raridade}, ${e.qtd})`);
@@ -1204,7 +1206,7 @@
       if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('coleção não abriu');
       await sleep(400);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas()].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => n.toLowerCase());
       const idsListados = $$('[data-guia="colecao-espolio"]').filter(visivel).map(idDaLinha); // o que a coleção aceita agora
       const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
         .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
@@ -1985,6 +1987,60 @@
       if (!(await esperar(() => $$('.linha-encomenda').some(visivel)))) throw new Error('lista de chaves não abriu');
       await sleep(300);
     }
+    // ---------- 🗝️ Caçar para as chaves: com o bot de chaves ligado, caça onde cai o espólio que falta ----------
+    // A receita e o que já foi entregue vêm do servidor (dungeons[…].receita/encomenda); a área de cada espólio
+    // vem da Coleção (Conquistas) ou da própria tela da chave no Tom ("CAÇA Fortaleza dos Minotauros").
+    const slugEspolio = (n) => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    var areasDosEspolios = salvo.areasDosEspolios || {}; // eslint-disable-line no-var -- id do espólio → área; gravado pelo persistir
+    var faltaChave = null, faltaChaveSemArea = null;      // eslint-disable-line no-var -- usados pela escolha da área, declarada antes
+    const itemDaColecao = (id) => stats.colecaoTrofeus?.itens?.find((i) => i.id === id) || null;
+    const areaDoEspolio = (id) => itemDaColecao(id)?.area || areasDosEspolios[id] || null;
+    const nomeDoEspolio = (id) => itemDaColecao(id)?.nome || areasDosEspolios['nome:' + id] || id.replace(/-/g, ' ');
+    function calcularFaltaChave(p) {
+      if (!tarefas.chave?.ligada || !p?.dungeons || !p.bolsa) { faltaChave = null; faltaChaveSemArea = null; return; }
+      const alvos = masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
+      const nv = p.nivel || meuNivel();
+      let achou = null, semArea = null;
+      for (const nome of alvos) {
+        const d = p.dungeons[idApiDaMasmorra(nome)];
+        if (!d || !Array.isArray(d.receita)) continue;
+        for (const r of d.receita) {
+          if (r.item.startsWith('item-de-')) continue;                   // peça de classe: não tem área certa
+          const falta = r.quantidade - (d.encomenda?.[r.item] || 0) - (+p.bolsa[r.item] || 0);
+          if (falta <= 0) continue;                                     // já entregue ou já na mochila
+          const area = areaDoEspolio(r.item);
+          if (!area) { semArea = semArea || { masmorra: nome, item: r.item }; continue; }
+          const a = catalogoJogo?.areas?.find((x) => x.nome === area);
+          if (a?.niveis?.min > nv) continue;                            // área acima do seu nível
+          achou = { masmorra: nome, item: r.item, nome: nomeDoEspolio(r.item), area, falta };
+          break;
+        }
+        if (achou) break;
+      }
+      const antes = faltaChave?.area;
+      faltaChave = achou; faltaChaveSemArea = semArea;
+      if (achou && achou.area !== antes) status(`🗝️ chave: falta ${achou.falta} ${achou.nome} — caçando em ${achou.area}`);
+    }
+    // espólios das chaves marcadas: a venda e a doação à Coleção não levam (só com o bot de chaves ligado)
+    function espoliosDasChaves() {
+      const p = estadoJogo?.personagem;
+      if (!tarefas.chave?.ligada || !p?.dungeons) return [];
+      const nomes = [];
+      for (const nome of (masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra])) {
+        for (const r of p.dungeons[idApiDaMasmorra(nome)]?.receita || []) if (!r.item.startsWith('item-de-')) nomes.push(nomeDoEspolio(r.item));
+      }
+      return nomes;
+    }
+    // tela da chave no Tom: "Chifre de Minotauro / CAÇA Fortaleza dos Minotauros · incomum" → guarda a área de cada espólio
+    function guardarAreasDaTelaDaChave() {
+      let mudou = false;
+      for (const m of textoTela().matchAll(/([^\n]+)\n\s*CAÇA\s*\n?\s*([^\n·]+?)\s*·/g)) {
+        const nome = m[1].trim(), area = m[2].trim(), id = slugEspolio(nome);
+        if (id && area && areasDosEspolios[id] !== area) { areasDosEspolios[id] = area; areasDosEspolios['nome:' + id] = nome; mudou = true; }
+      }
+      if (mudou) persistir();
+    }
+
     // ---------- 📡 chaves e masmorras pelo servidor ----------
     // nome da masmorra → id do servidor (ankra, mintwallin…) e item da chave na mochila (pela imagem: chave-do-deserto…)
     const idApiDaMasmorra = (nome) => (dungeonsConhecidas.find((d) => d.nome === nome)?.id || '').replace(/^masmorra-/, '') || null;
@@ -2981,13 +3037,14 @@
       }
       return melhor;
     }
-    // área "extra" (antes da sua área de caça, depois do contrato): tarefa do dia > Grupo > Bestiário/Coleção
-    function areaExtra() { return (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaTrofeu()?.area || null; }
+    // área "extra" (antes da sua área de caça, depois do contrato): 🗝️ chave > tarefa do dia > Grupo > Bestiário/Coleção
+    function areaExtra() { return (tarefas.chave.ligada && faltaChave?.area) || (missaoAtiva() && missaoCaca.area) || (grupoAtivo() && missaoGrupo.area) || areaTrofeu()?.area || null; }
     function motivoDaCaca() {
       if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
       if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
       if (areaFixaAtiva() && !(CONFIG.areaFixaMissoes && areaExtra())) return `📌 área escolhida (${CONFIG.areaFixa})`;
       if (!areaFixaAtiva() && !areaExtra() && areaDoNivel()) return `🔼 área do seu nível (${areaDoNivel()})`;
+      if (tarefas.chave.ligada && faltaChave) return `🗝️ chave: ${faltaChave.nome} (falta${faltaChave.falta > 1 ? 'm' : ''} ${faltaChave.falta})`;
       if (missaoAtiva()) return `tarefa do dia (${Math.floor(missaoCaca.feito)}/${missaoCaca.meta} min)`;
       if (grupoAtivo()) return `missão do grupo (${fmt(missaoGrupo.feito)}/${fmt(missaoGrupo.meta)})`;
       const tr = areaTrofeu(); if (tr) return `${tr.fonte} (${tr.area})`;
