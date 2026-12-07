@@ -673,6 +673,7 @@ A página será recarregada.`)) return;
     if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
     if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
     if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
+    if (tarefas.chave.ligada && faltaChave?.area && !manualAtiva() && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // 🗝️ bot de chaves: sai da cidade para caçar o espólio que falta
     return estaCacando() && lugarAtual() !== areaAlvo();
   };
 

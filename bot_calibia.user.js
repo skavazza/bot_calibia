@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.94
+// @version      1.95
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -681,6 +681,7 @@
       if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
       if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
       if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
+      if (tarefas.chave.ligada && faltaChave?.area && !manualAtiva() && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // 🗝️ bot de chaves: sai da cidade para caçar o espólio que falta
       return estaCacando() && lugarAtual() !== areaAlvo();
     };
 
