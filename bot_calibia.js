@@ -302,7 +302,7 @@
       <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
       <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
       <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-      <div class="bc-info-bloco"><div class="bc-linha"><span>💰 Ouro</span><b data-v2="ouroHeroi">—</b></div><div class="bc-linha"><span>👑 Coroas da conta</span><b data-v2="coroas">—</b></div><div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div><div class="bc-dica" data-v2="infoQuando" style="margin-top:8px"></div></div>
+      <div class="bc-info-bloco"><div class="bc-linha"><span>💰 Ouro</span><b data-v2="ouroHeroi">—</b></div><div class="bc-linha"><span>👑 Coroas da conta</span><b data-v2="coroas">—</b></div><div class="bc-linha"><span>⭐ VIP</span><b data-v2="vip">—</b></div><div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div><div class="bc-dica" data-v2="infoQuando" style="margin-top:8px"></div></div>
 
       <div class="bc-sep"></div>
       <h4>💰 Venda de equipamentos</h4>
@@ -2617,6 +2617,16 @@
   .ji .bc-linha b{color:#ffd36b;text-align:right}
   .ji .bc-dica{font-size:11px;opacity:.7}
   </style><div class="ji"><h3><span>ℹ️ Informações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><span><button class="x" data-ji="ler" title="Ler ouro e coroas agora">↻</button><button class="x" data-ji="fechar" title="Fechar">✕</button></span></h3><div data-ji="slot"></div></div>`;
+  // ⭐ VIP (premium do jogo): { ativo, desde, ate } em milissegundos
+  function textoVip(pr) {
+    if (!pr || typeof pr !== 'object' || !(+pr.ate > 0)) return null;
+    const ate = new Date(+pr.ate), dia = ate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), hora = ate.toLocaleTimeString('pt-BR').slice(0, 5);
+    const falta = +pr.ate - Date.now();
+    if (!pr.ativo || falta <= 0) return { texto: `sem VIP (acabou em ${dia})`, dica: `O VIP acabou em ${dia} às ${hora}.` };
+    const dias = Math.floor(falta / 86400000), horas = Math.floor((falta % 86400000) / 3600000);
+    const quanto = dias > 0 ? `${dias} dia${dias > 1 ? 's' : ''}${horas ? ` e ${horas} h` : ''}` : horas > 0 ? `${horas} h` : `${Math.max(1, Math.round(falta / 60000))} min`;
+    return { texto: `${quanto} (até ${dia})`, dica: `O VIP vai até ${dia} às ${hora}.` };
+  }
   async function lerOuroECoroas(forcar) { // pelas consultas do jogo (só leitura); se não der, fica o último valor
     if (lendoInfo || (!forcar && Date.now() - infoLidaEm < 30000)) return;
     lendoInfo = true; infoLidaEm = Date.now();
@@ -2625,7 +2635,8 @@
       const ouro = est?.personagem?.ouro, coroas = loja?.coroas;
       if (typeof ouro === 'number') el('[data-v2="ouroHeroi"]').textContent = fmt(ouro);
       if (typeof coroas === 'number') el('[data-v2="coroas"]').textContent = fmt(coroas);
-      el('[data-v2="infoQuando"]').textContent = `Ouro e coroas lidos às ${new Date().toLocaleTimeString().slice(0, 5)}${typeof ouro === 'number' && typeof coroas === 'number' ? '' : ' (alguma consulta não respondeu)'} · atualiza a cada 30 s com a janela aberta.`;
+      const vip = textoVip(est?.personagem?.premium); if (vip) { const b = el('[data-v2="vip"]'); b.textContent = vip.texto; b.title = vip.dica; }
+      el('[data-v2="infoQuando"]').textContent = `Ouro, coroas e VIP lidos às ${new Date().toLocaleTimeString().slice(0, 5)}${typeof ouro === 'number' && typeof coroas === 'number' ? '' : ' (alguma consulta não respondeu)'} · atualiza a cada 30 s com a janela aberta.`;
     } finally { lendoInfo = false; }
   }
   async function abrirJanelaInfo() {
