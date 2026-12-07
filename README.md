@@ -173,6 +173,7 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 - **Chefe do Mundo:** a luta é no domingo 20h30, no servidor, com a preparação salva até 20h. O painel mostra o chefe da semana, a sua sala e a postura; no sábado/domingo o bot avisa se você estiver sem sala ou com sala incompleta. No **Devorador de Mundos** faz o ataque do dia e pega o prêmio.
 - **Outro bot no personagem:** se a mesma conta estiver com o bot em outra aba deste navegador, a aba mais nova pausa. Se o herói trocar de lugar duas vezes sem este bot e sem você mexer (outro navegador/computador), este bot pausa e avisa. Se foi você, é só retomar ▶️.
 - **Levar as configurações para outro navegador:** ⚙️ → 💾 *Backup* → **📋 copiar** num navegador e **📥 colar configurações** no outro (mesmo personagem). Contadores e histórico do navegador de destino ficam; *colar tudo* troca também os contadores.
+- **Começar do zero:** ⚙️ → 💾 *Backup* → **🧹 apagar tudo e reiniciar** apaga tudo o que o bot guardou neste navegador para o herói aberto (configurações, tarefas ligadas, contadores, histórico, posição das janelas) e recarrega a página; o bot volta como na primeira vez. Os outros heróis não mudam, e nada muda no jogo. Para voltar só as configurações, use **restaurar padrões**. Quem usa o bot pelo Console precisa colar o código de novo depois da recarga.
 - **📊 Estatísticas:** gráfico por dia (XP/h, ouro, itens, baús, espólios, marcas, chefes, masmorras) de 7, 14 ou 30 dias, com média e melhor dia.
 
 ### 🧙 Skins do herói

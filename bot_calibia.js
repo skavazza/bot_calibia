@@ -227,7 +227,9 @@
   const eventos = salvo.eventos || {};        // eventos do Menu: { nome: { aberto, info, quando } }
   let revisouPrecos = salvo.revisouPrecos || 0;
   let colecaoVista = salvo.colecaoVista || null; // 📡 o que a Coleção aceitou na última visita: { aceitos: {id: qtd que ficou na mochila}, fora: [ids], quando }
+  let apagando = false; // 🧹 apagar tudo: nada mais é gravado até a página recarregar
   const persistir = () => {
+    if (apagando) return;
     try {
       localStorage.setItem(CHAVE, JSON.stringify({
         baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
@@ -401,7 +403,7 @@
         <div class="bc-diag-bloco"><style>.bc-diag-bloco .dg-l{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 2px;border-bottom:1px solid #8a6a2f33;font-size:12.5px}.bc-diag-bloco .dg-l b{white-space:nowrap}.bc-diag-bloco .dg-i{font-size:11.5px;opacity:.75;margin:6px 0}.bc-diag-bloco .bc-diag-lista{margin-top:4px}</style><div class="bc-dica">Testa as consultas públicas que o jogo faz ao servidor (só leitura) e mostra se respondem, o tempo e o tamanho. Serve para ver se o servidor está no ar ou lento.</div><div class="bc-acoes"><button class="bc-link" data-a="diag-testar">▶ Testar agora</button><button class="bc-link" data-a="diag-copiar">copiar relatório</button></div><div class="bc-diag-lista" data-diag="lista"><div class="dg-i">Clique em «Testar agora» para consultar o servidor.</div></div></div><h5>💾 Backup</h5>
         <div class="bc-dica">Para usar as mesmas configurações em outro navegador (ex.: Chrome ↔ navegador do app): <b>copiar</b> aqui e <b>colar</b> lá, no mesmo personagem.</div>
         <div class="bc-acoes"><button class="bc-link" data-a="cfg-exportar">📋 copiar</button><button class="bc-link" data-a="cfg-importar" title="Configurações, módulos ligados, listas e escolhas (chefes, masmorras…). Contadores e histórico daqui ficam.">📥 colar configurações</button><button class="bc-link" data-a="cfg-importar-tudo" title="Troca tudo, inclusive contadores e histórico">colar tudo</button></div>
-        <div class="bc-acoes"><button class="bc-link" data-a="cfg-padrao">restaurar padrões</button><button class="bc-link" data-a="cfg-fechar">fechar</button></div>
+        <div class="bc-acoes"><button class="bc-link" data-a="cfg-padrao" title="Só as configurações voltam ao padrão. Tarefas ligadas, contadores, histórico e posição das janelas ficam.">restaurar padrões</button><button class="bc-link" data-a="cfg-apagar" title="Apaga TUDO o que o bot guardou neste navegador para este herói (configurações, tarefas ligadas, contadores, histórico, janelas) e recarrega a página. O bot volta como na primeira vez. Nada muda no jogo.">🧹 apagar tudo e reiniciar</button><button class="bc-link" data-a="cfg-fechar">fechar</button></div>
       </div>
       <div class="bc-status">—</div>
     </div>`;
@@ -590,6 +592,23 @@
   }
   el('.bc-cfg').addEventListener('click', () => abrirJanelaCfg());
   el('[data-a="cfg-fechar"]')?.addEventListener('click', () => fecharJanelaCfg());
+  el('[data-a="cfg-apagar"]').addEventListener('click', () => {
+    const quem = NOME_HEROI || 'este herói';
+    if (!confirm(`Apagar TUDO o que o bot guardou neste navegador para ${quem}?
+
+Configurações, tarefas ligadas, contadores, histórico e posição das janelas voltam ao padrão, como na primeira vez. Os outros heróis não mudam.
+
+Nada muda no jogo: herói, itens, ouro e coroas ficam no servidor.
+
+A página será recarregada.`)) return;
+    try { api.destruir(); } catch (e) { console.error('[bot-calibia]', e); }
+    apagando = true;
+    const sufixo = NOME_HEROI ? ':' + NOME_HEROI : null;
+    for (const k of Object.keys(localStorage)) {
+      if (k === CHAVE || k === CHAVE_ANTIGA || k === 'botBaus.v1' || (sufixo && k.startsWith('botCalibia') && k.endsWith(sufixo))) { try { localStorage.removeItem(k); } catch {} } // as 2 antigas também: senão o herói herdaria delas
+    }
+    location.reload();
+  });
   el('[data-a="cfg-padrao"]').addEventListener('click', () => {
     if (!confirm('Voltar todas as configurações para o padrão?')) return;
     for (const k of Object.keys(configSalva)) { CONFIG[k] = JSON.parse(JSON.stringify(CONFIG_PADRAO[k])); delete configSalva[k]; }
