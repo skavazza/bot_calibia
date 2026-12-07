@@ -41,6 +41,7 @@ Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os cont
 O painel pode ser arrastado pela barra de título e minimizado no **–**. No topo ficam também:
 
 - **⏸️ / ▶️ Pausar tudo**: nenhuma tarefa nova começa até você retomar (a que estiver em andamento termina). O topo do painel fica vermelho enquanto está pausado.
+- **ℹ️ Informações**: o ícone ℹ️ no topo do painel abre uma janela com o ouro do herói, as coroas da conta (lidos pelas consultas do jogo, a cada 30 s com a janela aberta), a área de caça, para que o bot está caçando, o evento, o Chefe do Mundo e os jogadores online.
 - **📊 Estatísticas**: uma tabela com o que o bot fez em cada dia (baús, itens e ouro, espólios e Marcas, masmorras vencidas/perdidas, chefes, chaves) e o XP/h e ouro/h da caça atual, lidos do jogo. Guarda até 30 dias.
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
@@ -197,4 +198,4 @@ Outra forma de apoiar: adicione o **Skavazza**, criador do bot, à sua lista de 
 
 Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, desde que mantenha o aviso de copyright. O software é fornecido "como está", sem garantias.
 
-| `mostrarOnline` | true | 👥 Mostra no painel quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |
+| `mostrarOnline` | true | 👥 Mostra na janela ℹ️ Informações quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |

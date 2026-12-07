@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      1.87
+// @version      1.88
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -293,7 +293,7 @@
         #bot-calibia-painel .bc-cf input[type=text]{flex:1;min-width:0;background:#2a2118;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:1px 4px}
         #bot-calibia-painel .bc-cf small{opacity:.6;font-size:10px}
       </style>
-      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia${NOME_HEROI ? ` <small style="font-weight:400;opacity:.75">· ${NOME_HEROI}</small>` : ''}</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
+      <div class="bc-topo"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated"><span>Bot Calibia${NOME_HEROI ? ` <small style="font-weight:400;opacity:.75">· ${NOME_HEROI}</small>` : ''}</span><button class="bc-ico bc-pausa" title="Pausar todas as tarefas">⏸️</button><button class="bc-ico bc-info" title="Informações (área, ouro, coroas, online…)">ℹ️</button><button class="bc-ico bc-est" title="Estatísticas">📊</button><button class="bc-cfg" title="Configurações">⚙️</button><button class="bc-min" title="Minimizar">–</button></div>
       <div class="bc-corpo"><div class="bc-aviso" style="display:none"></div>
         <h4>🎁 Baús</h4>
         <button class="bc-toggle" data-t="baus">DESLIGADO</button>
@@ -307,7 +307,7 @@
         <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
         <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-        <div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div>
+        <div class="bc-info-bloco"><div class="bc-linha"><span>💰 Ouro</span><b data-v2="ouroHeroi">—</b></div><div class="bc-linha"><span>👑 Coroas da conta</span><b data-v2="coroas">—</b></div><div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div><div class="bc-dica" data-v2="infoQuando" style="margin-top:8px"></div></div>
 
         <div class="bc-sep"></div>
         <h4>💰 Venda de equipamentos</h4>
@@ -409,7 +409,8 @@
       </div>`;
     document.body.appendChild(painel);
 
-    const el = (s) => painel.querySelector(s);
+    const infoBloco = painel.querySelector('.bc-info-bloco'); infoBloco.remove(); // ℹ️ mora na janela de informações
+    const el = (s) => painel.querySelector(s) || infoBloco.querySelector(s);
     const status = (txt) => { el('.bc-status').textContent = `${new Date().toLocaleTimeString().slice(0, 5)} · ${txt}`; console.log('[bot-calibia]', txt); };
     const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : n ?? '—');
 
@@ -1497,7 +1498,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -1735,6 +1736,7 @@
         document.body.appendChild(raiz);
       }
       raiz.innerHTML = html;
+      opcoes.preencher?.(raiz); // conteúdo que entra antes de medir (senão parece que você redimensionou a janela)
       if (!win) { // arrastar pela barra de título
         raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
           if (e.target.closest('button') || raiz.dataset.fixo === '1') return; // 📌 fixada: não arrasta
@@ -1743,9 +1745,9 @@
           const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardarPos(); };
           addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
         });
-        const guardarPos = () => { stats.posJanelas[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, ...(raiz.dataset.redim ? { w: raiz.offsetWidth, h: raiz.offsetHeight } : (stats.posJanelas[id]?.w ? { w: stats.posJanelas[id].w, h: stats.posJanelas[id].h } : {})) }; persistir(); };
+        const guardarPos = () => { if (!raiz.isConnected) return; stats.posJanelas[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, ...(raiz.dataset.redim ? { w: raiz.offsetWidth, h: raiz.offsetHeight } : (stats.posJanelas[id]?.w ? { w: stats.posJanelas[id].w, h: stats.posJanelas[id].h } : {})) }; persistir(); };
         const w0 = raiz.offsetWidth, h0 = raiz.offsetHeight; let tRed = 0;
-        if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2 || Math.abs(raiz.offsetHeight - h0) > 2) { raiz.dataset.redim = '1'; clearTimeout(tRed); tRed = setTimeout(guardarPos, 400); } }).observe(raiz);
+        if (window.ResizeObserver && !opcoes.alturaLivre) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2 || Math.abs(raiz.offsetHeight - h0) > 2) { raiz.dataset.redim = '1'; clearTimeout(tRed); tRed = setTimeout(guardarPos, 400); } }).observe(raiz);
       }
       return { raiz, win };
     }
@@ -2607,6 +2609,39 @@
       janelaEst.raiz.querySelector('[data-je="metrica"]').value = estMetrica; janelaEst.raiz.querySelector('[data-je="periodo"]').value = String(estDias);
       desenhouEst = ''; renderJanelaEst();
     }
+    // ---------- ℹ️ Janela de informações: área, motivo da caça, evento, Chefe do Mundo, online, ouro e coroas ----------
+    let janelaInfo = null, infoLidaEm = 0, lendoInfo = false;
+    const HTML_JANELA_INFO = `<style>
+    .ji{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
+    .ji h3{margin:0 -12px 6px;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
+    .ji .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+    .ji .bc-linha{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+    .ji .bc-linha b{color:#ffd36b;text-align:right}
+    .ji .bc-dica{font-size:11px;opacity:.7}
+    </style><div class="ji"><h3><span>ℹ️ Informações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><span><button class="x" data-ji="ler" title="Ler ouro e coroas agora">↻</button><button class="x" data-ji="fechar" title="Fechar">✕</button></span></h3><div data-ji="slot"></div></div>`;
+    async function lerOuroECoroas(forcar) { // pelas consultas do jogo (só leitura); se não der, fica o último valor
+      if (lendoInfo || (!forcar && Date.now() - infoLidaEm < 30000)) return;
+      lendoInfo = true; infoLidaEm = Date.now();
+      try {
+        const [est, loja] = await Promise.all([lerEstadoDoJogo(forcar ? 0 : 15000).catch(() => null), lerJson('/api/v1/loja').catch(() => null)]);
+        const ouro = est?.personagem?.ouro, coroas = loja?.coroas;
+        if (typeof ouro === 'number') el('[data-v2="ouroHeroi"]').textContent = fmt(ouro);
+        if (typeof coroas === 'number') el('[data-v2="coroas"]').textContent = fmt(coroas);
+        el('[data-v2="infoQuando"]').textContent = `Ouro e coroas lidos às ${new Date().toLocaleTimeString().slice(0, 5)}${typeof ouro === 'number' && typeof coroas === 'number' ? '' : ' (alguma consulta não respondeu)'} · atualiza a cada 30 s com a janela aberta.`;
+      } finally { lendoInfo = false; }
+    }
+    async function abrirJanelaInfo() {
+      if (janelaInfo) { fecharJanelaInfo(); return; } // ℹ️ abre e fecha
+      janelaInfo = await criarJanela('bot-calibia-janela-info', 340, 300, HTML_JANELA_INFO, () => { janelaInfo = null; }, { naPagina: true, alturaLivre: true, preencher: (r) => r.querySelector('[data-ji="slot"]').appendChild(infoBloco) });
+      janelaInfo.raiz.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ji="fechar"]')) fecharJanelaInfo();
+        else if (e.target.closest('[data-ji="ler"]')) lerOuroECoroas(true);
+      });
+      render(); lerOuroECoroas(true);
+    }
+    function fecharJanelaInfo() { if (!janelaInfo) return; infoBloco.remove(); janelaInfo.raiz.remove(); janelaInfo = null; }
+    function renderJanelaInfo() { if (janelaInfo) lerOuroECoroas(false); }
+    el('.bc-info').addEventListener('click', () => abrirJanelaInfo());
     function fecharJanelaEst() { if (!janelaEst) return; if (janelaEst.win) janelaEst.win.close(); else janelaEst.raiz.remove(); janelaEst = null; }
     function renderJanelaEst() {
       if (!janelaEst) return;
@@ -3059,8 +3094,8 @@
     if (!areasMapa.length) setTimeout(() => { if (!ocupado && !areasMapa.length) executar('areas'); }, 20000);
 
     // 🔼 área recomendada para o nível do herói (só com a área em Automática e a opção ligada)
-    const faixaArea = (a) => { const m = String(a?.rec || '').match(/Nv\.?\s*(\d+)\s*(?:a|-|–)\s*(\d+)/i); return m ? [+m[1], +m[2]] : null; };
-    let areaNivelAnterior = '';
+    function faixaArea(a) { const m = String(a?.rec || '').match(/Nv\.?\s*(\d+)\s*(?:a|-|–)\s*(\d+)/i); return m ? [+m[1], +m[2]] : null; } // função: o painel pode usar antes desta linha
+    var areaNivelAnterior = ''; // eslint-disable-line no-var -- idem
     function areaDoNivel() {
       if (!CONFIG.areaPorNivel || CONFIG.areaFixa || !areasMapa.length) return '';
       const nv = meuNivel(); if (!nv) return '';
@@ -4362,7 +4397,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarPocoes(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
