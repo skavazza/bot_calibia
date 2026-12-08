@@ -49,6 +49,8 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 ## Ícones e janelas dedicadas
 **Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes).
 
+**💎 Encanto no ℹ️:** a janela de informações mostra em que área (e chefe) os encantos estão valendo, com ✓ quando bate com a área onde você está caçando e com o contrato ativo, ou ⚠️ e onde deveria estar.
+
 **Ancião:** o ícone **Ancião** (na barra) abre uma janela separada que lê a API do jogo e mostra as magias aprendidas e a maestria, os talentos (com os pontos livres), o domínio, os encantos (pontos, área, chefe e a barra do próximo ponto) e as bênçãos. Ela se atualiza sozinha a cada minuto; ↻ lê de novo. Dá para distribuir os pontos ali mesmo: cada talento, opção do domínio e encanto tem **−** e **+**. O **+** põe um ponto livre (fica apagado sem ponto livre ou no limite); o **−** tira um ponto e pede confirmação, avisando se o jogo vai cobrar ouro (o primeiro tirar é grátis). Trilhas prontas, redefinir, área e chefe dos encantos continuam na tela do jogo: 🎮 abre o Ancião.
 
 
@@ -143,6 +145,8 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `resgatarDiaria` / `missaoDeCaca` | não / não | recompensa diária e tarefas de caça do dia |
 | `cacarBestiario` | não | caçar para completar o Bestiário |
 | `cacarColecao` | não | caçar para completar a Coleção de espólios (liga a doação para a Coleção e avisa se a venda de espólios estiver ligada) |
+| `encantoArea` | não | 💎 troca a área do encanto (Ancião) para a área onde o herói está caçando há 1 min, escolhida pelo bot ou por você. Cada troca custa ouro e marcas; o bot mostra o custo no status. Não troca sem pontos de encanto usados |
+| `encantoChefe` | não | 💎 troca o chefe do encanto para o chefe do contrato ativo no Tom (aceito pelo bot ou por você), antes da luta. Cada troca custa ouro e marcas |
 | `areaManualMin` | 120 | Se você mesmo trocar de área de caça, o bot respeita a sua escolha por esse tempo (contrato, tarefa do dia e Bestiário esperam). 0 = desliga. |
 | `areaFixa` | (automática) | 📍 Área onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Escolha no ícone **Área** da barra ou em ⚙️ → Geral → *Onde caçar*. Vazio = a última área onde você caçou. |
 | `areaFixaMissoes` | false | Com área escolhida: se marcado, a tarefa do dia, o Grupo e o Bestiário ainda podem levar o herói para outra área. Desmarcado, só o contrato de chefe tira o herói da área escolhida. |

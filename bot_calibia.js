@@ -66,6 +66,8 @@
     resgatarDiaria: false,         // pega a recompensa diária no Menu
     missaoDeCaca: false,           // faz as tarefas do dia do tipo "Cace N min em X"
     cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
+    encantoArea: false,            // 💎 encantos: troca a área do encanto para a área onde está caçando (custa ouro e marcas)
+    encantoChefe: false,           // 💎 encantos: troca o chefe do encanto para o chefe do contrato ativo (custa ouro e marcas)
     cacarColecao: false,           // sem contrato/tarefa, caça onde falta menos para um troféu da Coleção de espólios
     areaManualMin: 120,            // você trocou de área na mão: o bot respeita por N min (contrato, tarefa do dia e Bestiário esperam); 0 = desliga
     areaFixa: '',                  // 📍 área de caça escolhida por você ('' = automática: a última onde você caçou)
@@ -306,7 +308,7 @@
       <div class="bc-mod"><button class="bc-sw" data-sw="masmorra" title="Ligar/desligar"></button><span class="bc-mn">⚔️ Masmorras<small data-ms="masmorra"></small></span><b data-mv="masmorra">—</b><button class="bc-ab" data-ab="masmorra" title="Abrir a janela das Masmorras">⧉</button></div>
       <div class="bc-mod"><button class="bc-sw" data-sw="contrato" title="Ligar/desligar"></button><span class="bc-mn">👹 Contratos<small data-ms="contrato"></small></span><b data-mv="contrato">—</b><button class="bc-ab" data-ab="contrato" title="Abrir a janela dos Contratos">⧉</button></div>
       <div class="bc-mod"><button class="bc-sw" data-sw="conquistas" title="Atualizar sozinho a cada 30 min"></button><span class="bc-mn">🏅 Conquistas<small data-ms="conquistas"></small></span><b data-mv="conquistas">—</b><button class="bc-ab" data-ab="conquistas" title="Abrir a janela das Conquistas">⧉</button></div>
-      <div class="bc-info-bloco"><div class="bc-linha"><span>💰 Ouro</span><b data-v2="ouroHeroi">—</b></div><div class="bc-linha"><span>👑 Coroas da conta</span><b data-v2="coroas">—</b></div><div class="bc-linha"><span>⭐ VIP</span><b data-v2="vip">—</b></div><div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div><div class="bc-dica" data-v2="infoQuando" style="margin-top:8px"></div></div>
+      <div class="bc-info-bloco"><div class="bc-linha"><span>💰 Ouro</span><b data-v2="ouroHeroi">—</b></div><div class="bc-linha"><span>👑 Coroas da conta</span><b data-v2="coroas">—</b></div><div class="bc-linha"><span>⭐ VIP</span><b data-v2="vip">—</b></div><div class="bc-linha"><span>📍 Área de caça</span><b data-v="areaCaca">—</b></div><div class="bc-linha"><span>🎯 Caçando agora para</span><b data-v2="motivo">—</b></div><div class="bc-linha"><span>💎 Encanto</span><b data-v2="encanto">—</b></div><div class="bc-linha" data-v2="evento-linha" style="display:none"><span>🎉 Evento</span><b data-v2="evento">—</b></div><div class="bc-linha" data-v2="mundo-linha" style="display:none"><span>🌍 Chefe do Mundo</span><b data-v2="mundo">—</b></div><div class="bc-linha" data-v2="online-linha"><span>👥 Online agora</span><b data-v2="online">—</b></div><div class="bc-dica" data-v2="infoQuando" style="margin-top:8px"></div></div>
 
       <div class="bc-sep"></div>
       <h4>💰 Venda de equipamentos</h4>
@@ -400,7 +402,7 @@
         <div class="bc-cf"><span title="Com a área em Automática: o bot escolhe sozinho a área recomendada para o nível do herói (a mais alta cuja faixa 'Nv. A a B' já foi alcançada) e troca quando você sobe de nível.">🔼 Trocar de área conforme o nível</span><input type="checkbox" data-cfg="areaPorNivel"></div>
         <div class="bc-cf"><span title="Só passa para uma área nova quando o nível do herói estiver N níveis acima do mínimo recomendado dela (0 = assim que alcançar).">Folga de níveis para trocar <small>níveis</small></span><input type="number" min="0" max="30" data-cfg="areaNivelFolga"></div>
         <div class="bc-cf"><span title="Com uma área escolhida acima: se marcado, a tarefa do dia, as missões do Grupo e o Bestiário ainda podem levar o herói para outra área (e depois ele volta). Desmarcado: só o contrato de chefe tira o herói da área escolhida.">Missões podem tirar da área escolhida</span><input type="checkbox" data-cfg="areaFixaMissoes"></div>
-        <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do espólio mais perto do próximo troféu da Coleção (só espólios que você já começou). Liga junto a doação para a Coleção. Com o Bestiário também marcado, vence a área mais perto de um troféu.">Caçar para completar a Coleção de espólios</span><input type="checkbox" data-cfg="cacarColecao"></div>
+        <div class="bc-cf"><span title="Quando você mesmo troca de área de caça, o bot não te leva para outra (contrato, tarefa do dia, Bestiário) durante este tempo. 0 = o bot sempre volta para a área dele.">Respeitar área escolhida por você (min)</span><input type="number" min="0" step="10" data-cfg="areaManualMin"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do monstro mais perto do próximo troféu (só monstros que você já começou)">Caçar para completar o Bestiário</span><input type="checkbox" data-cfg="cacarBestiario"></div><div class="bc-cf"><span title="Sem contrato e sem tarefa do dia, caça na área do espólio mais perto do próximo troféu da Coleção (só espólios que você já começou). Liga junto a doação para a Coleção. Com o Bestiário também marcado, vence a área mais perto de um troféu.">Caçar para completar a Coleção de espólios</span><input type="checkbox" data-cfg="cacarColecao"></div><div class="bc-cf"><span title="Os encantos valem só na área escolhida no Ancião. Com isto ligado, quando o herói fica 1 min caçando numa área diferente (escolhida pelo bot ou por você), o bot troca a área do encanto para ela. Cada troca custa ouro e marcas (o jogo cobra; só a primeira escolha é grátis). Não troca se você não tiver pontos de encanto usados.">💎 Encanto segue a área de caça</span><input type="checkbox" data-cfg="encantoArea"></div><div class="bc-cf"><span title="Os encantos contra chefe valem só no chefe escolhido no Ancião. Com isto ligado, quando há um contrato de chefe ativo no Tom (aceito pelo bot ou por você), o bot troca o chefe do encanto para ele antes da luta. Cada troca custa ouro e marcas.">💎 Encanto segue o chefe do contrato</span><input type="checkbox" data-cfg="encantoChefe"></div>
         <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
         <h5>🔔 Avisos</h5>
         <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
@@ -2864,15 +2866,72 @@ A página será recarregada.`)) return;
     const quanto = dias > 0 ? `${dias} dia${dias > 1 ? 's' : ''}${horas ? ` e ${horas} h` : ''}` : horas > 0 ? `${horas} h` : `${Math.max(1, Math.round(falta / 60000))} min`;
     return { texto: `${quanto} (até ${dia})`, dica: `O VIP vai até ${dia} às ${hora}.` };
   }
+  // 💎 encantos: valem numa área e num chefe escolhidos no Ancião. O bot pode acompanhar a área de caça e o contrato.
+  const nomeChefeId = (id) => nomesJogo?.[id] || String(id || '').replace(/-/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase());
+  const chefeDoContrato = (p) => Object.entries(p?.chefes || {}).find(([, c]) => c?.contrato)?.[0] || null;
+  const areaIdPorNome = (nome) => catalogoJogo?.areas?.find((a) => a.nome === nome)?.id || null;
+  function textoEncanto(p) {
+    const en = p?.encantos;
+    if (!en) return null;
+    const usados = Object.values(en.pontos || {}).reduce((a, v) => a + (+v || 0), 0);
+    const aNome = en.area ? (nomeDaArea(en.area) || en.area) : 'nenhuma';
+    const aqui = estaCacando() ? lugarAtual() : '';
+    const okArea = !aqui || !en.area || nomeDaArea(en.area) === aqui;
+    const ctr = chefeDoContrato(p), okChefe = !ctr || en.chefe === ctr;
+    let texto = aNome + (aqui ? (okArea ? ' ✓' : ` ⚠️ (caçando em ${aqui})`) : '');
+    if (en.chefe || ctr) texto += ` · chefe: ${en.chefe ? nomeChefeId(en.chefe) : 'nenhum'}${ctr ? (okChefe ? ' ✓' : ` ⚠️ (contrato: ${nomeChefeId(ctr)})`) : ''}`;
+    if (!usados) texto += ' · sem pontos usados';
+    const dica = `Encantos (${usados} pontos) valem na área «${aNome}»${en.chefe ? ` e no chefe ${nomeChefeId(en.chefe)}` : ''}. ✓ = certo para onde você está caçando / o contrato ativo. ${CONFIG.encantoArea || CONFIG.encantoChefe ? 'O bot troca sozinho (⚙️ → Caça → Encantos).' : 'Ligue em ⚙️ → Caça → Encantos para o bot trocar sozinho.'}`;
+    return { texto, dica, ok: okArea && okChefe };
+  }
+  let encantoVistoEm = 0, trocandoEncanto = false, encantoFalhou = { alvo: '', ate: 0 }, encantoLugar = { nome: '', desde: 0 };
+  function vigiarEncanto() {
+    if (!CONFIG.encantoArea && !CONFIG.encantoChefe) return;
+    const aqui = estaCacando() ? lugarAtual() : '';
+    if (aqui !== encantoLugar.nome) encantoLugar = { nome: aqui, desde: Date.now() };
+    if (trocandoEncanto || Date.now() - encantoVistoEm < 20000) return;
+    encantoVistoEm = Date.now();
+    acertarEncanto().catch((e) => status('💎 encanto: ' + e.message));
+  }
+  async function acertarEncanto() {
+    trocandoEncanto = true;
+    try {
+      await Promise.all([lerCatalogo().catch(() => null), nomesDoJogo()]);
+      const j = await lerEstadoDoJogo(30000), p = j?.personagem, en = p?.encantos, id = idPersonagem();
+      if (!en || !id || !Object.values(en.pontos || {}).some((v) => +v > 0)) return; // sem pontos usados: trocar não muda nada
+      let area = en.area ?? null, chefe = en.chefe ?? null;
+      if (CONFIG.encantoArea && encantoLugar.nome && Date.now() - encantoLugar.desde > 60000) area = areaIdPorNome(encantoLugar.nome) || area; // 1 min na área (evita pagar por passagem)
+      if (CONFIG.encantoChefe) chefe = chefeDoContrato(p) || chefe;
+      if (area === (en.area ?? null) && chefe === (en.chefe ?? null)) return;
+      const alvo = `${area}|${chefe}`;
+      if (encantoFalhou.alvo === alvo && Date.now() < encantoFalhou.ate) return; // o jogo recusou há pouco: espera
+      const antes = { ouro: +p.ouro || 0, marcas: +p.marcas || 0 };
+      const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/encantos`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ pontos: en.pontos, area, chefe }) });
+      const resp = await r.json().catch(() => null);
+      const oque = [area !== (en.area ?? null) ? `área → ${nomeDaArea(area) || area}` : '', chefe !== (en.chefe ?? null) ? `chefe → ${nomeChefeId(chefe)}` : ''].filter(Boolean).join(' · ');
+      if (!r.ok) {
+        encantoFalhou = { alvo, ate: Date.now() + 30 * 60000 };
+        status(`💎 encanto: o jogo recusou trocar (${oque})${resp?.error?.message ? `: ${resp.error.message}` : ''} — tenta de novo em 30 min`);
+        return;
+      }
+      estadoJogo = null;
+      const depois = (await lerEstadoDoJogo(0))?.personagem;
+      const gOuro = depois ? antes.ouro - (+depois.ouro || 0) : 0, gMarcas = depois ? antes.marcas - (+depois.marcas || 0) : 0;
+      const custo = [gOuro > 0 ? `${fmt(gOuro)} ouro` : '', gMarcas > 0 ? `${fmt(gMarcas)} marcas` : ''].filter(Boolean).join(' e ');
+      status(`💎 encanto: ${oque}${custo ? ` (custou ${custo})` : ' (grátis)'}`);
+      infoLidaEm = 0; // o ℹ️ mostra na hora
+    } finally { trocandoEncanto = false; }
+  }
   async function lerOuroECoroas(forcar) { // pelas consultas do jogo (só leitura); se não der, fica o último valor
     if (lendoInfo || (!forcar && Date.now() - infoLidaEm < 30000)) return;
     lendoInfo = true; infoLidaEm = Date.now();
     try {
-      const [est, loja] = await Promise.all([lerEstadoDoJogo(forcar ? 0 : 15000).catch(() => null), lerJson('/api/v1/loja').catch(() => null)]);
+      const [est, loja] = await Promise.all([lerEstadoDoJogo(forcar ? 0 : 15000).catch(() => null), lerJson('/api/v1/loja').catch(() => null), lerCatalogo().catch(() => null)]);
       const ouro = est?.personagem?.ouro, coroas = loja?.coroas;
       if (typeof ouro === 'number') el('[data-v2="ouroHeroi"]').textContent = fmt(ouro);
       if (typeof coroas === 'number') el('[data-v2="coroas"]').textContent = fmt(coroas);
       const vip = textoVip(est?.personagem?.premium); if (vip) { const b = el('[data-v2="vip"]'); b.textContent = vip.texto; b.title = vip.dica; }
+      const ec = textoEncanto(est?.personagem); if (ec) { const b = el('[data-v2="encanto"]'); b.textContent = ec.texto; b.title = ec.dica; b.style.color = ec.ok ? '' : '#ff9d6b'; }
       el('[data-v2="infoQuando"]').textContent = `Ouro, coroas e VIP lidos às ${new Date().toLocaleTimeString().slice(0, 5)}${typeof ouro === 'number' && typeof coroas === 'number' ? '' : ' (alguma consulta não respondeu)'} · atualiza a cada 30 s com a janela aberta.`;
     } finally { lendoInfo = false; }
   }
@@ -4634,7 +4693,7 @@ A página será recarregada.`)) return;
   // ainda não tenha lugar aparece em "Outros", então nada some.
   const ABAS_CFG = [
     ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-    ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+    ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
     ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
     ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
     ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
@@ -4927,7 +4986,7 @@ A página será recarregada.`)) return;
     if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
     cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
   }
-  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+  timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
   render();
  
   // religa o que estava ligado da última vez
