@@ -4062,7 +4062,7 @@ A página será recarregada.`)) return;
   // Com a janela aberta, o chat do jogo fica aberto mas escondido (fora da tela) e a janela copia as mensagens.
   // O que você escreve aqui vai para o campo do jogo e é enviado por ele. Avisa quando alguém escreve @seu nome.
   const IMG_CHAT = location.origin + '/assets/ui/chat.webp';
-  let mensagensChat = [], chatNaoLidas = 0, chatLido = false, abriuChatDoJogo = false;
+  let mensagensChat = [], anunciosChat = [], abaChat = 'conversa', chatNaoLidas = 0, chatLido = false, abriuChatDoJogo = false;
   const meuNome = () => (infoCabecalho().split(/\s+/)[0] || '').trim();
   const estiloChat = document.createElement('style');
   estiloChat.id = 'bot-calibia-chat-oculto';
@@ -4092,6 +4092,14 @@ A página será recarregada.`)) return;
     if (typeof ev.data !== 'string' || ev.data === 'pong') return;
     let e; try { e = JSON.parse(ev.data); } catch { return; }
     if (e.t === 'resposta' && esperasChat.has(e.ref)) { const f = esperasChat.get(e.ref); esperasChat.delete(e.ref); f(e); return; }
+    // 📢 anúncios do Mercado no chat: { tipo: 'anuncio', item: { item, lado: venda|pedido, preco, quantidade }, texto }
+    const novosAn = e.t === 'inicio' ? (e.anuncios || []) : e.t === 'msg' && e.m?.tipo === 'anuncio' ? [e.m] : [];
+    if (novosAn.length) {
+      const idsA = new Set(anunciosChat.map((a) => a.id));
+      for (const a of novosAn) if (a && a.item && !idsA.has(a.id)) { idsA.add(a.id); anunciosChat.push(a); }
+      anunciosChat.sort((a, b) => (+a.em || 0) - (+b.em || 0));
+      if (anunciosChat.length > 80) anunciosChat = anunciosChat.slice(-80);
+    }
     const lista = e.t === 'inicio' ? (e.conversas || e.mensagens || []) : e.t === 'msg' ? [e.m] : null;
     if (!lista) return;
     const ids = new Set(mensagensChat.map((x) => x.id)); let chegaram = 0;
@@ -4219,6 +4227,7 @@ A página será recarregada.`)) return;
         for (const m of t.matchAll(/espolios:\[([^\]]+)\]/g)) for (const k of m[1].matchAll(/\w+\(`([\w-]+)`/g)) espoliosDoJogo.add(k[1]); // tabelas de espólio das áreas
         for (const m of t.matchAll(/\[`([\w-]+)`,`([^`]{1,40})`\]/g)) if (espoliosDoJogo.has(m[1]) && !nomesJogo[m[1]]) nomesJogo[m[1]] = m[2]; // [`rabo-de-rato`,`Rabo de Rato`]
         for (const m of t.matchAll(/[\w$]+\(`([\w-]+)`,`([^`]{1,40})`,`[^`]*`[,)]/g)) if (!nomesJogo[m[1]]) nomesJogo[m[1]] = m[2]; // nomes dos itens: xg(`id`,`Nome`,`Name`,…)
+        for (const m of t.matchAll(/\[`([\w-]+)`,`([^`]{1,40})`,[\d.]+\]/g)) if (!nomesJogo[m[1]]) nomesJogo[m[1]] = m[2]; // equipamentos: [`botas-cravejadas`,`Botas Cravejadas`,1.5]
         for (const m of t.matchAll(/\[l\(`([^`]{1,40})`,`[^`]*`\),`[^`]*`,`([\w-]+)`/g)) if (!nomesJogo[m[2]]) nomesJogo[m[2]] = m[1]; // magias: [l(`Cura Leve`,…),`Sana`,`cura-leve`,…]
       }
     } catch {}
@@ -4364,17 +4373,19 @@ A página será recarregada.`)) return;
     if (atalhoChat.dataset.html !== html) { atalhoChat.dataset.html = html; atalhoChat.innerHTML = html; }
   }
   let janelaChat = null, desenhouChat = '';
-  const HTML_JANELA_CHAT = `<style>.jx{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;height:100%;display:flex;flex-direction:column}.jx h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;flex:none}.jx .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jx .lista{flex:1;min-height:200px;max-height:60vh;overflow-y:auto;padding-right:4px}.jx .m{display:flex;gap:7px;margin-top:6px}.jx .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jx .c{flex:1;min-width:0}.jx .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jx .n{font-weight:700;color:#ffd36b;cursor:pointer;font-size:12px}.jx .n.pat{color:#e89cff}.jx .t{opacity:.6}.jx .h{margin-left:auto;opacity:.55}.jx .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jx .m.eu{flex-direction:row-reverse}.jx .m.eu .tx{background:#2f5a3a;border-radius:8px 0 8px 8px}.jx .m.eu .l{flex-direction:row-reverse}.jx .m.eu .c{text-align:right}.jx .m.ment .tx{outline:1px solid #ffd36b}.jx form{display:flex;gap:6px;margin-top:8px;flex:none}.jx input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:6px 8px}.jx button.env{border:0;border-radius:6px;background:#c9a04a;color:#2a2118;font-weight:700;padding:0 12px;cursor:pointer}.jx button.env:disabled{opacity:.5}.jx .st{font-size:11px;opacity:.7;margin-top:4px;flex:none}</style>
-    <div class="jx"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CHAT}" alt="" style="width:24px;height:24px;object-fit:contain">Chat de todos</span><span><button class="x" data-jx="fixar" title="Fixar a janela neste lugar (ela reabre aqui quando o jogo carrega)">📌</button><button class="x" data-jx="fechar" title="Fechar">✕</button></span></h3><div class="lista" data-jx="lista"><div class="st">abrindo o chat do jogo…</div></div><form data-jx="form"><input data-jx="campo" maxlength="200" placeholder="Escreva para todos..." autocomplete="off"><button class="env" type="submit">Enviar</button></form><div class="st" data-jx="status">Clique num nome para responder com @.</div></div>`;
+  const HTML_JANELA_CHAT = `<style>.jx{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;height:100%;display:flex;flex-direction:column}.jx h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;flex:none}.jx .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jx .lista{flex:1;min-height:200px;max-height:60vh;overflow-y:auto;padding-right:4px}.jx .m{display:flex;gap:7px;margin-top:6px}.jx .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jx .c{flex:1;min-width:0}.jx .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jx .n{font-weight:700;color:#ffd36b;cursor:pointer;font-size:12px}.jx .n.pat{color:#e89cff}.jx .t{opacity:.6}.jx .h{margin-left:auto;opacity:.55}.jx .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jx .m.eu{flex-direction:row-reverse}.jx .m.eu .tx{background:#2f5a3a;border-radius:8px 0 8px 8px}.jx .m.eu .l{flex-direction:row-reverse}.jx .m.eu .c{text-align:right}.jx .m.ment .tx{outline:1px solid #ffd36b}.jx form{display:flex;gap:6px;margin-top:8px;flex:none}.jx input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:6px 8px}.jx button.env{border:0;border-radius:6px;background:#c9a04a;color:#2a2118;font-weight:700;padding:0 12px;cursor:pointer}.jx button.env:disabled{opacity:.5}.jx .st{font-size:11px;opacity:.7;margin-top:4px;flex:none}.jx .abas{display:flex;gap:4px;margin-bottom:6px;flex:none}.jx .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:12px;padding:4px;cursor:pointer}.jx .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}.jx .an{display:flex;gap:7px;align-items:center;background:#1a140e;border:1px solid #8a6a2f55;border-radius:8px;padding:5px 7px;margin-top:4px}.jx .an img.it{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border-radius:6px}.jx .an .lado{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px}.jx .an .lado.venda{background:#2f5a3a;color:#bff5c9}.jx .an .lado.pedido{background:#2f3f6a;color:#c9d8ff}.jx .an .pr{color:#ffd36b;font-weight:700}</style>
+    <div class="jx"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CHAT}" alt="" style="width:24px;height:24px;object-fit:contain">Chat de todos</span><span><button class="x" data-jx="fixar" title="Fixar a janela neste lugar (ela reabre aqui quando o jogo carrega)">📌</button><button class="x" data-jx="fechar" title="Fechar">✕</button></span></h3><div class="abas" data-jx="abas"><button type="button" data-aba="conversa" class="on">💬 Conversa</button><button type="button" data-aba="anuncios">📢 Anúncios <span data-jx="nanun"></span></button></div><div class="lista" data-jx="lista"><div class="st">abrindo o chat do jogo…</div></div><form data-jx="form"><input data-jx="campo" maxlength="200" placeholder="Escreva para todos..." autocomplete="off"><button class="env" type="submit">Enviar</button></form><div class="st" data-jx="status">Clique num nome para responder com @.</div></div>`;
   async function abrirJanelaChat() {
     if (janelaChat) { janelaChat.win?.focus(); return; }
     janelaChat = await criarJanela('bot-calibia-janela-chat', 380, 560, HTML_JANELA_CHAT, () => { janelaChat = null; soltarChatDoJogo(); }, { naPagina: chatFixo });
     marcarChatFixo();
-    chatNaoLidas = 0; desenhouChat = '';
+    chatNaoLidas = 0; desenhouChat = ''; abaChat = 'conversa';
+    nomesDoJogo().then(() => { desenhouChat = ''; }); // nomes dos itens dos anúncios
     const q = (k) => janelaChat.raiz.querySelector(`[data-jx="${k}"]`);
     janelaChat.raiz.addEventListener('click', (e) => {
       if (e.target.closest('[data-jx="fechar"]')) return fecharJanelaChat();
       if (e.target.closest('[data-jx="fixar"]')) return alternarChatFixo();
+      const ab = e.target.closest('[data-aba]'); if (ab) { abaChat = ab.dataset.aba; for (const b of janelaChat.raiz.querySelectorAll('[data-aba]')) b.classList.toggle('on', b === ab); janelaChat.raiz.querySelector('[data-jx="form"]').style.display = abaChat === 'anuncios' ? 'none' : ''; desenhouChat = ''; renderJanelaChat(); return; }
       const n = e.target.closest('[data-nome]'); if (n) { const c = q('campo'); c.value = `@${n.dataset.nome} ` + c.value.replace(/^@\S+\s*/, ''); c.focus(); }
     });
     q('form').addEventListener('submit', async (e) => {
@@ -4403,10 +4414,29 @@ A página será recarregada.`)) return;
     if (abriuChatDoJogo) { const b = $$('.chat-na-caca__botao').find(visivel); if (b?.getAttribute('aria-pressed') === 'true') b.click(); abriuChatDoJogo = false; }
   }
   function fecharJanelaChat() { if (!janelaChat) return; if (janelaChat.win) janelaChat.win.close(); else janelaChat.raiz.remove(); janelaChat = null; soltarChatDoJogo(); }
+  function renderAnunciosChat(lista) {
+    const chave = 'a' + anunciosChat.length + (anunciosChat.at(-1)?.id || '') + (chatWsAberto() ? 1 : 0); if (chave === desenhouChat) return; desenhouChat = chave;
+    const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
+    if (!anunciosChat.length) { lista.innerHTML = `<div class="st">${chatWsAberto() ? 'nenhum anúncio ainda — eles aparecem aqui quando alguém anuncia no chat' : 'os anúncios chegam pela conexão de chat do jogo: vá à aba Caça (ou abra o chat do jogo) uma vez'}</div>`; return; }
+    const eu = meuNome();
+    lista.innerHTML = anunciosChat.map((m) => {
+      const it = m.item || {}, x = msgDoWs({ ...m, tipo: 'conversa', texto: m.texto ?? '' }) || {};
+      const base = String(it.item || '').replace(/\+\d+$/, ''), mais = String(it.item || '').match(/\+\d+$/)?.[0] || '';
+      const nomeItem = (nomesJogo?.[base] || base.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())) + (mais ? ' ' + mais : '');
+      const img = `/assets/itens/${String(it.item || '').replace(/\+\d+$/, '')}.webp`;
+      const venda = it.lado === 'venda', q = +it.quantidade || 1;
+      return `<div class="m${m.nome === eu ? ' eu' : ''}"><img class="r" src="${esc(urlJogo(x.rosto))}" alt=""><div class="c"><div class="l"><span class="n${m.patrono ? ' pat' : ''}" data-nome="${esc(m.nome)}">${esc(m.nome)}</span><span class="t">${esc(x.nivel || '')}</span><span class="h">${esc(x.hora || '')}</span></div>`
+        + `<div class="an" title="${venda ? 'Vende' : 'Procura'} ${esc(nomeItem)} no Mercado"><img class="it" src="${esc(urlJogo(img))}" alt="" onerror="this.style.visibility='hidden'"><div style="min-width:0"><div><span class="lado ${venda ? 'venda' : 'pedido'}">${venda ? 'VENDE' : 'PROCURA'}</span> ${esc(nomeItem)}</div><div><span class="pr">${fmt(+it.preco || 0)} ouro</span> <small style="opacity:.7">${venda ? (q > 1 ? `cada · ${fmt(q)} un.` : '· 1 un.') : `cada · faltam ${fmt(q)}`}</small></div></div></div>`
+        + (m.texto ? `<div class="tx">${esc(m.texto)}</div>` : '') + `</div></div>`;
+    }).join('');
+    if (noFim) lista.scrollTop = lista.scrollHeight;
+  }
   function renderJanelaChat() {
     if (!janelaChat) return;
     const lista = janelaChat.raiz.querySelector('[data-jx="lista"]'); if (!lista) return;
-    const chave = mensagensChat.length ? mensagensChat[mensagensChat.length - 1].id + mensagensChat.length : ''; if (chave === desenhouChat) return; desenhouChat = chave;
+    const nAn = janelaChat.raiz.querySelector('[data-jx="nanun"]'); if (nAn) nAn.textContent = anunciosChat.length ? `(${anunciosChat.length})` : '';
+    if (abaChat === 'anuncios') { renderAnunciosChat(lista); return; }
+    const chave = 'c' + (mensagensChat.length ? mensagensChat[mensagensChat.length - 1].id + mensagensChat.length : ''); if (chave === desenhouChat) return; desenhouChat = chave;
     const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
     const eu = meuNome(), rx = eu ? new RegExp(`@${eu}\\b`, 'i') : null;
     lista.innerHTML = mensagensChat.map((x) => `<div class="m${x.minha ? ' eu' : ''}${rx && rx.test(x.texto) && !x.minha ? ' ment' : ''}"><img class="r" src="${esc(urlJogo(x.rosto))}" alt=""><div class="c"><div class="l"><span class="n${x.patrono ? ' pat' : ''}" data-nome="${esc(x.nome)}" title="Responder">${esc(x.nome)}</span><span class="t">${esc(x.nivel)}${x.titulo ? ' · ' + esc(x.titulo) : ''}</span><span class="h">${esc(x.hora)}</span></div><div class="tx">${esc(x.texto)}</div></div></div>`).join('') || '<div class="st">sem mensagens ainda — o chat abre quando o herói estiver na tela de caça</div>';
