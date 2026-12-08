@@ -47,7 +47,9 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
-**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes). Na mesma aba (🖥️ Tela) dá para desligar **Mostrar a barra de ícones** (some com todos) ou desmarcar, em **Ícones na barra**, só os que você não usa.
+**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião, Mercado) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes). Na mesma aba (🖥️ Tela) dá para desligar **Mostrar a barra de ícones** (some com todos) ou desmarcar, em **Ícones na barra**, só os que você não usa.
+
+**🏪 Mercado:** o ícone **Mercado** abre uma janela que usa só a API do Mercado do jogo, sem abrir telas. Abas: **🔎 Ofertas** (procure pelo nome; toque num item para ver as ofertas, do menor preço, e **Comprar**), **📋 Pedidos** (pedidos de compra dos jogadores; os itens que você tem vêm primeiro, com **Vender**), **💰 Vender** (itens da mochila, sem poções nem travados, com o preço sugerido pelo jogo, a menor oferta e o maior pedido, e **Anunciar**), **🧾 Meus** (suas ofertas e pedidos, com **Cancelar**) e **📢 Anúncios** (os anúncios do chat). Comprar, vender, anunciar e cancelar sempre perguntam a quantidade e pedem confirmação com o preço. O jogo manda no máximo 3.000 ofertas, então um item pode mostrar só parte das ofertas.
 
 **💎 Encanto no ℹ️:** a janela de informações mostra em que área (e chefe) os encantos estão valendo, com ✓ quando bate com a área onde você está caçando e com o contrato ativo, ou ⚠️ e onde deveria estar.
 

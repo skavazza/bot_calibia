@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.08
+// @version      2.09
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -354,7 +354,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião, Mercado) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -609,7 +609,7 @@
       }
     }
     // ícones da barra: as caixinhas escrevem no campo escondido data-cfg="iconesOcultos"
-    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', skins: 'Skins', area: 'Área' };
+    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', skins: 'Skins', area: 'Área' };
     function renderIconesBarra() {
       const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [];
       for (const lista of document.querySelectorAll('.bc-icones-lista')) {
@@ -1587,7 +1587,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4207,6 +4207,180 @@
       await esperar(() => !$('.painel.chat .chat__entrada')?.value, 3000);
       return true;
     }
+    // ---------- 🏪 janela do Mercado: tudo pela API do jogo (/api/v1/mercado/…) ----------
+    // Abas: Ofertas (buscar e comprar), Pedidos (vender o que pedem), Vender (anunciar da mochila), Meus (cancelar), Anúncios (do chat).
+    // Comprar, vender, anunciar e cancelar sempre pedem confirmação.
+    const IMG_MERCADO = location.origin + '/assets/ui/banca.webp';
+    let janelaMercado = null, abaMercado = 'ofertas', buscaMercado = '', itemAbertoMercado = '', dadosMercado = null, lendoMercado = false, msgMercado = '', mexendoMercado = false;
+    function infoItemMercado(id) { // "botas-de-aco*5+7-selado-tom" → nome, imagem
+      const m = String(id || '').match(/^(.+?)(\*\d+)?(\+\d+)?(-selado)?(-tom)?$/) || [];
+      const base = m[1] || String(id || '');
+      let nome = nomesJogo?.[base] || base.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+      if (m[3]) nome += ' ' + m[3];
+      if (m[2]) nome += ' ★' + m[2].slice(1);
+      const extra = [m[4] ? 'selado' : '', m[5] ? 'do Tom' : ''].filter(Boolean).join(', ');
+      return { nome, extra, img: `${location.origin}/assets/itens/${base}.webp` };
+    }
+    async function lerMercado(forcar) {
+      if (lendoMercado || (!forcar && dadosMercado && Date.now() - dadosMercado.em < 60000)) return;
+      const id = idPersonagem(); if (!id) return;
+      lendoMercado = true; renderJanelaMercado();
+      try {
+        const q = encodeURIComponent(id);
+        const [of, pe, su, ol, est] = await Promise.all([lerJson(`/api/v1/mercado/ofertas?personagem=${q}`), lerJson(`/api/v1/mercado/pedidos?personagem=${q}`), lerJson('/api/v1/mercado/sugeridos'), lerJson(`/api/v1/mercado/ouro-livre?personagem=${q}`), lerEstadoDoJogo(forcar ? 0 : 15000), nomesDoJogo()]);
+        dadosMercado = { em: Date.now(), ofertas: of?.ofertas || [], resumo: of?.resumo || {}, medias: of?.medias || {}, pedidos: pe?.pedidos || [], sugeridos: su?.sugeridos || {}, ouroNoMercado: ol?.ouroNoMercado ?? null, p: est?.personagem || null };
+      } catch (e) { msgMercado = '❌ não deu para ler o Mercado: ' + e.message; }
+      finally { lendoMercado = false; }
+      renderJanelaMercado();
+    }
+    async function acaoMercado(caminho, corpo, texto) {
+      if (mexendoMercado) return;
+      mexendoMercado = true; msgMercado = '⏳ ' + texto + '…'; renderJanelaMercado();
+      try {
+        const r = await fetch(`/api/v1/mercado/${caminho}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify(corpo) });
+        const j = await r.json().catch(() => null);
+        if (!r.ok) msgMercado = `❌ o jogo recusou${j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`}`;
+        else {
+          const levou = j?.levou, pediu = j?.pedidas, total = j?.recebido ?? j?.total;
+          msgMercado = `✅ ${texto}${levou != null && pediu != null && levou < pediu ? ` (só ${fmt(levou)} de ${fmt(pediu)})` : ''}${total != null ? ` · ${fmt(total)} ouro` : ''}`;
+        }
+        status('🏪 Mercado: ' + msgMercado.slice(2));
+      } catch (e) { msgMercado = '❌ ' + e.message; }
+      mexendoMercado = false; estadoJogo = null;
+      await lerMercado(true);
+    }
+    const HTML_JANELA_MERCADO = `<style>
+    .jm{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 10px 10px;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column}
+    .jm h3{margin:0 -10px 6px;padding:10px 10px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
+    .jm .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+    .jm .abas{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px}.jm .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11.5px;padding:4px 2px;cursor:pointer;white-space:nowrap}.jm .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}
+    .jm input.busca{width:100%;box-sizing:border-box;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:5px 8px;margin-bottom:6px}
+    .jm .it{display:flex;gap:7px;align-items:center;padding:4px 2px;border-bottom:1px dashed #8a6a2f33;cursor:pointer}.jm .it:hover{background:#3a2c1a66}
+    .jm .it img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex:none;background:#1a140e;border-radius:5px}
+    .jm .it .n{flex:1;min-width:0}.jm .it .n small{display:block;opacity:.65;font-size:11px}
+    .jm .pr{color:#ffd36b;font-weight:700;white-space:nowrap;text-align:right}.jm .pr small{display:block;font-weight:400;opacity:.65;font-size:10.5px}
+    .jm .sub{margin:2px 0 6px 37px;padding:4px 6px;background:#1a140e;border-radius:6px}
+    .jm .sub .l{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;font-size:12px}
+    .jm button.ac{border:1px solid #8a6a2f;border-radius:5px;background:#3a2c1a;color:#ffd36b;font:inherit;font-size:11.5px;padding:2px 7px;cursor:pointer;white-space:nowrap}.jm button.ac:disabled{opacity:.35;cursor:default}
+    .jm .msg{margin:4px 0;padding:5px 8px;border-radius:6px;background:#3a2c1a;font-size:12px}
+    .jm .d{font-size:11px;opacity:.7}.jm .lista{flex:1;overflow-y:auto;min-height:200px;max-height:62vh}
+    .jm .m{display:flex;gap:7px;margin-top:6px}.jm .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jm .c{flex:1;min-width:0}.jm .c .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jm .c .n{font-weight:700;color:#ffd36b;font-size:12px}.jm .c .t{opacity:.6}.jm .c .h{margin-left:auto;opacity:.55}.jm .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jm .st{font-size:11px;opacity:.7}
+    .jm .an{display:flex;gap:7px;align-items:center;background:#1a140e;border:1px solid #8a6a2f55;border-radius:8px;padding:5px 7px;margin-top:4px}.jm .an img.it{display:block;border-bottom:0;padding:0;cursor:default;width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border-radius:6px}.jm .an .pr{display:inline}
+    .jm .lado{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px}.jm .lado.venda{background:#2f5a3a;color:#bff5c9}.jm .lado.pedido{background:#2f3f6a;color:#c9d8ff}
+    </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
+    <div class="abas"><button data-aba="ofertas" class="on">🔎 Ofertas</button><button data-aba="pedidos">📋 Pedidos</button><button data-aba="vender">💰 Vender</button><button data-aba="meus">🧾 Meus</button><button data-aba="anuncios">📢 Anúncios</button></div>
+    <input class="busca" data-jm="busca" placeholder="procurar item… (ex.: rubi, botas, +7)" autocomplete="off">
+    <div data-jm="topo"></div><div class="lista" data-jm="lista"><div class="d">lendo…</div></div></div>`;
+    async function abrirJanelaMercado() {
+      if (janelaMercado) { fecharJanelaMercado(); return; } // o ícone abre e fecha
+      msgMercado = ''; itemAbertoMercado = '';
+      janelaMercado = await criarJanela('bot-calibia-janela-mercado', 470, 640, HTML_JANELA_MERCADO, () => { janelaMercado = null; }, { naPagina: true });
+      const r = janelaMercado.raiz;
+      r.querySelector('[data-jm="busca"]').value = buscaMercado;
+      for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b.dataset.aba === abaMercado);
+      r.querySelector('[data-jm="busca"]').addEventListener('input', (e) => { buscaMercado = e.target.value; itemAbertoMercado = ''; renderJanelaMercado(); });
+      r.addEventListener('click', (e) => {
+        if (e.target.closest('[data-jm="fechar"]')) return fecharJanelaMercado();
+        if (e.target.closest('[data-jm="ler"]')) return lerMercado(true);
+        const ab = e.target.closest('[data-aba]'); if (ab) { abaMercado = ab.dataset.aba; itemAbertoMercado = ''; for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b === ab); return renderJanelaMercado(); }
+        const ac = e.target.closest('button.ac[data-mc]'); if (ac && !ac.disabled) return cliqueMercado(ac.dataset);
+        const it = e.target.closest('.it[data-item]'); if (it) { itemAbertoMercado = itemAbertoMercado === it.dataset.item ? '' : it.dataset.item; renderJanelaMercado(); }
+      });
+      renderJanelaMercado(); lerMercado(true);
+    }
+    function fecharJanelaMercado() { if (!janelaMercado) return; janelaMercado.raiz.remove(); janelaMercado = null; }
+    function cliqueMercado(d) {
+      const id = idPersonagem(), info = infoItemMercado(d.item), p = dadosMercado?.p;
+      if (!id) return;
+      if (d.mc === 'comprar') {
+        const preco = +d.preco, max = +d.qtd || 1;
+        let q = 1;
+        if (max > 1) { const r = prompt(`Quantos ${info.nome} comprar a até ${fmt(preco)} ouro cada? (máx. ${fmt(max)})`, '1'); if (r == null) return; q = Math.max(1, Math.min(max, Math.floor(+r) || 0)); if (!q) return; }
+        if (p && p.ouro < preco * q) { msgMercado = `❌ ouro insuficiente: precisa de ${fmt(preco * q)}, tem ${fmt(p.ouro)}`; return renderJanelaMercado(); }
+        if (!confirm(`Comprar ${q} × ${info.nome} por até ${fmt(preco)} ouro cada (total até ${fmt(preco * q)} ouro)?`)) return;
+        return acaoMercado('comprar-item', { personagem: id, item: d.item, quantidade: q, maximo: preco }, `comprou ${q} × ${info.nome}`);
+      }
+      if (d.mc === 'vender') { // vende para um pedido
+        const preco = +d.preco, tem = +(p?.bolsa?.[d.item] || 0), max = Math.min(tem, +d.qtd || 1);
+        if (max < 1) return;
+        let q = 1;
+        if (max > 1) { const r = prompt(`Quantos ${info.nome} vender a pelo menos ${fmt(preco)} ouro cada? (tem ${fmt(tem)}, o pedido quer ${fmt(+d.qtd)})`, String(max)); if (r == null) return; q = Math.max(1, Math.min(max, Math.floor(+r) || 0)); if (!q) return; }
+        if (!confirm(`Vender ${q} × ${info.nome} por pelo menos ${fmt(preco)} ouro cada (total ${fmt(preco * q)} ouro)?`)) return;
+        return acaoMercado('vender-item', { personagem: id, item: d.item, quantidade: q, minimo: preco }, `vendeu ${q} × ${info.nome}`);
+      }
+      if (d.mc === 'anunciar') {
+        const tem = +(p?.bolsa?.[d.item] || 0), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0);
+        const rp = prompt(`Preço por unidade para anunciar ${info.nome}:${sug ? `\n(o jogo sugere ${fmt(sug)} ouro)` : ''}`, sug ? String(sug) : ''); if (rp == null) return;
+        const preco = Math.floor(+String(rp).replace(/\D/g, '')); if (!(preco > 0)) return;
+        let q = 1;
+        if (tem > 1) { const r = prompt(`Quantos anunciar? (tem ${fmt(tem)})`, String(tem)); if (r == null) return; q = Math.max(1, Math.min(tem, Math.floor(+r) || 0)); if (!q) return; }
+        if (!confirm(`Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado?`)) return;
+        return acaoMercado('anunciar', { personagem: id, item: d.item, preco, quantidade: q }, `anunciou ${q} × ${info.nome} a ${fmt(preco)}`);
+      }
+      if (d.mc === 'cancelar') {
+        if (!confirm(`Cancelar a sua oferta de ${info.nome} (${fmt(+d.preco)} ouro)? O item volta para você.`)) return;
+        return acaoMercado('cancelar', { personagem: id, oferta: d.oferta }, `cancelou a oferta de ${info.nome}`);
+      }
+      if (d.mc === 'cancelar-pedido') {
+        if (!confirm(`Cancelar o seu pedido de ${info.nome} (${fmt(+d.preco)} ouro cada)? O ouro reservado volta para você.`)) return;
+        return acaoMercado('cancelar-pedido', { personagem: id, pedido: d.oferta }, `cancelou o pedido de ${info.nome}`);
+      }
+    }
+    function renderJanelaMercado() {
+      if (!janelaMercado) return;
+      const r = janelaMercado.raiz, lista = r.querySelector('[data-jm="lista"]'), topo = r.querySelector('[data-jm="topo"]');
+      const D = dadosMercado, p = D?.p, bolsa = p?.bolsa || {};
+      r.querySelector('[data-jm="busca"]').style.display = abaMercado === 'anuncios' || abaMercado === 'meus' ? 'none' : '';
+      topo.innerHTML = (msgMercado ? `<div class="msg">${esc(msgMercado)}</div>` : '') + `<div class="d">${p ? `💰 ${fmt(p.ouro)} ouro` : ''}${D?.ouroNoMercado ? ` · ${fmt(D.ouroNoMercado)} no Mercado` : ''}${lendoMercado ? ' · lendo…' : D ? ` · lido às ${new Date(D.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : ''}</div>`;
+      if (abaMercado === 'anuncios') return renderAnunciosNaLista(lista, true);
+      if (!D) { lista.innerHTML = '<div class="d">lendo o Mercado…</div>'; return; }
+      const termo = buscaMercado.trim().toLowerCase();
+      const casa = (id) => !termo || infoItemMercado(id).nome.toLowerCase().includes(termo) || id.includes(termo);
+      const linhaItem = (id, direita, sub) => { const i = infoItemMercado(id); return `<div class="it" data-item="${esc(id)}"><img src="${esc(i.img)}" alt="" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"><div class="n">${esc(i.nome)}${sub ? `<small>${sub}</small>` : ''}</div><div class="pr">${direita}</div></div>`; };
+      let h = '';
+      if (abaMercado === 'ofertas') {
+        const por = new Map();
+        for (const o of D.ofertas) { if (!casa(o.item)) continue; const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
+        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => a.preco - b.preco) })).sort((a, b) => (termo ? 0 : (D.resumo[b.id]?.ofertas || b.os.length) - (D.resumo[a.id]?.ofertas || a.os.length)) || infoItemMercado(a.id).nome.localeCompare(infoItemMercado(b.id).nome));
+        for (const { id, os } of itens.slice(0, termo ? 150 : 60)) {
+          const rs = D.resumo[id], media = D.medias[id];
+          h += linhaItem(id, `${fmt(os[0].preco)}<small>${rs ? `${fmt(rs.quantidade)} un.` : `${os.length} ofertas`}${media ? ` · média ${fmt(media)}` : ''}</small>`, `${infoItemMercado(id).extra ? infoItemMercado(id).extra + ' · ' : ''}${bolsa[id] ? `você tem ${fmt(bolsa[id])}` : ''}`);
+          if (itemAbertoMercado === id) h += `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>${fmt(o.quantidade)} un.${o.minha ? ' · <b>sua</b>' : o.daConta ? ' · da sua conta' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')}${os.length > 12 ? `<div class="d">+${os.length - 12} ofertas mais caras</div>` : ''}${rs && rs.ofertas > os.length ? `<div class="d">o jogo mandou ${os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : ''}</div>`;
+        }
+        if (!itens.length) h = `<div class="d">${termo ? 'nenhuma oferta com esse nome' : 'nenhuma oferta'}</div>`;
+        else if (!termo) h = `<div class="d" style="margin-bottom:4px">Os 60 itens com mais ofertas. Procure pelo nome para ver os outros. Toque num item para ver as ofertas.</div>` + h;
+      } else if (abaMercado === 'pedidos') {
+        const por = new Map();
+        for (const o of D.pedidos) { if (!casa(o.item)) continue; const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
+        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => b.preco - a.preco) })).sort((a, b) => (+!!bolsa[b.id] - +!!bolsa[a.id]) || b.os[0].preco - a.os[0].preco);
+        for (const { id, os } of itens.slice(0, 120)) {
+          h += linhaItem(id, `${fmt(os[0].preco)}<small>${fmt(os.reduce((t, o) => t + o.quantidade, 0))} pedidos</small>`, bolsa[id] ? `<b style="color:#7dff9a">você tem ${fmt(bolsa[id])}</b>` : '');
+          if (itemAbertoMercado === id) h += `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>quer ${fmt(o.quantidade)}${o.meu ? ' · <b>seu</b>' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${!bolsa[id] || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${bolsa[id] ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')}</div>`;
+        }
+        if (!itens.length) h = `<div class="d">${termo ? 'nenhum pedido com esse nome' : 'nenhum pedido'}</div>`;
+        else h = `<div class="d" style="margin-bottom:4px">Pedidos de compra dos jogadores. Os que você tem na mochila vêm primeiro.</div>` + h;
+      } else if (abaMercado === 'vender') {
+        const travados = new Set(p?.itensTravados || []);
+        const ids = Object.keys(bolsa).filter((id) => +bolsa[id] > 0 && casa(id) && !travados.has(id) && !/^pocao-/.test(id));
+        ids.sort((a, b) => (+(D.sugeridos[b] || D.medias[b] || 0) * bolsa[b]) - (+(D.sugeridos[a] || D.medias[a] || 0) * bolsa[a]));
+        for (const id of ids) {
+          const sug = D.sugeridos[id] || D.medias[id], menor = D.ofertas.filter((o) => o.item === id).reduce((m, o) => Math.min(m, o.preco), Infinity), ped = D.pedidos.filter((o) => o.item === id).reduce((m, o) => Math.max(m, o.preco), 0);
+          h += linhaItem(id, `<button class="ac" data-mc="anunciar" data-item="${esc(id)}"${mexendoMercado ? ' disabled' : ''}>Anunciar</button>`, `tem ${fmt(bolsa[id])}${sug ? ` · sugerido ${fmt(sug)}` : ''}${Number.isFinite(menor) ? ` · menor oferta ${fmt(menor)}` : ''}${ped ? ` · <b style="color:#c9d8ff">pedido de ${fmt(ped)}</b>` : ''}`);
+        }
+        h = ids.length ? `<div class="d" style="margin-bottom:4px">Itens da mochila (sem poções nem travados). Anunciar põe à venda no Mercado; se houver pedido, veja a aba Pedidos.</div>` + h : '<div class="d">nada na mochila para anunciar</div>';
+      } else if (abaMercado === 'meus') {
+        const of = D.ofertas.filter((o) => o.minha), pe = D.pedidos.filter((o) => o.meu);
+        h += `<div class="d" style="margin:2px 0 4px;font-weight:700">Suas ofertas (${of.length})</div>`;
+        h += of.length ? of.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>${fmt(o.quantidade)} un.</small>`, `<button class="ac" data-mc="cancelar" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhuma</div>';
+        h += `<div class="d" style="margin:10px 0 4px;font-weight:700">Seus pedidos (${pe.length})</div>`;
+        h += pe.length ? pe.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>quer ${fmt(o.quantidade)}</small>`, `<button class="ac" data-mc="cancelar-pedido" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhum</div>';
+        if (D.ofertas.length >= 3000) h += '<div class="d" style="margin-top:8px">O jogo manda no máximo 3.000 ofertas; uma oferta sua muito cara pode não aparecer aqui.</div>';
+      }
+      lista.innerHTML = h;
+    }
+    const atalhoMercado = fazAtalho('bot-calibia-mercado', 'Mercado: ofertas, pedidos, vender e anúncios (arraste para mudar de lugar)', 'posMercado', [() => innerWidth - 80, () => innerHeight - 740], () => abrirJanelaMercado());
+    atalhoMercado.innerHTML = `<img src="${IMG_MERCADO}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
+      + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Mercado</span>`;
     // ---------- atalho do Ancião: abre a tela do Ancião do jogo (aba Herói → «Ancião ›») ----------
     const IMG_ANCIAO = location.origin + '/assets/cidade/anciao.webp';
     async function abrirAnciaoNoJogo() {
@@ -4422,8 +4596,14 @@
       if (abriuChatDoJogo) { const b = $$('.chat-na-caca__botao').find(visivel); if (b?.getAttribute('aria-pressed') === 'true') b.click(); abriuChatDoJogo = false; }
     }
     function fecharJanelaChat() { if (!janelaChat) return; if (janelaChat.win) janelaChat.win.close(); else janelaChat.raiz.remove(); janelaChat = null; soltarChatDoJogo(); }
-    function renderAnunciosChat(lista) {
-      const chave = 'a' + anunciosChat.length + (anunciosChat.at(-1)?.id || '') + (chatWsAberto() ? 1 : 0); if (chave === desenhouChat) return; desenhouChat = chave;
+    function renderAnunciosNaLista(lista, forcar) {
+      const ch = 'a' + anunciosChat.length + (anunciosChat.at(-1)?.id || '') + (chatWsAberto() ? 1 : 0);
+      if (!forcar && lista.dataset.ch === ch) return; lista.dataset.ch = ch;
+      return renderAnunciosChat(lista, true);
+    }
+    function atualizarAnunciosMercado() { if (janelaMercado && abaMercado === 'anuncios') { const l = janelaMercado.raiz.querySelector('[data-jm="lista"]'); if (l) renderAnunciosNaLista(l, false); } }
+    function renderAnunciosChat(lista, sempre) {
+      const chave = 'a' + anunciosChat.length + (anunciosChat.at(-1)?.id || '') + (chatWsAberto() ? 1 : 0); if (!sempre && chave === desenhouChat) return; if (!sempre) desenhouChat = chave;
       const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
       if (!anunciosChat.length) { lista.innerHTML = `<div class="st">${chatWsAberto() ? 'nenhum anúncio ainda — eles aparecem aqui quando alguém anuncia no chat' : 'os anúncios chegam pela conexão de chat do jogo: vá à aba Caça (ou abra o chat do jogo) uma vez'}</div>`; return; }
       const eu = meuNome();
@@ -4736,8 +4916,8 @@
 #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
 #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoSkins, atalhoArea];
-    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
+    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoSkins, atalhoArea];
+    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'mercado', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
     const estiloOcultos = document.createElement('style');
     estiloOcultos.textContent = '.bc-oculto{display:none!important}';
     document.head.appendChild(estiloOcultos);
@@ -5114,7 +5294,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
    
     // religa o que estava ligado da última vez
