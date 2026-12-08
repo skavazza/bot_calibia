@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.11
+// @version      2.12
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1119,50 +1119,24 @@
       const naOficina = itens.filter((i) => guardarParaOficina(i) && !reservados.includes(i.nome)).reduce((s, i) => s + i.copias, 0);
     if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
 
-      // abre a tela do Comerciante por um item da lista (ele já vem marcado).
-      // Se o último item lido estiver na lista, ele já está aberto (e sem data-guia).
-      const jaAberto = lista.includes(ultimoAberto) ? ultimoAberto : null;
-      const primeiro = jaAberto || lista.find((n) => visivel(g('item-' + n)));
-      if (!primeiro) throw new Error('item para vender não encontrado na mochila');
-      if (!jaAberto) { g('item-' + primeiro).click(); await sleep(300); }
-      const botaoVender = await esperar(() => clicavel(g('destino-comerciante')) && g('destino-comerciante'));
-      if (!botaoVender) throw new Error('botão Vender do item não apareceu');
-      botaoVender.click();
-      if (!(await esperar(() => visivel(g('vender')) && visivel(g('marcar-todos'))))) throw new Error('tela do Comerciante não abriu');
-
-      for (const nome of lista.filter((n) => n !== primeiro)) {
-        const linha = g('oferta-' + nome);
-        if (linha && !linha.classList.contains('linha-espolio--marcada')) { linha.click(); await sleep(150); }
-      }
-      await sleep(300);
-
-      // Confere quantidade e identidade: a contagem sozinha não detecta um item trocado.
-      // O jogo tira o data-guia das linhas marcadas: confere pelo nome que aparece em cada linha
-      // ("Título", "Título +N" ou "Título +N ★G"), comparado com o nome lido de cada item na Mochila.
-      const marcadas = $$('.linha-espolio--marcada');
-      const nomeNaLinha = (linha) => linha.innerText.split('\n').map((t) => t.trim()).find((t) => t && !/^[+★]\d+$/.test(t) && !/^(Nível|Travado|Especial)/i.test(t)) || '';
-      const nomeEsperado = (n) => { const it = itens.find((x) => x.nome === n); return it?.titulo ? `${it.titulo}${it.mais ? ` +${it.mais}` : ''}${it.grau ? ` ★${it.grau}` : ''}` : null; };
-      const nomesEsperados = lista.map(nomeEsperado), esperados = new Set(nomesEsperados);
-      const nomesMarcados = marcadas.map(nomeNaLinha);
-      const identidadesCorretas = !nomesEsperados.includes(null) && esperados.size === lista.length
-        && nomesMarcados.length === esperados.size
-        && nomesMarcados.every((n) => esperados.has(n))
-        && new Set(nomesMarcados).size === nomesMarcados.length;
-      if (!identidadesCorretas) {
-        const estranhos = nomesMarcados.filter((n) => !esperados.has(n)), faltando = [...esperados].filter((n) => !nomesMarcados.includes(n));
-        status(`conferência falhou (${marcadas.length} marcados, ${lista.length} esperados${estranhos.length ? `; a mais: ${estranhos.join(', ')}` : ''}${faltando.length ? `; faltando: ${faltando.join(', ')}` : ''}) — cancelado`);
-        $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
-        return;
-      }
-      const qtdItens = marcadas.reduce((s, l) => s + (numero((l.innerText.match(/(\d+) na mochila/) || [])[1]) || 1), 0);
-      const totalOuro = numero(g('vender').innerText);
-
-      g('vender').click();
-      const confirmar = await esperar(() => clicavel(g('confirmar-venda')) && g('confirmar-venda'));
-      if (!confirmar) throw new Error('confirmação não apareceu');
-      confirmar.click();
-      await sleep(1200);
-
+      // 📡 vende pelo servidor, a mesma chamada que a tela do Comerciante faz (POST /comercio/vender {itens:[{item, quantidade}]}).
+      // Vende só os ids da lista, na quantidade que a mochila tem de verdade (lida da API), e nunca os travados.
+      const id = idPersonagem();
+      const p = (await lerEstadoDoJogo(0))?.personagem;
+      if (!id || !p?.bolsa) throw new Error('não deu para ler a mochila pela API');
+      if (p.naDungeon) { status('venda: na masmorra não dá — vendo quando sair'); return; }
+      const travados = new Set(p.itensTravados || []);
+      const pedido = lista.map((n) => ({ item: n, quantidade: Math.min(itens.find((x) => x.nome === n)?.copias || 1, +p.bolsa[n] || 0) }))
+        .filter((x) => x.quantidade > 0 && !travados.has(x.item));
+      if (!pedido.length) { status('nada para vender (a mochila mudou)'); return; }
+      const ouroAntes = +p.ouro || 0;
+      const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/comercio/vender`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ itens: pedido }) });
+      const j = await r.json().catch(() => null);
+      estadoJogo = null; // a mochila mudou
+      if (!r.ok) throw new Error('o jogo recusou a venda' + (j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`));
+      const depois = j?.personagem || j;
+      const qtdItens = pedido.reduce((t, x) => t + x.quantidade, 0);
+      const totalOuro = Number.isFinite(+depois?.ouro) ? Math.max(0, +depois.ouro - ouroAntes) : 0;
       stats.vendidos += qtdItens; stats.ouro += totalOuro; persistir();
       status(`vendeu ${qtdItens} ite${qtdItens > 1 ? 'ns' : 'm'} por ${fmt(totalOuro)} de ouro`);
     }
