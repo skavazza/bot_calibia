@@ -4207,11 +4207,80 @@ A página será recarregada.`)) return;
   function infoItemMercado(id) { // "botas-de-aco*5+7-selado-tom" → nome, imagem
     const m = String(id || '').match(/^(.+?)(\*\d+)?(\+\d+)?(-selado)?(-tom)?$/) || [];
     const base = m[1] || String(id || '');
-    let nome = nomesJogo?.[base] || base.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    let nome = nomesJogo?.[base] || fichaJogo?.R?.[base]?.nome || base.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
     if (m[3]) nome += ' ' + m[3];
     if (m[2]) nome += ' ★' + m[2].slice(1);
     const extra = [m[4] ? 'selado' : '', m[5] ? 'do Tom' : ''].filter(Boolean).join(', ');
     return { nome, extra, img: `${location.origin}/assets/itens/${base}.webp` };
+  }
+  // 📋 ficha do item (atributos e comparação "O seu × Este"): usa as próprias funções do jogo,
+  // exportadas pelo pacote dele (a lista de itens e a que monta os atributos), achadas pelo formato do código.
+  let fichaJogo = null, lendoFicha = null;
+  function carregarFichaDoJogo() {
+    if (fichaJogo || lendoFicha) return lendoFicha || Promise.resolve(fichaJogo);
+    lendoFicha = (async () => {
+      try {
+        const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
+        if (!url) throw new Error('sem pacote');
+        const t = await (await fetch(url)).text();
+        const exp = t.slice(t.lastIndexOf('export{') + 7, t.lastIndexOf('}')), mapa = {};
+        for (const p of exp.split(',')) { const [l, , x] = p.trim().split(/\s+/); if (x) mapa[l] = x; }
+        const nTz = t.match(/function [\w$]+\(\{def:e,dono:t,nivelDeQuemUsa:n,emLinhas:r=!1\}\)\{let i=([\w$]+)\(e,t,n\)/)?.[1];
+        const nR = t.match(/[\w$]+=t\?([\w$]+)\[t\]:void 0;return\(0,[\w$]+\.jsxs\)\(`div`,\{className:`ficha`/)?.[1];
+        const M = await import(url);
+        const R = M[mapa[nR]], tz = M[mapa[nTz]];
+        if (!R || typeof tz !== 'function') throw new Error('formato mudou');
+        fichaJogo = { R, tz };
+      } catch (e) { fichaJogo = { erro: e.message }; }
+      lendoFicha = null;
+      return fichaJogo;
+    })();
+    return lendoFicha;
+  }
+  const defDoItem = (id) => fichaJogo?.R?.[String(id || '').replace(/(-selado)?(-tom)?$/, '')] || null;
+  function linhasFicha(lista) {
+    let h = '';
+    const at = lista.filter((x) => x.tipo === 'atributo');
+    if (at.length) h += '<table>' + at.flatMap((x) => (x.celulas || [{ nome: x.texto, valor: '' }]).map((c, i) => `<tr${x.soDoEquipado ? ' class="perde"' : ''}><td>${esc(c.nome)}${c.teto ? ` <small>teto ${esc(c.teto)}</small>` : ''}${c.sub ? ` <small>${esc(c.sub)}</small>` : ''}</td><td>${esc(c.valor)}</td><td>${i === 0 && x.diferenca ? `<span class="${x.diferenca.melhor ? 'mais' : 'menos'}">${esc(x.diferenca.texto)}</span>` : ''}</td></tr>`)).join('') + '</table>';
+    for (const x of lista) {
+      if (x.tipo === 'poder' && x.poder) h += `<div class="pd"><b>${esc(x.poder.nome)}</b> ${esc(x.poder.efeito || '')}${x.poder.nota ? `<small>${esc(x.poder.nota)}</small>` : ''}</div>`;
+      else if (x.tipo === 'texto' || x.tipo === 'dica') h += `<div class="tx2">${esc(x.texto)}</div>`;
+      else if (x.tipo === 'aviso') h += `<div class="tx2 av">${esc(x.texto)}</div>`;
+      else if (x.tipo === 'cresce') h += `<div class="tx2">${esc(x.texto)}</div>`;
+    }
+    const sel = lista.filter((x) => x.tipo === 'etiqueta');
+    if (sel.length) h += `<div class="sl">${sel.map((x) => `<span>${esc(x.curto || x.texto)}</span>`).join('')}</div>`;
+    const req = lista.filter((x) => x.tipo === 'requisito');
+    if (req.length) h += req.map((x) => `<div class="${x.requisito === true ? 'ok' : x.requisito === false ? 'no' : ''}">${x.requisito === true ? '✓ ' : x.requisito === false ? '✕ ' : ''}${esc(x.texto)}</div>`).join('');
+    return h;
+  }
+  function fichaMercado(id, p) {
+    if (!fichaJogo) { carregarFichaDoJogo().then(() => renderJanelaMercado()); return '<div class="fc"><div class="d">lendo os atributos…</div></div>'; }
+    if (fichaJogo.erro) return `<div class="fc"><div class="d">não consegui ler os atributos (${esc(fichaJogo.erro)})</div></div>`;
+    const def = defDoItem(id);
+    if (!def) return '';
+    let este, seu;
+    try { este = fichaJogo.tz(def, p || undefined) || []; } catch { este = []; }
+    const lado = (rot, d, corpo, cls = '') => {
+      const i = d ? infoItemMercado(d.id) : null;
+      return `<div class="ld ${cls}"><div class="rt">${rot}</div>${d ? `<div class="ti"><img src="${esc(i.img)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(i.nome)}</span></div><div class="rt">Atributos</div>${corpo}` : '<div class="d">nada equipado aqui</div>'}</div>`;
+    };
+    if (!def.slot) return este.length ? `<div class="fc"><div class="ld este" style="flex:1"><div class="rt">Atributos</div>${linhasFicha(este)}</div></div>` : '';
+    const idSeu = p?.equipamento?.[def.slot], defSeu = idSeu ? fichaJogo.R[idSeu] : null;
+    try { seu = defSeu ? fichaJogo.tz(defSeu, undefined, p?.nivel) || [] : []; } catch { seu = []; }
+    let vd = '';
+    if (p) {
+      if (def.classes && !def.classes.includes(p.classe)) vd = '<span class="vd cl">Não é da sua classe</span>';
+      else if ((def.nivel || 1) > p.nivel) vd = `<span class="vd cl">Precisa do nível ${def.nivel}</span>`;
+      else if (idSeu === def.id) vd = '<span class="vd ig">= Igual ao seu</span>';
+      else {
+        const difs = este.filter((x) => x.diferenca), m = difs.filter((x) => x.diferenca.melhor).length;
+        if (!defSeu || (m && m === difs.length)) vd = '<span class="vd me">▲ Melhor que o seu</span>';
+        else if (difs.length && !m) vd = '<span class="vd pi">▼ Pior que o seu</span>';
+        else if (difs.length) vd = '<span class="vd ig">± Uns melhores, outros piores</span>';
+      }
+    }
+    return `<div class="fc0">${vd}<div class="fc">${lado('O seu', defSeu, linhasFicha(seu))}${lado('Este', def, linhasFicha(este), 'este')}</div></div>`;
   }
   const NIVEIS_ITENS = [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420];
   const CATS_MERCADO = [
@@ -4285,6 +4354,12 @@ A página será recarregada.`)) return;
   .jm .cat .ic{font-size:20px;width:30px;text-align:center}.jm .cat b{display:block;font-size:14px}.jm .cat small{opacity:.7}.jm .cat .q{margin-left:auto;font-size:11px;opacity:.75;white-space:nowrap}.jm .cat .q::after{content:' ▶';color:#ffb347}
   .jm .cat.pv b{color:#7dff9a}.jm .volta{border:0;background:none;color:#ffd36b;font:inherit;font-size:12px;cursor:pointer;padding:2px 0 6px}
   .jm .lado{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px}.jm .lado.venda{background:#2f5a3a;color:#bff5c9}.jm .lado.pedido{background:#2f3f6a;color:#c9d8ff}
+  .jm .fc0{margin:2px 0 6px}.jm .vd{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;margin:2px 0 4px}.jm .vd.me{background:#2f5a3a;color:#9dffb4}.jm .vd.pi{background:#5a2f2f;color:#ffb0b0}.jm .vd.ig{background:#3a2c1a;color:#ffd36b}.jm .vd.cl{background:#4a3a1a;color:#ffcf7a}
+  .jm .fc{display:flex;gap:6px}.jm .fc .ld{flex:1;min-width:0;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 7px;font-size:11px}.jm .fc .ld.este{border-color:#ffb347aa}
+  .jm .fc .rt{font-size:10px;opacity:.65;margin:2px 0 3px}.jm .fc .ld.este>.rt:first-child{color:#ffb347;opacity:1}.jm .fc .ti{display:flex;align-items:center;gap:6px;font-weight:700;color:#ffd36b;margin-bottom:4px}.jm .fc .ti img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;background:#2a2118;border-radius:5px;flex:none}
+  .jm .fc table{width:100%;border-collapse:collapse}.jm .fc td{padding:1px 2px;vertical-align:top}.jm .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}.jm .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}.jm .fc tr.perde{opacity:.55}.jm .fc small{opacity:.6;font-size:10px}
+  .jm .fc .mais{color:#7dff9a;font-weight:700}.jm .fc .menos{color:#ff8a8a;font-weight:700}.jm .fc .ok{color:#7dff9a}.jm .fc .no{color:#ff8a8a}.jm .fc .tx2{opacity:.8;margin-top:2px}.jm .fc .tx2.av{color:#ffcf7a}.jm .fc .pd{margin-top:3px}.jm .fc .pd b{color:#ffb347}.jm .fc .pd small{display:block}
+  .jm .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.jm .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}
   </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
   <div class="abas"><button data-aba="ofertas" class="on">🔎 Ofertas</button><button data-aba="pedidos">📋 Pedidos</button><button data-aba="vender">💰 Vender</button><button data-aba="meus">🧾 Meus</button><button data-aba="anuncios">📢 Anúncios</button></div>
   <input class="busca" data-jm="busca" placeholder="procurar item… (ex.: rubi, botas, +7)" autocomplete="off">
@@ -4305,7 +4380,7 @@ A página será recarregada.`)) return;
       const cat = e.target.closest('[data-cat]'); if (cat) { catMercado = cat.dataset.cat; itemAbertoMercado = ''; r.querySelector('[data-jm="lista"]').scrollTop = 0; return renderJanelaMercado(); }
       const it = e.target.closest('.it[data-item]'); if (it) { itemAbertoMercado = itemAbertoMercado === it.dataset.item ? '' : it.dataset.item; renderJanelaMercado(); }
     });
-    renderJanelaMercado(); lerMercado(true);
+    renderJanelaMercado(); lerMercado(true); carregarFichaDoJogo().then(() => renderJanelaMercado());
   }
   function fecharJanelaMercado() { if (!janelaMercado) return; janelaMercado.raiz.remove(); janelaMercado = null; }
   function cliqueMercado(d) {
@@ -4379,7 +4454,7 @@ A página será recarregada.`)) return;
       for (const { id, os } of itens.slice(0, limite)) {
         const rs = resumo[id], media = D.medias[id];
         h += linhaItem(id, `${fmt(os[0].preco)}<small>${rs ? `${fmt(rs.quantidade)} un.` : `${os.length} ofertas`}${media ? ` · média ${fmt(media)}` : ''}</small>`, [infoItemMercado(id).extra, bolsa[id] ? `você tem ${fmt(bolsa[id])}` : ''].filter(Boolean).join(' · '));
-        if (itemAbertoMercado === id) h += `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>${fmt(o.quantidade)} un.${o.minha ? ' · <b>sua</b>' : o.daConta ? ' · da sua conta' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')}${os.length > 12 ? `<div class="d">+${os.length - 12} ofertas mais caras</div>` : ''}${rs && rs.ofertas > os.length ? `<div class="d">o jogo mandou ${os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : ''}</div>`;
+        if (itemAbertoMercado === id) h += fichaMercado(id, p) + `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>${fmt(o.quantidade)} un.${o.minha ? ' · <b>sua</b>' : o.daConta ? ' · da sua conta' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')}${os.length > 12 ? `<div class="d">+${os.length - 12} ofertas mais caras</div>` : ''}${rs && rs.ofertas > os.length ? `<div class="d">o jogo mandou ${os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : ''}</div>`;
       }
       if (!itens.length) h += `<div class="d">${termo ? 'nenhuma oferta com esse nome' : 'nada à venda aqui agora'}</div>`;
       else if (itens.length > limite) h += `<div class="d" style="margin-top:4px">mostrando ${limite} de ${fmt(itens.length)} itens — procure pelo nome para achar os outros</div>`;
@@ -4389,7 +4464,7 @@ A página será recarregada.`)) return;
       const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => b.preco - a.preco) })).sort((a, b) => (+!!bolsa[b.id] - +!!bolsa[a.id]) || b.os[0].preco - a.os[0].preco);
       for (const { id, os } of itens.slice(0, 120)) {
         h += linhaItem(id, `${fmt(os[0].preco)}<small>${fmt(os.reduce((t, o) => t + o.quantidade, 0))} pedidos</small>`, bolsa[id] ? `<b style="color:#7dff9a">você tem ${fmt(bolsa[id])}</b>` : '');
-        if (itemAbertoMercado === id) h += `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>quer ${fmt(o.quantidade)}${o.meu ? ' · <b>seu</b>' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${!bolsa[id] || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${bolsa[id] ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')}</div>`;
+        if (itemAbertoMercado === id) h += fichaMercado(id, p) + `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>quer ${fmt(o.quantidade)}${o.meu ? ' · <b>seu</b>' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${!bolsa[id] || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${bolsa[id] ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')}</div>`;
       }
       if (!itens.length) h = `<div class="d">${termo ? 'nenhum pedido com esse nome' : 'nenhum pedido'}</div>`;
       else h = `<div class="d" style="margin-bottom:4px">Pedidos de compra dos jogadores. Os que você tem na mochila vêm primeiro.</div>` + h;
@@ -4400,6 +4475,7 @@ A página será recarregada.`)) return;
       for (const id of ids) {
         const sug = D.sugeridos[id] || D.medias[id], menor = D.ofertas.filter((o) => o.item === id).reduce((m, o) => Math.min(m, o.preco), Infinity), ped = D.pedidos.filter((o) => o.item === id).reduce((m, o) => Math.max(m, o.preco), 0);
         h += linhaItem(id, `<button class="ac" data-mc="anunciar" data-item="${esc(id)}"${mexendoMercado ? ' disabled' : ''}>Anunciar</button>`, `tem ${fmt(bolsa[id])}${sug ? ` · sugerido ${fmt(sug)}` : ''}${Number.isFinite(menor) ? ` · menor oferta ${fmt(menor)}` : ''}${ped ? ` · <b style="color:#c9d8ff">pedido de ${fmt(ped)}</b>` : ''}`);
+        if (itemAbertoMercado === id) h += fichaMercado(id, p);
       }
       h = ids.length ? `<div class="d" style="margin-bottom:4px">Itens da mochila (sem poções nem travados). Anunciar põe à venda no Mercado; se houver pedido, veja a aba Pedidos.</div>` + h : '<div class="d">nada na mochila para anunciar</div>';
     } else if (abaMercado === 'meus') {
