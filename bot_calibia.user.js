@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.12
+// @version      2.13
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1029,6 +1029,7 @@
     // Lê cada tipo de equipamento na mochila: veredito, tipo, classe, nível e quantidade
     async function lerEquipamentos() {
       ultimoAberto = null;
+      await carregarFichaDoJogo().catch(() => null); // tipo, classe e nível vêm da lista de itens do próprio jogo
       g('categoria-mochila-equipamentos')?.click();
       await sleep(400);
       const elementos = $$('.mochila__item[data-guia^="item-"]').filter(visivel);
@@ -1049,9 +1050,16 @@
         const linhaTipo = ($('.detalhe-item__texto', painelItem || document)?.innerText.split('\n')[1] || '').toLowerCase();
         // palavra inteira: "Armadura" não pode contar como "Arma"
         const primeiraPalavra = linhaTipo.trim().split(/[\s·]+/)[0];
-        const tipo = TIPOS_DE_CLASSE.includes(primeiraPalavra) ? primeiraPalavra : null;
+        let tipo = TIPOS_DE_CLASSE.includes(primeiraPalavra) ? primeiraPalavra : null;
         let classe = (texto.match(/só para (guerreiro|arqueiro|mago)/i) || [])[1]?.toLowerCase() || null;
         if (!classe && tipo && veredito && !veredito.classList.contains('detalhe-item__veredito--classe')) classe = classeDoHeroi;
+        let nivel = numero((texto.match(/Nível\s*(\d+)/) || [])[1]);
+        const def = defDoItem(nome); // dados do jogo (não dependem do texto da tela): preferidos quando existem
+        if (def?.slot) {
+          tipo = TIPOS_DE_CLASSE.includes(def.tipo) ? def.tipo : null;
+          classe = def.classes?.length === 1 ? def.classes[0] : null;
+          if (def.nivel) nivel = def.nivel;
+        }
         const mais = numero((nome.match(/\+(\d+)/) || [])[1]);
         const grau = numero((nome.match(/\*(\d+)/) || [])[1]);
         itens.push({
@@ -1064,8 +1072,7 @@
           precoMerc: numero((gv('destino-mercado')?.innerText.match(/([\d.]+)\s*de ouro/) || [])[1]),
           vendivel: !!veredito && (CONFIG.vereditosParaVender.some((c) => veredito.classList.contains(c)) || (venderQualidade.classe && !veredito.classList.contains('detalhe-item__veredito--melhor') && !/melhor/i.test(veredito.innerText))) && clicavel(g('destino-comerciante'))
           && (!mais || venderQualidade.mais) && (!grau || venderQualidade.grau),
-          tipo, classe, mais, grau,
-          nivel: numero((texto.match(/Nível\s*(\d+)/) || [])[1]),
+          tipo, classe, mais, grau, nivel,
         });
       }
       return itens;

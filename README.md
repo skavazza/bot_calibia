@@ -34,7 +34,7 @@ Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os cont
 |---|---|
 | 🎁 **Baús** | Abre os baús da mochila assim que aparecem e conta quantos abriu. A cada minuto, pergunta ao servidor do jogo se há baús e só abre a Mochila quando há, sem tirar você da tela à toa. |
 | 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo ficam a **área de caça** lembrada pelo bot e o **motivo da caça agora** (contrato, tarefa do dia, Bestiário ou a sua área). |
-| 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*, e mostra os espaços ocupados da mochila. A venda vai direto pelo servidor (a mesma chamada da tela do Comerciante), sem abrir a tela dele. |
+| 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*, e mostra os espaços ocupados da mochila. A venda vai direto pelo servidor (a mesma chamada da tela do Comerciante), sem abrir a tela dele. O tipo (arma, escudo, aljava, livro), a classe e o nível de cada item, usados para guardar os itens da Chave, vêm da lista de itens do próprio jogo, não do texto da tela. |
 | 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. |
 | 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Doa antes de vender, para a venda não levar o que falta. |
 
