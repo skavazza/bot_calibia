@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.14
+// @version      2.15
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1170,7 +1170,7 @@
       if (!p?.bolsa) return null;
       if (p.naDungeon) { status('espólios: na masmorra não dá — vendo quando sair'); return []; }
       const R = F.R, travados = new Set(p.itensTravados || []), presos = p.mercado?.travados || {};
-      const protegidos = new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => String(n).toLowerCase()));
+      const protegidos = new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => String(n).toLowerCase()));
       const alvos = [];
       for (const [item, q0] of Object.entries(p.bolsa)) {
         const d = R[item], qtd = (+q0 || 0) - (+presos[item] || 0);
@@ -1205,6 +1205,7 @@
       const pelaApi = await venderEspoliosPelaApi(permitidas, soSimular);
       if (pelaApi !== null) return pelaApi;
       await lerEstadoDoJogo(0).catch(() => null); // a lista dos espólios das Chaves vem do estado do jogo: lê de novo antes
+      if (!estadoJogo?.personagem?.dungeons && (raridades.incomum || raridades.raro)) { status('espólios: não consegui ler as receitas das chaves — não vendo agora'); return; }
       status('indo vender espólios no Tom…');
       await abrirMochila();
       g('atalho-tom').click();
@@ -1213,7 +1214,7 @@
       if (!(await esperar(() => $$('.linha-espolio').some(visivel) && visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('tela de espólios não abriu');
       await sleep(300);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => n.toLowerCase());
       const alvos = $$('.linha-espolio').filter(visivel).map(lerLinhaEspolio)
         .filter((e) => e.nome && !e.travado && raridades[e.raridade] && !protegidos.includes(e.nome.toLowerCase()));
       if (soSimular) return alvos.map((e) => `${e.nome} (${e.raridade}, ${e.qtd})`);
@@ -1275,6 +1276,7 @@
     }
     async function doarColecao(soSimular = false) {
       if (!soSimular && (await colecaoTemNovidade()) === false) { status('coleção: nada novo para doar'); return; }
+      await lerEstadoDoJogo(0).catch(() => null); // as receitas das chaves (protegidas) vêm do estado do jogo
       status('coleção: indo no Tom…');
       await abrirMochila();
       g('atalho-tom').click();
@@ -1283,7 +1285,7 @@
       if (!(await esperar(() => visivel($('.bancada__acao', telaAtual() || document))))) throw new Error('coleção não abriu');
       await sleep(400);
 
-      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => n.toLowerCase());
+      const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => n.toLowerCase());
       const idsListados = $$('[data-guia="colecao-espolio"]').filter(visivel).map(idDaLinha); // o que a coleção aceita agora
       const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
         .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
@@ -2183,6 +2185,18 @@
       lerEstadoDoJogo(60000).catch(() => null).finally(() => { lendoFaltaChave = false; });
     }
     // espólios das chaves marcadas: a venda e a doação à Coleção não levam (só com o bot de chaves ligado)
+    // 🛡️ espólios das receitas de TODAS as masmorras (ids e nomes), com o módulo Chaves ligado ou não: nunca vão para a venda nem para a doação
+    function espoliosDeTodasAsChaves() {
+      const out = [];
+      for (const d of Object.values(estadoJogo?.personagem?.dungeons || {})) {
+        for (const r of d?.receita || []) {
+          if (!r?.item || r.item.startsWith('item-de-')) continue;
+          out.push(r.item, nomeDoEspolio(r.item));
+          const nomeJogo = fichaJogo?.R?.[r.item]?.nome; if (nomeJogo) out.push(nomeJogo);
+        }
+      }
+      return out;
+    }
     function espoliosDasChaves() {
       const p = estadoJogo?.personagem;
       if (!tarefas.chave?.ligada || !p?.dungeons) return [];
