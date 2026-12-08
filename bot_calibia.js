@@ -1151,6 +1151,41 @@ A página será recarregada.`)) return;
     return { linha, nome, raridade, qtd, travado };
   }
 
+  // 📡 vende ao Tom pelo servidor, a mesma chamada que a tela dele faz (POST /tom/vender {itens:[{item, quantidade}]}).
+  // A raridade vem da lista de itens do jogo; os protegidos são comparados pelo id e pelo nome do jogo.
+  // Devolve null se não deu para usar a API (aí vende pela tela, como antes).
+  async function venderEspoliosPelaApi(permitidas, soSimular) {
+    const F = await carregarFichaDoJogo().catch(() => null);
+    const id = idPersonagem();
+    if (!F?.R || !F.especialDoTom || !id) return null;
+    const p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+    if (!p?.bolsa) return null;
+    if (p.naDungeon) { status('espólios: na masmorra não dá — vendo quando sair'); return []; }
+    const R = F.R, travados = new Set(p.itensTravados || []), presos = p.mercado?.travados || {};
+    const protegidos = new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves()].map((n) => String(n).toLowerCase()));
+    const alvos = [];
+    for (const [item, q0] of Object.entries(p.bolsa)) {
+      const d = R[item], qtd = (+q0 || 0) - (+presos[item] || 0);
+      if (!d || d.tipo !== 'colecionavel' || qtd <= 0 || travados.has(item)) continue;
+      try { if (F.especialDoTom(item)) continue; } catch { return null; }
+      const raridade = d.raridade === 'raro' || d.raridade === 'incomum' ? d.raridade : 'comum';
+      if (!raridades[raridade] || protegidos.has(item) || protegidos.has(String(d.nome || '').toLowerCase())) continue;
+      alvos.push({ item, quantidade: qtd, nome: d.nome || item, raridade });
+    }
+    if (soSimular) return alvos.map((e) => `${e.nome} (${e.raridade}, ${e.quantidade})`);
+    if (!alvos.length) { status(`espólios: nada para vender (${permitidas.join(', ')})`); return []; }
+    const marcasAntes = +p.marcas || 0;
+    const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/tom/vender`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ itens: alvos.map(({ item, quantidade }) => ({ item, quantidade })) }) });
+    const j = await r.json().catch(() => null);
+    estadoJogo = null; // a mochila mudou
+    if (!r.ok) throw new Error('o Tom recusou a venda' + (j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`));
+    const depois = j?.personagem || j, qtdTotal = alvos.reduce((t, e) => t + e.quantidade, 0);
+    const marcas = Number.isFinite(+depois?.marcas) ? Math.max(0, +depois.marcas - marcasAntes) : 0;
+    stats.espolios += qtdTotal; stats.marcas += marcas; persistir();
+    status(`vendeu ${fmt(qtdTotal)} espólios (${alvos.length} tipos) por ${fmt(marcas)} Marcas`);
+    return [];
+  }
+
   async function venderEspolios(soSimular = false) {
     const permitidas = Object.keys(raridades).filter((r) => raridades[r]);
     if (!permitidas.length) { status('espólios: nenhuma raridade marcada'); return; }
@@ -1159,6 +1194,9 @@ A página será recarregada.`)) return;
     if (tarefas.colecao.ligada && !soSimular) {
       try { await doarColecao(); } catch (e) { console.error('[bot-calibia]', e); status('coleção: ' + e.message); }
     }
+    const pelaApi = await venderEspoliosPelaApi(permitidas, soSimular);
+    if (pelaApi !== null) return pelaApi;
+    await lerEstadoDoJogo(0).catch(() => null); // a lista dos espólios das Chaves vem do estado do jogo: lê de novo antes
     status('indo vender espólios no Tom…');
     await abrirMochila();
     g('atalho-tom').click();
@@ -4208,10 +4246,11 @@ A página será recarregada.`)) return;
         for (const p of exp.split(',')) { const [l, , x] = p.trim().split(/\s+/); if (x) mapa[l] = x; }
         const nTz = t.match(/function [\w$]+\(\{def:e,dono:t,nivelDeQuemUsa:n,emLinhas:r=!1\}\)\{let i=([\w$]+)\(e,t,n\)/)?.[1];
         const nR = t.match(/[\w$]+=t\?([\w$]+)\[t\]:void 0;return\(0,[\w$]+\.jsxs\)\(`div`,\{className:`ficha`/)?.[1];
+        const nTom = t.match(/([\w$]+)=([\w$]+)\(e\),[\w$]+=Object\.keys\(\1\)\.filter\(e=>([\w$]+)\(e\)&&!([\w$]+)\(e\)\)\.map\(e=>[\w$]+\[e\]\)\.sort/)?.[4]; // venda do Tom: espólio && !especial(e)
         const M = await import(url);
-        const R = M[mapa[nR]], tz = M[mapa[nTz]];
+        const R = M[mapa[nR]], tz = M[mapa[nTz]], especialDoTom = nTom && typeof M[mapa[nTom]] === 'function' ? M[mapa[nTom]] : null;
         if (!R || typeof tz !== 'function') throw new Error('formato mudou');
-        fichaJogo = { R, tz };
+        fichaJogo = { R, tz, especialDoTom };
       } catch (e) { fichaJogo = { erro: e.message }; }
       lendoFicha = null;
       return fichaJogo;
