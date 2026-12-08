@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.02
+// @version      2.03
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4045,7 +4045,47 @@
       return nomesJogo;
     }
     const nomeJogo = (id) => nomesJogo?.[id] || String(id || '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-    let janelaAnciao = null, timerAnciao = 0;
+    let janelaAnciao = null, timerAnciao = 0, mexendoAnciao = false, msgAnciao = '';
+    // opções do Ancião (do código do jogo): [id, nome, grupo, limite]
+    const OPCOES_ANCIAO = {
+      tal: [['dano-basico', 'Dano do ataque básico', 'Ataque'], ['poder-magias', 'Poder das magias', 'Ataque'], ['vida-por-golpe', 'Vida por acerto', 'Ataque'], ['mana-por-golpe', 'Mana por acerto', 'Ataque'],
+        ['vida-maxima', 'Vida máxima', 'Defesa'], ['mana-maxima', 'Mana máxima', 'Defesa'], ['defesa', 'Defesa', 'Defesa'], ['vida-por-abate', 'Vida por abate', 'Defesa'],
+        ['recuperacao-vida', 'Recuperação de vida', 'Caçada'], ['recuperacao-mana', 'Recuperação de mana', 'Caçada'], ['pocoes', 'Poções', 'Caçada'], ['forca-cura', 'Força da cura', 'Caçada']],
+      dom: [['velocidade', 'Velocidade do ataque básico', 'Ataque', 20], ['critico', 'Crítico do ataque básico', 'Ataque', 20], ['dano-basico', 'Dano do ataque básico', 'Ataque', 20], ['golpe-duplo', 'Golpe duplo do ataque básico', 'Ataque', 20],
+        ['recarga', 'Recarga das magias', 'Magia e cura', 15], ['dano-magias', 'Dano das magias', 'Magia e cura', 15], ['gasto-mana', 'Gasto de mana', 'Magia e cura', 15], ['pocoes-e-cura', 'Poções e Cura', 'Magia e cura', 20],
+        ['dano-recebido', 'Dano recebido', 'Defesa', 20], ['esquiva', 'Esquiva', 'Defesa', 20], ['roubo', 'Roubo de vida e mana', 'Defesa', 10], ['recuperacao', 'Recuperação de vida e mana', 'Defesa', 15]],
+      enc: [['mais-dano', 'Mais dano', 'Ataque'], ['critico', 'Crítico do ataque básico', 'Ataque'], ['dano-em-area', 'Dano em área', 'Ataque'],
+        ['menos-dano', 'Menos dano recebido', 'Defesa'], ['esquiva', 'Esquiva', 'Defesa'], ['devolver', 'Devolver dano', 'Defesa'],
+        ['paralisar', 'Paralisar', 'Suporte'], ['roubo-vida', 'Roubo de vida', 'Suporte'], ['roubo-mana', 'Roubo de mana', 'Suporte']],
+    };
+    // põe (+1) ou tira (-1) um ponto pela API, como a tela do Ancião faz. Tirar pode custar ouro: pede confirmação.
+    async function mexerNoAnciao(tipo, op, d) {
+      if (mexendoAnciao) return;
+      const p = estadoJogo?.personagem, id = idPersonagem();
+      if (!p || !id) return;
+      const nome = OPCOES_ANCIAO[tipo]?.find((o) => o[0] === op)?.[1] || op;
+      if (d < 0) {
+        const gratis = tipo === 'tal' ? !p.aperfeicoamentos?.tirouGratis : tipo === 'dom' ? !p.dominio?.tirouGratis : !!p.encantos?.refazerGratis;
+        if (!confirm(`Tirar 1 ponto de «${nome}»?\n\n${gratis ? 'O jogo deixa tirar de graça desta vez.' : 'O jogo cobra ouro para tirar pontos (o tirar grátis já foi usado). O valor é descontado do seu ouro.'}`)) return;
+      }
+      let caminho, corpo;
+      if (tipo === 'tal') { caminho = d > 0 ? 'talentos/comprar' : 'talentos/tirar'; corpo = { talento: op }; }
+      else if (tipo === 'dom') { caminho = d > 0 ? 'dominio/por' : 'dominio/tirar'; corpo = { opcao: op }; }
+      else {
+        const en = p.encantos || {}, pontos = { ...(en.pontos || {}) };
+        pontos[op] = (+pontos[op] || 0) + d; if (pontos[op] <= 0) delete pontos[op];
+        caminho = 'encantos'; corpo = { pontos, area: en.area ?? null, chefe: en.chefe ?? null };
+      }
+      mexendoAnciao = true; msgAnciao = '⏳ ' + (d > 0 ? 'pondo' : 'tirando') + ` ponto em ${nome}…`; renderJanelaAnciao(Infinity);
+      try {
+        const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/${caminho}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify(corpo) });
+        const j = await r.json().catch(() => null);
+        msgAnciao = r.ok ? `✅ ${d > 0 ? '+1' : '−1'} em ${nome}` : `❌ o jogo recusou${j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`}`;
+        status('🧓 Ancião: ' + msgAnciao.slice(2));
+      } catch (e) { msgAnciao = '❌ ' + e.message; }
+      mexendoAnciao = false; estadoJogo = null;
+      await renderJanelaAnciao(0);
+    }
     const HTML_JANELA_ANCIAO = `<style>
     .ja{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
     .ja h3{margin:0 -12px 6px;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
@@ -4057,14 +4097,20 @@
     .ja .d{font-size:11px;opacity:.7}
     .ja .bar{height:6px;background:#1a140e;border-radius:3px;overflow:hidden;margin-top:3px}.ja .bar i{display:block;height:100%;background:#c9a04a}
     .ja .livre{color:#7dff9a;font-weight:700}
+    .ja .mx{display:flex;align-items:center;gap:6px}.ja .mx b{min-width:30px;text-align:center}.ja .mx small{font-weight:400;opacity:.6}
+    .ja .mx button{width:22px;height:22px;border:1px solid #8a6a2f;border-radius:5px;background:#3a2c1a;color:#ffd36b;font:700 14px/1 system-ui;cursor:pointer;padding:0}
+    .ja .mx button:disabled{opacity:.25;cursor:default}
+    .ja .msg{margin:6px 0;padding:5px 8px;border-radius:6px;background:#3a2c1a;font-size:12px}
     </style><div class="ja"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_ANCIAO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Ancião · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-ja="jogo" title="Abrir a tela do Ancião no jogo (para gastar pontos)">🎮</button><button class="x" data-ja="ler" title="Ler de novo">↻</button><button class="x" data-ja="fechar" title="Fechar">✕</button></span></h3><div data-ja="slot"><div class="d">lendo…</div></div></div>`;
     async function abrirJanelaAnciao() {
       if (janelaAnciao) { fecharJanelaAnciao(); return; } // o ícone abre e fecha
+      msgAnciao = '';
       janelaAnciao = await criarJanela('bot-calibia-janela-anciao', 380, 520, HTML_JANELA_ANCIAO, () => { janelaAnciao = null; clearInterval(timerAnciao); }, { naPagina: true });
       janelaAnciao.raiz.addEventListener('click', (e) => {
         if (e.target.closest('[data-ja="fechar"]')) fecharJanelaAnciao();
         else if (e.target.closest('[data-ja="ler"]')) renderJanelaAnciao(0);
         else if (e.target.closest('[data-ja="jogo"]')) abrirAnciaoNoJogo();
+        else { const b = e.target.closest('[data-mx]'); if (b && !b.disabled) { const [t, op, d] = b.dataset.mx.split('|'); mexerNoAnciao(t, op, +d); } }
       });
       renderJanelaAnciao(0);
       clearInterval(timerAnciao); timerAnciao = setInterval(() => renderJanelaAnciao(60000), 60000);
@@ -4074,13 +4120,23 @@
       if (!janelaAnciao) return;
       const slot = janelaAnciao.raiz.querySelector('[data-ja="slot"]');
       let j = null;
-      try { [j] = await Promise.all([lerEstadoDoJogo(idade), nomesDoJogo(), lerCatalogo().catch(() => null)]); } catch {}
+      try { [j] = await Promise.all([idade === Infinity && estadoJogo ? estadoJogo : lerEstadoDoJogo(idade), nomesDoJogo(), lerCatalogo().catch(() => null)]); } catch {}
       const p = j?.personagem;
       if (!janelaAnciao) return;
       if (!p) { slot.innerHTML = '<div class="d">não deu para ler o herói agora. Tente ↻.</div>'; return; }
       const linha = (a, b, dica) => `<div class="l"${dica ? ` title="${esc(dica)}"` : ''}><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`;
       const livres = (n) => n > 0 ? ` · <span class="livre">${fmt(n)} livre${n > 1 ? 's' : ''}</span>` : '';
       const lista = (o) => Object.entries(o || {}).filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]);
+      // todas as opções com − / +: + só com ponto livre (e abaixo do limite), − só com ponto posto
+      const editar = (tipo, pontos, livresN) => {
+        let g = '', out = '';
+        for (const [op, nome, grupo, lim] of OPCOES_ANCIAO[tipo]) {
+          if (grupo !== g) { g = grupo; out += `<div class="d" style="margin-top:4px;font-weight:700">${esc(grupo)}</div>`; }
+          const v = +pontos?.[op] || 0, podeMais = !mexendoAnciao && livresN > 0 && !(lim && v >= lim), podeMenos = !mexendoAnciao && v > 0;
+          out += `<div class="l"><span>${esc(nomesJogo?.[op] && tipo !== 'dom' ? nomesJogo[op] : nome)}</span><span class="mx"><button data-mx="${tipo}|${op}|-1"${podeMenos ? '' : ' disabled'} title="Tirar 1 ponto">−</button><b>${v}${lim ? `<small>/${lim}</small>` : ''}</b><button data-mx="${tipo}|${op}|1"${podeMais ? '' : ' disabled'} title="${livresN > 0 ? 'Pôr 1 ponto' : 'Sem pontos livres'}">+</button></span></div>`;
+        }
+        return out;
+      };
       let h = '';
       // Magias
       const mg = Array.isArray(p.magias) ? p.magias : [];
@@ -4091,15 +4147,15 @@
       // Talentos (aperfeiçoamentos)
       const ap = p.aperfeicoamentos || {}, tl = lista(ap.graus);
       h += `<h4>📈 Talentos <small>${fmt(tl.reduce((s, [, v]) => s + +v, 0))} pontos${livres(+ap.pontosLivres || 0)}</small></h4>`;
-      h += tl.length ? tl.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto</div>';
+      h += editar('tal', ap.graus, +ap.pontosLivres || 0);
       // Domínio
       const dm = p.dominio || {}, dl = lista(dm.pontos);
       h += `<h4>🏛️ Domínio <small>${fmt(+dm.ganhos || 0)} ganhos${livres(+dm.livres || 0)}</small></h4>`;
-      h += dl.length ? dl.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto ainda</div>';
+      h += editar('dom', dm.pontos, +dm.livres || 0);
       // Encantos
       const en = p.encantos || {}, el2 = lista(en.pontos);
       h += `<h4>💎 Encantos <small>${fmt(+en.ganhos || 0)} ganhos${livres(+en.livres || 0)}</small></h4>`;
-      h += el2.length ? el2.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto usado</div>';
+      h += editar('enc', en.pontos, +en.livres || 0);
       if (en.area !== undefined) h += linha('Área', en.area ? (nomeDaArea(en.area) || nomeJogo(en.area)) : '— (escolha no jogo)');
       if (en.chefe !== undefined) h += linha('Chefe', en.chefe ? nomeJogo(en.chefe) : '— (escolha no jogo)');
       if (en.proximo) {
@@ -4112,7 +4168,8 @@
         const b = p.bencaos, n = typeof b === 'number' ? b : Array.isArray(b) ? b.length : (b.quantidade ?? b.total ?? Object.values(b).filter((v) => v === true || +v > 0).length);
         h += `<h4>🙏 Bênçãos <small>${fmt(+n || 0)}</small></h4>`;
       }
-      h += `<div class="d" style="margin-top:10px">Só mostra. Para gastar pontos, use 🎮 (abre o Ancião no jogo). Lido às ${new Date(estadoJogoEm || Date.now()).toLocaleTimeString('pt-BR').slice(0, 5)}.</div>`;
+      h = (msgAnciao ? `<div class="msg">${esc(msgAnciao)}</div>` : '') + h;
+      h += `<div class="d" style="margin-top:10px">+ põe um ponto livre; − tira (pode custar ouro, pede confirmação). Trilhas, redefinir, área e chefe: 🎮 abre o Ancião no jogo. Lido às ${new Date(estadoJogoEm || Date.now()).toLocaleTimeString('pt-BR').slice(0, 5)}.</div>`;
       slot.innerHTML = h;
     }
     const atalhoAnciao = fazAtalho('bot-calibia-anciao', 'Ancião: magias, talentos, domínio e encantos (arraste para mudar de lugar)', 'posAnciao', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaAnciao());
