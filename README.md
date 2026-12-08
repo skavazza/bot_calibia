@@ -47,7 +47,9 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
-**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes).
+**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes).
+
+**Ancião:** o ícone **Ancião** (na barra) abre uma janela separada que lê a API do jogo e mostra as magias aprendidas e a maestria, os talentos (com os pontos livres), o domínio, os encantos (pontos, área, chefe e a barra do próximo ponto) e as bênçãos. Ela se atualiza sozinha a cada minuto; ↻ lê de novo. A janela só mostra: para gastar pontos, 🎮 abre a tela do Ancião no jogo.
 
 
 Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janela. A janela abre em *picture-in-picture* quando o navegador permite; senão, flutua dentro da página.

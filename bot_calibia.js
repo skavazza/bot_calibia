@@ -342,7 +342,7 @@
 
       <div class="bc-config">
         <h5>🖥️ Tela do jogo</h5>
-        <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+        <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
         <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
         <h5>⏱️ Intervalos (minutos)</h5>
         <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -1558,7 +1558,7 @@ A página será recarregada.`)) return;
     doacao() { mostrarDoacao(); },
     amizade() { mostrarAmizade(); },
     presente() { return abrirPresente(); },
-    destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+    destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
     config: CONFIG,
     stats,
     raridades,
@@ -4006,6 +4006,110 @@ A página será recarregada.`)) return;
     await esperar(() => !$('.painel.chat .chat__entrada')?.value, 3000);
     return true;
   }
+  // ---------- atalho do Ancião: abre a tela do Ancião do jogo (aba Herói → «Ancião ›») ----------
+  const IMG_ANCIAO = location.origin + '/assets/cidade/anciao.webp';
+  async function abrirAnciaoNoJogo() {
+    try {
+      g('aba-personagem')?.click(); await sleep(500); await sairDeSubtelas();
+      const bt = await esperar(() => $$('button.heroi-painel__atalho').find((b) => visivel(b) && /anci/i.test(b.textContent)), 4000);
+      if (!bt) throw new Error('não achei o botão do Ancião');
+      bt.click();
+    } catch (e) { status('🧓 Ancião: ' + e.message); }
+  }
+  // 🧓 janela separada do Ancião: lê /personagens/{id}/caca (magias, talentos, domínio, encantos, bênçãos).
+  // Os nomes vêm do próprio código do jogo ({id:`x`,nome:l(`Nome`…), assim talento novo já aparece com nome.
+  let nomesJogo = null;
+  async function nomesDoJogo() {
+    if (nomesJogo) return nomesJogo;
+    nomesJogo = {};
+    try {
+      const urls = new Set([...document.querySelectorAll('script[src]')].map((x) => x.src).filter((u) => u.startsWith(location.origin)));
+      for (const u of [...urls]) {
+        const t = await (await fetch(u)).text();
+        for (const m of t.matchAll(/assets\/[\w.-]+\.js/g)) urls.add(location.origin + '/' + m[0]);
+      }
+      for (const u of urls) {
+        const t = await (await fetch(u)).text();
+        for (const m of t.matchAll(/\{id:`([\w-]+)`,nome:(?:l\()?`([^`]{1,60})`/g)) if (!nomesJogo[m[1]]) nomesJogo[m[1]] = m[2];
+        for (const m of t.matchAll(/\[l\(`([^`]{1,40})`,`[^`]*`\),`[^`]*`,`([\w-]+)`/g)) if (!nomesJogo[m[2]]) nomesJogo[m[2]] = m[1]; // magias: [l(`Cura Leve`,…),`Sana`,`cura-leve`,…]
+      }
+    } catch {}
+    return nomesJogo;
+  }
+  const nomeJogo = (id) => nomesJogo?.[id] || String(id || '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  let janelaAnciao = null, timerAnciao = 0;
+  const HTML_JANELA_ANCIAO = `<style>
+  .ja{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
+  .ja h3{margin:0 -12px 6px;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
+  .ja .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
+  .ja h4{margin:10px 0 4px;font-size:13px;color:#ffd36b;display:flex;justify-content:space-between}
+  .ja h4 small{font-weight:400;color:#f3e9d2;opacity:.8}
+  .ja .l{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px dashed #8a6a2f33}
+  .ja .l b{color:#ffd36b}
+  .ja .d{font-size:11px;opacity:.7}
+  .ja .bar{height:6px;background:#1a140e;border-radius:3px;overflow:hidden;margin-top:3px}.ja .bar i{display:block;height:100%;background:#c9a04a}
+  .ja .livre{color:#7dff9a;font-weight:700}
+  </style><div class="ja"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_ANCIAO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Ancião · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-ja="jogo" title="Abrir a tela do Ancião no jogo (para gastar pontos)">🎮</button><button class="x" data-ja="ler" title="Ler de novo">↻</button><button class="x" data-ja="fechar" title="Fechar">✕</button></span></h3><div data-ja="slot"><div class="d">lendo…</div></div></div>`;
+  async function abrirJanelaAnciao() {
+    if (janelaAnciao) { fecharJanelaAnciao(); return; } // o ícone abre e fecha
+    janelaAnciao = await criarJanela('bot-calibia-janela-anciao', 380, 520, HTML_JANELA_ANCIAO, () => { janelaAnciao = null; clearInterval(timerAnciao); }, { naPagina: true });
+    janelaAnciao.raiz.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ja="fechar"]')) fecharJanelaAnciao();
+      else if (e.target.closest('[data-ja="ler"]')) renderJanelaAnciao(0);
+      else if (e.target.closest('[data-ja="jogo"]')) abrirAnciaoNoJogo();
+    });
+    renderJanelaAnciao(0);
+    clearInterval(timerAnciao); timerAnciao = setInterval(() => renderJanelaAnciao(60000), 60000);
+  }
+  function fecharJanelaAnciao() { clearInterval(timerAnciao); if (!janelaAnciao) return; janelaAnciao.raiz.remove(); janelaAnciao = null; }
+  async function renderJanelaAnciao(idade = 15000) {
+    if (!janelaAnciao) return;
+    const slot = janelaAnciao.raiz.querySelector('[data-ja="slot"]');
+    let j = null;
+    try { [j] = await Promise.all([lerEstadoDoJogo(idade), nomesDoJogo(), lerCatalogo().catch(() => null)]); } catch {}
+    const p = j?.personagem;
+    if (!janelaAnciao) return;
+    if (!p) { slot.innerHTML = '<div class="d">não deu para ler o herói agora. Tente ↻.</div>'; return; }
+    const linha = (a, b, dica) => `<div class="l"${dica ? ` title="${esc(dica)}"` : ''}><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`;
+    const livres = (n) => n > 0 ? ` · <span class="livre">${fmt(n)} livre${n > 1 ? 's' : ''}</span>` : '';
+    const lista = (o) => Object.entries(o || {}).filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]);
+    let h = '';
+    // Magias
+    const mg = Array.isArray(p.magias) ? p.magias : [];
+    h += `<h4>✨ Magias <small>${mg.length} aprendida${mg.length === 1 ? '' : 's'}</small></h4>`;
+    h += mg.length ? mg.map((m) => linha(nomeJogo(m), '✓')).join('') : '<div class="d">nenhuma</div>';
+    const ms = p.maestria || {};
+    if (Object.keys(ms).length) h += `<div class="d" style="margin-top:3px">Maestria: ${Object.entries(ms).map(([k, v]) => `${esc(k)} ${fmt(Math.floor(+v || 0))}`).join(' · ')}</div>`;
+    // Talentos (aperfeiçoamentos)
+    const ap = p.aperfeicoamentos || {}, tl = lista(ap.graus);
+    h += `<h4>📈 Talentos <small>${fmt(tl.reduce((s, [, v]) => s + +v, 0))} pontos${livres(+ap.pontosLivres || 0)}</small></h4>`;
+    h += tl.length ? tl.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto</div>';
+    // Domínio
+    const dm = p.dominio || {}, dl = lista(dm.pontos);
+    h += `<h4>🏛️ Domínio <small>${fmt(+dm.ganhos || 0)} ganhos${livres(+dm.livres || 0)}</small></h4>`;
+    h += dl.length ? dl.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto ainda</div>';
+    // Encantos
+    const en = p.encantos || {}, el2 = lista(en.pontos);
+    h += `<h4>💎 Encantos <small>${fmt(+en.ganhos || 0)} ganhos${livres(+en.livres || 0)}</small></h4>`;
+    h += el2.length ? el2.map(([k, v]) => linha(nomeJogo(k), v)).join('') : '<div class="d">nenhum ponto usado</div>';
+    if (en.area !== undefined) h += linha('Área', en.area ? (nomeDaArea(en.area) || nomeJogo(en.area)) : '— (escolha no jogo)');
+    if (en.chefe !== undefined) h += linha('Chefe', en.chefe ? nomeJogo(en.chefe) : '— (escolha no jogo)');
+    if (en.proximo) {
+      const pc = Math.min(100, Math.round(100 * (+en.proximo.tem || 0) / Math.max(1, +en.proximo.precisa || 1)));
+      h += `<div class="l"><span>Próximo ponto</span><b>${fmt(+en.proximo.tem || 0)}/${fmt(+en.proximo.precisa || 0)}</b></div><div class="bar"><i style="width:${pc}%"></i></div>`;
+    }
+    if (en.fontes) h += `<div class="d" style="margin-top:3px">Enchem a barra: Bestiário ${fmt(+en.fontes.bestiario || 0)} · Coleção ${fmt(+en.fontes.colecao || 0)} · Chefes ${fmt(+en.fontes.chefes || 0)}</div>`;
+    // Bênçãos
+    if (p.bencaos != null) {
+      const b = p.bencaos, n = typeof b === 'number' ? b : Array.isArray(b) ? b.length : (b.quantidade ?? b.total ?? Object.values(b).filter((v) => v === true || +v > 0).length);
+      h += `<h4>🙏 Bênçãos <small>${fmt(+n || 0)}</small></h4>`;
+    }
+    h += `<div class="d" style="margin-top:10px">Só mostra. Para gastar pontos, use 🎮 (abre o Ancião no jogo). Lido às ${new Date(estadoJogoEm || Date.now()).toLocaleTimeString('pt-BR').slice(0, 5)}.</div>`;
+    slot.innerHTML = h;
+  }
+  const atalhoAnciao = fazAtalho('bot-calibia-anciao', 'Ancião: magias, talentos, domínio e encantos (arraste para mudar de lugar)', 'posAnciao', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaAnciao());
+  atalhoAnciao.innerHTML = `<img src="${IMG_ANCIAO}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
+    + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Ancião</span>`;
   const atalhoChat = fazAtalho('bot-calibia-chat', 'Chat (arraste para mudar de lugar)', 'posChat', [() => innerWidth - 80, () => innerHeight - 600], () => abrirJanelaChat());
   function atualizarAtalhoChat() {
     const n = chatNaoLidas;
@@ -4349,7 +4453,7 @@ A página será recarregada.`)) return;
 #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
 #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
   barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-  const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoSkins, atalhoArea];
+  const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoSkins, atalhoArea];
   function aplicarBarra() {
     const lado = CONFIG.barraAtalhos || 'esquerda';
     if (lado === 'solto') { for (const a of ATALHOS_DA_BARRA()) if (a.parentNode === barraAtalhos) document.body.appendChild(a); barraAtalhos.remove(); estiloBarra.remove(); return; }
