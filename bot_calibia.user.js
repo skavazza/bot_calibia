@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.09
+// @version      2.10
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4211,7 +4211,7 @@
     // Abas: Ofertas (buscar e comprar), Pedidos (vender o que pedem), Vender (anunciar da mochila), Meus (cancelar), Anúncios (do chat).
     // Comprar, vender, anunciar e cancelar sempre pedem confirmação.
     const IMG_MERCADO = location.origin + '/assets/ui/banca.webp';
-    let janelaMercado = null, abaMercado = 'ofertas', buscaMercado = '', itemAbertoMercado = '', dadosMercado = null, lendoMercado = false, msgMercado = '', mexendoMercado = false;
+    let janelaMercado = null, abaMercado = 'ofertas', catMercado = '', buscaMercado = '', itemAbertoMercado = '', dadosMercado = null, lendoMercado = false, msgMercado = '', mexendoMercado = false;
     function infoItemMercado(id) { // "botas-de-aco*5+7-selado-tom" → nome, imagem
       const m = String(id || '').match(/^(.+?)(\*\d+)?(\+\d+)?(-selado)?(-tom)?$/) || [];
       const base = m[1] || String(id || '');
@@ -4221,6 +4221,28 @@
       const extra = [m[4] ? 'selado' : '', m[5] ? 'do Tom' : ''].filter(Boolean).join(', ');
       return { nome, extra, img: `${location.origin}/assets/itens/${base}.webp` };
     }
+    const NIVEIS_ITENS = [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420];
+    const CATS_MERCADO = [
+      ['paraVoce', 'Para você', 'Do seu nível e dos próximos', '🟢'],
+      ['equipamento', 'Equipamentos', 'Armas, armaduras e escudos', '🛡️'],
+      ['aparencia', 'Aparências', 'Visuais para o herói', '👕'],
+      ['gema', 'Gemas', 'Põem + nos itens, no Ferreiro', '💎'],
+      ['fragmento', 'Fragmentos', 'Sobem o grau dos itens', '🗡️'],
+      ['espolio', 'Espólios', 'Para a coleção e os contratos do Tom', '🐾'],
+    ];
+    const niveisParaVoce = (nv) => { const i = Math.max(0, NIVEIS_ITENS.filter((n) => n <= (+nv || 1)).length - 1); return NIVEIS_ITENS.slice(i, i + 3); }; // o seu nível de itens e os 2 seguintes
+    async function lerCategoriasMercado(id, p) {
+      const q = encodeURIComponent(id), cats = {};
+      const ler = (extra) => lerJson(`/api/v1/mercado/ofertas?personagem=${q}&${extra}`).catch(() => null);
+      const tipos = ['equipamento', 'aparencia', 'gema', 'fragmento', 'espolio'];
+      const niveis = p?.classe ? niveisParaVoce(p.nivel) : [];
+      const res = await Promise.all([...tipos.map((t) => ler(`tipo=${t}`)), ...niveis.map((n) => ler(`tipo=equipamento&classe=${encodeURIComponent(p.classe)}&nivel=${n}`))]);
+      tipos.forEach((t, i) => { cats[t] = { ofertas: res[i]?.ofertas || [], resumo: res[i]?.resumo || {} }; });
+      const pv = { ofertas: [], resumo: {}, niveis };
+      res.slice(tipos.length).forEach((r) => { pv.ofertas.push(...(r?.ofertas || [])); Object.assign(pv.resumo, r?.resumo || {}); });
+      cats.paraVoce = pv;
+      return cats;
+    }
     async function lerMercado(forcar) {
       if (lendoMercado || (!forcar && dadosMercado && Date.now() - dadosMercado.em < 60000)) return;
       const id = idPersonagem(); if (!id) return;
@@ -4228,7 +4250,8 @@
       try {
         const q = encodeURIComponent(id);
         const [of, pe, su, ol, est] = await Promise.all([lerJson(`/api/v1/mercado/ofertas?personagem=${q}`), lerJson(`/api/v1/mercado/pedidos?personagem=${q}`), lerJson('/api/v1/mercado/sugeridos'), lerJson(`/api/v1/mercado/ouro-livre?personagem=${q}`), lerEstadoDoJogo(forcar ? 0 : 15000), nomesDoJogo()]);
-        dadosMercado = { em: Date.now(), ofertas: of?.ofertas || [], resumo: of?.resumo || {}, medias: of?.medias || {}, pedidos: pe?.pedidos || [], sugeridos: su?.sugeridos || {}, ouroNoMercado: ol?.ouroNoMercado ?? null, p: est?.personagem || null };
+        const cats = await lerCategoriasMercado(id, est?.personagem);
+        dadosMercado = { em: Date.now(), cats, ofertas: of?.ofertas || [], resumo: of?.resumo || {}, medias: of?.medias || {}, pedidos: pe?.pedidos || [], sugeridos: su?.sugeridos || {}, ouroNoMercado: ol?.ouroNoMercado ?? null, p: est?.personagem || null };
       } catch (e) { msgMercado = '❌ não deu para ler o Mercado: ' + e.message; }
       finally { lendoMercado = false; }
       renderJanelaMercado();
@@ -4266,6 +4289,9 @@
     .jm .d{font-size:11px;opacity:.7}.jm .lista{flex:1;overflow-y:auto;min-height:200px;max-height:62vh}
     .jm .m{display:flex;gap:7px;margin-top:6px}.jm .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jm .c{flex:1;min-width:0}.jm .c .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jm .c .n{font-weight:700;color:#ffd36b;font-size:12px}.jm .c .t{opacity:.6}.jm .c .h{margin-left:auto;opacity:.55}.jm .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jm .st{font-size:11px;opacity:.7}
     .jm .an{display:flex;gap:7px;align-items:center;background:#1a140e;border:1px solid #8a6a2f55;border-radius:8px;padding:5px 7px;margin-top:4px}.jm .an img.it{display:block;border-bottom:0;padding:0;cursor:default;width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border-radius:6px}.jm .an .pr{display:inline}
+    .jm .cat{display:flex;align-items:center;gap:9px;padding:8px 9px;margin-bottom:5px;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;cursor:pointer}.jm .cat:hover{background:#3a2c1a}
+    .jm .cat .ic{font-size:20px;width:30px;text-align:center}.jm .cat b{display:block;font-size:14px}.jm .cat small{opacity:.7}.jm .cat .q{margin-left:auto;font-size:11px;opacity:.75;white-space:nowrap}.jm .cat .q::after{content:' ▶';color:#ffb347}
+    .jm .cat.pv b{color:#7dff9a}.jm .volta{border:0;background:none;color:#ffd36b;font:inherit;font-size:12px;cursor:pointer;padding:2px 0 6px}
     .jm .lado{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px}.jm .lado.venda{background:#2f5a3a;color:#bff5c9}.jm .lado.pedido{background:#2f3f6a;color:#c9d8ff}
     </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
     <div class="abas"><button data-aba="ofertas" class="on">🔎 Ofertas</button><button data-aba="pedidos">📋 Pedidos</button><button data-aba="vender">💰 Vender</button><button data-aba="meus">🧾 Meus</button><button data-aba="anuncios">📢 Anúncios</button></div>
@@ -4273,7 +4299,7 @@
     <div data-jm="topo"></div><div class="lista" data-jm="lista"><div class="d">lendo…</div></div></div>`;
     async function abrirJanelaMercado() {
       if (janelaMercado) { fecharJanelaMercado(); return; } // o ícone abre e fecha
-      msgMercado = ''; itemAbertoMercado = '';
+      msgMercado = ''; itemAbertoMercado = ''; catMercado = '';
       janelaMercado = await criarJanela('bot-calibia-janela-mercado', 470, 640, HTML_JANELA_MERCADO, () => { janelaMercado = null; }, { naPagina: true });
       const r = janelaMercado.raiz;
       r.querySelector('[data-jm="busca"]').value = buscaMercado;
@@ -4282,8 +4308,9 @@
       r.addEventListener('click', (e) => {
         if (e.target.closest('[data-jm="fechar"]')) return fecharJanelaMercado();
         if (e.target.closest('[data-jm="ler"]')) return lerMercado(true);
-        const ab = e.target.closest('[data-aba]'); if (ab) { abaMercado = ab.dataset.aba; itemAbertoMercado = ''; for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b === ab); return renderJanelaMercado(); }
+        const ab = e.target.closest('[data-aba]'); if (ab) { abaMercado = ab.dataset.aba; itemAbertoMercado = ''; if (ab.dataset.aba === 'ofertas') catMercado = ''; for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b === ab); return renderJanelaMercado(); }
         const ac = e.target.closest('button.ac[data-mc]'); if (ac && !ac.disabled) return cliqueMercado(ac.dataset);
+        const cat = e.target.closest('[data-cat]'); if (cat) { catMercado = cat.dataset.cat; itemAbertoMercado = ''; r.querySelector('[data-jm="lista"]').scrollTop = 0; return renderJanelaMercado(); }
         const it = e.target.closest('.it[data-item]'); if (it) { itemAbertoMercado = itemAbertoMercado === it.dataset.item ? '' : it.dataset.item; renderJanelaMercado(); }
       });
       renderJanelaMercado(); lerMercado(true);
@@ -4338,17 +4365,32 @@
       const casa = (id) => !termo || infoItemMercado(id).nome.toLowerCase().includes(termo) || id.includes(termo);
       const linhaItem = (id, direita, sub) => { const i = infoItemMercado(id); return `<div class="it" data-item="${esc(id)}"><img src="${esc(i.img)}" alt="" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"><div class="n">${esc(i.nome)}${sub ? `<small>${sub}</small>` : ''}</div><div class="pr">${direita}</div></div>`; };
       let h = '';
-      if (abaMercado === 'ofertas') {
-        const por = new Map();
-        for (const o of D.ofertas) { if (!casa(o.item)) continue; const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
-        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => a.preco - b.preco) })).sort((a, b) => (termo ? 0 : (D.resumo[b.id]?.ofertas || b.os.length) - (D.resumo[a.id]?.ofertas || a.os.length)) || infoItemMercado(a.id).nome.localeCompare(infoItemMercado(b.id).nome));
-        for (const { id, os } of itens.slice(0, termo ? 150 : 60)) {
-          const rs = D.resumo[id], media = D.medias[id];
-          h += linhaItem(id, `${fmt(os[0].preco)}<small>${rs ? `${fmt(rs.quantidade)} un.` : `${os.length} ofertas`}${media ? ` · média ${fmt(media)}` : ''}</small>`, `${infoItemMercado(id).extra ? infoItemMercado(id).extra + ' · ' : ''}${bolsa[id] ? `você tem ${fmt(bolsa[id])}` : ''}`);
+      if (abaMercado === 'ofertas' && !catMercado && !termo && D.cats) {
+        const nItens = (c) => new Set((D.cats[c]?.ofertas || []).map((o) => o.item)).size;
+        const total = Object.values(D.cats).filter((c) => c !== D.cats.paraVoce).reduce((t, c) => t + Object.values(c.resumo || {}).reduce((a, x) => a + (+x.ofertas || 0), 0), 0);
+        h += `<div class="d" style="margin-bottom:6px;font-weight:700">${fmt(total || D.ofertas.length)} ofertas à venda</div>`;
+        for (const [k, nome, sub, ic] of CATS_MERCADO) {
+          if (k === 'aparencia' && !nItens(k)) continue;
+          const subTxt = k === 'paraVoce' && D.cats.paraVoce?.niveis?.length ? `Itens da sua classe do nível ${D.cats.paraVoce.niveis.join(', ')}` : sub;
+          h += `<div class="cat${k === 'paraVoce' ? ' pv' : ''}" data-cat="${k}"><span class="ic">${ic}</span><span><b>${nome}</b><small>${esc(subTxt)}</small></span><span class="q">${fmt(nItens(k))} itens</span></div>`;
+        }
+        h += '<div class="d" style="margin-top:6px">Ou procure qualquer item pelo nome, no campo acima.</div>';
+      } else if (abaMercado === 'ofertas') {
+        const fonte = catMercado && D.cats?.[catMercado] ? D.cats[catMercado] : null;
+        const lista0 = fonte ? fonte.ofertas : [...D.ofertas, ...Object.values(D.cats || {}).flatMap((c) => c.ofertas || [])];
+        const resumo = fonte ? { ...D.resumo, ...fonte.resumo } : Object.assign({}, ...Object.values(D.cats || {}).map((c) => c.resumo || {}), D.resumo);
+        const vistos = new Set(), por = new Map();
+        if (catMercado) h += `<button class="volta" data-cat="">‹ categorias · <b>${esc(CATS_MERCADO.find((c) => c[0] === catMercado)?.[1] || '')}</b></button>`;
+        for (const o of lista0) { if (vistos.has(o.id) || !casa(o.item)) continue; vistos.add(o.id); const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
+        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => a.preco - b.preco) })).sort((a, b) => (termo || catMercado ? 0 : (resumo[b.id]?.ofertas || b.os.length) - (resumo[a.id]?.ofertas || a.os.length)) || infoItemMercado(a.id).nome.localeCompare(infoItemMercado(b.id).nome, 'pt'));
+        const limite = termo || catMercado ? 200 : 60;
+        for (const { id, os } of itens.slice(0, limite)) {
+          const rs = resumo[id], media = D.medias[id];
+          h += linhaItem(id, `${fmt(os[0].preco)}<small>${rs ? `${fmt(rs.quantidade)} un.` : `${os.length} ofertas`}${media ? ` · média ${fmt(media)}` : ''}</small>`, [infoItemMercado(id).extra, bolsa[id] ? `você tem ${fmt(bolsa[id])}` : ''].filter(Boolean).join(' · '));
           if (itemAbertoMercado === id) h += `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>${fmt(o.quantidade)} un.${o.minha ? ' · <b>sua</b>' : o.daConta ? ' · da sua conta' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')}${os.length > 12 ? `<div class="d">+${os.length - 12} ofertas mais caras</div>` : ''}${rs && rs.ofertas > os.length ? `<div class="d">o jogo mandou ${os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : ''}</div>`;
         }
-        if (!itens.length) h = `<div class="d">${termo ? 'nenhuma oferta com esse nome' : 'nenhuma oferta'}</div>`;
-        else if (!termo) h = `<div class="d" style="margin-bottom:4px">Os 60 itens com mais ofertas. Procure pelo nome para ver os outros. Toque num item para ver as ofertas.</div>` + h;
+        if (!itens.length) h += `<div class="d">${termo ? 'nenhuma oferta com esse nome' : 'nada à venda aqui agora'}</div>`;
+        else if (itens.length > limite) h += `<div class="d" style="margin-top:4px">mostrando ${limite} de ${fmt(itens.length)} itens — procure pelo nome para achar os outros</div>`;
       } else if (abaMercado === 'pedidos') {
         const por = new Map();
         for (const o of D.pedidos) { if (!casa(o.item)) continue; const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
