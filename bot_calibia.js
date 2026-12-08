@@ -1647,14 +1647,17 @@ A página será recarregada.`)) return;
       .jt button:hover{background:#4a3822}
       .jt .st{margin-top:8px;font-size:11px;opacity:.85;min-height:15px}
       .jt .x{background:none;border:0;font-size:15px;padding:0 4px}
+      .jt .sec{margin-top:8px;font-weight:700;color:#ffd36b;font-size:12px;display:flex;justify-content:space-between}.jt .sec small{font-weight:400;opacity:.7;color:#f3e9d2}
+      .jt .lst .l{font-size:12px;margin-top:2px}.jt .lst .ok b{color:#7dff9a}.jt .d{font-size:10px;opacity:.6;margin-top:6px}
     </style>
     <div class="jt">
       <h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_TOM}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;border:1px solid #8a6a2f">Tom</span><span><button class="x" data-jt="atualizar" title="Atualizar os dados">↻</button><button class="x" data-jt="fechar" title="Fechar">✕</button></span></h3>
       <div class="l"><span>Marcas</span><b data-jt="marcasTom">—</b></div>
       <div class="l"><span>Espólios na mochila</span><b data-jt="espoliosTom">—</b></div>
-      <div class="l"><span>Chave do Deserto</span><b data-jt="chaveTxt">—</b></div>
-      <div class="l"><span>Chaves da masmorra</span><b data-jt="chavesMasmorra">—</b></div>
       <div class="l"><span>Contrato</span><b data-jt="contratoTxt">—</b></div>
+      <div class="sec">🎯 Procurados pelo Tom <small data-jt="procTroca"></small></div><div data-jt="procurados" class="lst">—</div>
+      <div class="sec">🗝️ Chaves das masmorras</div><div data-jt="chaves" class="lst">—</div>
+      <div class="d" data-jt="lido"></div>
       <div class="bts">
         <button data-jt="espolios">🦴 Vender espólios</button>
         <button data-jt="chave">🗝️ Entregar chave</button>
@@ -1721,7 +1724,7 @@ A página será recarregada.`)) return;
     let win = null, raiz;
     if (window.documentPictureInPicture && !documentPictureInPicture.window) { // só uma por vez
       try {
-        win = await documentPictureInPicture.requestWindow({ width: 280, height: 320 });
+        win = await documentPictureInPicture.requestWindow({ width: 300, height: 520 });
         win.document.title = 'Tom';
         win.document.body.style.cssText = 'margin:0;background:#2a2118';
         raiz = win.document.body;
@@ -1746,9 +1749,7 @@ A página será recarregada.`)) return;
       });
     }
     for (const b of raiz.querySelectorAll('button[data-jt]')) b.addEventListener('click', () => acaoJanelaTom(b.dataset.jt));
-    renderJanelaTom();
-    // faltando algum dado: busca sozinho ao abrir
-    if ([stats.marcasTom, stats.espoliosTom, stats.chavesNaMochila].includes(null) || stats.contratoTxt === '—') acaoJanelaTom('atualizar');
+    lerTomPelaApi(0);
   }
   function fecharJanelaTom() {
     if (!janelaTom) return;
@@ -1758,20 +1759,67 @@ A página será recarregada.`)) return;
   async function acaoJanelaTom(acao) {
     if (acao === 'fechar') return fecharJanelaTom();
     if (acao === 'abrir') return abrirTomNoJogo();
-    if (acao === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return api.atualizarAgora(); }
+    if (acao === 'atualizar') return lerTomPelaApi(0); // lê da API, sem abrir telas
     if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
     const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, contrato: api.contratoAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
     await fns[acao]?.();
+  }
+  // dados do Tom tirados da API (/personagens/{id}/caca), sem abrir telas do jogo
+  let tomApi = null, lendoTomApi = false;
+  function tomDaApi(j) {
+    const p = j?.personagem;
+    if (!p) return null;
+    const bolsa = p.bolsa || {}, travados = new Set(p.itensTravados || []);
+    const r = { marcas: +p.marcas || 0, espolios: null, tipos: 0, procurados: [], procTroca: +p.procurados?.trocaEm || 0, chaves: [], contrato: null, em: estadoJogoEm || Date.now() };
+    if (espoliosDoJogo.size) {
+      r.espolios = 0;
+      for (const [k, v] of Object.entries(bolsa)) if (espoliosDoJogo.has(k) && !travados.has(k) && +v > 0) { r.espolios += +v; r.tipos++; }
+    }
+    r.procurados = (p.procurados?.itens || []).map((id) => ({ id, nome: nomesJogo?.[id] || nomeDoEspolio(id), tem: +bolsa[id] || 0 }));
+    for (const m of masmorrasConhecidas) {
+      const d = p.dungeons?.[idApiDaMasmorra(m.nome)], item = itemDaChave(m);
+      if (!d && !item) continue;
+      let total = 0, feito = 0;
+      for (const x of d?.receita || []) { const q = +x.quantidade || 1; total += q; feito += Math.min(q, +d.encomenda?.[x.item] || 0); }
+      r.chaves.push({ nome: m.nome, chave: m.chave || m.nome, qtd: item ? (+bolsa[item] || 0) : null, feito, total });
+    }
+    for (const [id, c] of Object.entries(p.chefes || {})) {
+      if (!c?.contrato) continue;
+      const ent = Object.values(c.contrato.entregues || {}).reduce((s, v) => s + (+v || 0), 0);
+      r.contrato = `${nomesJogo?.[id] || id.replace(/-/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase())} · ${fmt(+c.contrato.abates || 0)} abates${ent ? ` · ${fmt(ent)} espólios entregues` : ''}`;
+      break;
+    }
+    // mantém os números do painel em dia
+    stats.marcasTom = r.marcas;
+    if (r.espolios != null) stats.espoliosTom = r.espolios;
+    const minha = r.chaves.find((c) => c.nome === CONFIG.masmorra);
+    if (minha && minha.qtd != null) { stats.chavesNaMochila = minha.qtd; stats.chavesMasmorra = minha.qtd; stats.progresso = `${minha.feito}/${minha.total} entregues`; }
+    stats.contratoTxt = r.contrato || 'sem contrato';
+    return r;
+  }
+  async function lerTomPelaApi(idade = 30000) {
+    if (lendoTomApi) return;
+    lendoTomApi = true;
+    try { await Promise.all([nomesDoJogo(), lerCatalogo().catch(() => null)]); const j = await lerEstadoDoJogo(idade); const r = tomDaApi(j); if (r) tomApi = r; }
+    catch {} finally { lendoTomApi = false; }
+    renderJanelaTom();
   }
   function renderJanelaTom() {
     if (!janelaTom) return;
     const q = (k) => janelaTom.raiz.querySelector(`[data-jt="${k}"]`);
     if (!q('status')) return;
-    q('marcasTom').textContent = fmt(stats.marcasTom);
-    q('espoliosTom').textContent = fmt(stats.espoliosTom);
-    q('chaveTxt').textContent = stats.chavesNaMochila != null ? `${fmt(stats.chavesNaMochila)} · ${stats.progresso}` : '—';
-    q('chavesMasmorra').textContent = fmt(stats.chavesMasmorra);
-    q('contratoTxt').textContent = stats.contratoTxt;
+    if (!lendoTomApi && (!tomApi || Date.now() - tomApi.em > 30000)) lerTomPelaApi(30000); // a cada 30 s com a janela aberta
+    const t = tomApi;
+    q('marcasTom').textContent = fmt(t ? t.marcas : stats.marcasTom);
+    q('espoliosTom').textContent = t?.espolios != null ? `${fmt(t.espolios)} (${t.tipos} tipos)` : fmt(stats.espoliosTom);
+    q('contratoTxt').textContent = t ? (t.contrato || 'sem contrato') : stats.contratoTxt;
+    const htmlProc = t ? (t.procurados.length ? t.procurados.map((x) => `<div class="l${x.tem ? ' ok' : ''}"><span>${esc(x.nome)}</span><b>${x.tem ? `${fmt(x.tem)} na mochila` : '—'}</b></div>`).join('') : '<div class="l"><span>nenhum agora</span></div>') : '—';
+    if (q('procurados').dataset.h !== htmlProc) { q('procurados').dataset.h = htmlProc; q('procurados').innerHTML = htmlProc; }
+    const falta = t?.procTroca ? t.procTroca - Date.now() : 0;
+    q('procTroca').textContent = falta > 0 ? `trocam em ${falta >= 172800000 ? Math.floor(falta / 86400000) + ' dias' : falta >= 3600000 ? Math.ceil(falta / 3600000) + ' h' : Math.ceil(falta / 60000) + ' min'}` : '';
+    const htmlCh = t ? (t.chaves.length ? t.chaves.map((c) => `<div class="l${c.qtd ? ' ok' : ''}" title="${esc(c.nome)}"><span>${esc(c.chave)}</span><b>${c.qtd != null ? fmt(c.qtd) : '?'} · ${c.feito}/${c.total}</b></div>`).join('') : '<div class="l"><span>abra a tela das chaves no Tom uma vez</span></div>') : '—';
+    if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
+    q('lido').textContent = t ? `lido da API às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)} · chave: na mochila · itens entregues` : 'lendo da API…';
     q('status').textContent = el('.bc-status').textContent;
     for (const b of janelaTom.raiz.querySelectorAll('.bts button')) b.disabled = ocupado && b.dataset.jt !== 'abrir';
   }
@@ -4018,10 +4066,10 @@ A página será recarregada.`)) return;
   }
   // 🧓 janela separada do Ancião: lê /personagens/{id}/caca (magias, talentos, domínio, encantos, bênçãos).
   // Os nomes vêm do próprio código do jogo ({id:`x`,nome:l(`Nome`…), assim talento novo já aparece com nome.
-  let nomesJogo = null;
+  let nomesJogo = null, espoliosDoJogo = new Set();
   async function nomesDoJogo() {
     if (nomesJogo) return nomesJogo;
-    nomesJogo = {};
+    nomesJogo = {}; espoliosDoJogo = new Set();
     try {
       const urls = new Set([...document.querySelectorAll('script[src]')].map((x) => x.src).filter((u) => u.startsWith(location.origin)));
       for (const u of [...urls]) {
@@ -4031,6 +4079,9 @@ A página será recarregada.`)) return;
       for (const u of urls) {
         const t = await (await fetch(u)).text();
         for (const m of t.matchAll(/\{id:`([\w-]+)`,nome:(?:l\()?`([^`]{1,60})`/g)) if (!nomesJogo[m[1]]) nomesJogo[m[1]] = m[2];
+        for (const m of t.matchAll(/espolios:\[([^\]]+)\]/g)) for (const k of m[1].matchAll(/\w+\(`([\w-]+)`/g)) espoliosDoJogo.add(k[1]); // tabelas de espólio das áreas
+        for (const m of t.matchAll(/\[`([\w-]+)`,`([^`]{1,40})`\]/g)) if (espoliosDoJogo.has(m[1]) && !nomesJogo[m[1]]) nomesJogo[m[1]] = m[2]; // [`rabo-de-rato`,`Rabo de Rato`]
+        for (const m of t.matchAll(/[\w$]+\(`([\w-]+)`,`([^`]{1,40})`,`[^`]*`[,)]/g)) if (!nomesJogo[m[1]]) nomesJogo[m[1]] = m[2]; // nomes dos itens: xg(`id`,`Nome`,`Name`,…)
         for (const m of t.matchAll(/\[l\(`([^`]{1,40})`,`[^`]*`\),`[^`]*`,`([\w-]+)`/g)) if (!nomesJogo[m[2]]) nomesJogo[m[2]] = m[1]; // magias: [l(`Cura Leve`,…),`Sana`,`cura-leve`,…]
       }
     } catch {}
