@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.06
+// @version      2.07
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1533,6 +1533,7 @@
       espoliosAgora() { return executar('espolios'); },
       colecaoAgora() { return executar('colecao'); },
       atualizarAgora() { return executar('ler'); },
+      chatInfo() { return { conexao: chatWs ? chatWs.readyState : null, mensagens: mensagensChat.length, ultima: mensagensChat.at(-1) || null }; }, // diagnóstico do chat ao vivo
       conquistasAgora() { return executar('conquistas'); },
       iniciarConquistas() { lembrar('conquistas', true); ligar('conquistas', 3000); },
       pararConquistas() { lembrar('conquistas', false); desligar('conquistas'); },
@@ -1586,7 +1587,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4075,6 +4076,61 @@
     estiloChat.id = 'bot-calibia-chat-oculto';
     // o jogo esconde a cena quando o chat abre: com o chat fora da tela, a cena continua aparecendo
   estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important} .tela:has(> .painel.chat) > .tela__conteudo{display:flex!important}';
+    // 💬 chat pela conexão ao vivo do próprio jogo (/api/v1/chat/ao-vivo): o bot escuta o WebSocket que o jogo abre,
+    // sem abrir outro (o servidor só aceita uma conexão de chat por herói). Sem conexão, lê a tela como antes.
+    let chatWs = null, refChat = 0;
+    const esperasChat = new Map();
+    const horaChat = (em) => { const d = new Date(+em || Date.now()); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    function msgDoWs(m) {
+      if (!m || m.tipo === 'anuncio' || m.texto == null) return null;
+      const ins = m.insignias || {}, ap = ins.aparencia || { sexo: ins.sexo || 'masculino', versao: 1 };
+      return { nome: m.nome || '', nivel: m.nivel != null ? `Nv. ${m.nivel}` : '', titulo: ins.titulo ? (nomesJogo?.[ins.titulo] || String(ins.titulo).replace(/-/g, ' ')) : '', hora: horaChat(m.em), texto: String(m.texto).trim(), rosto: `/assets/herois/${ins.classe || 'guerreiro'}-${ap.sexo || 'masculino'}-${ap.versao || 1}-rosto.webp?r=11`, minha: !!meuNome() && m.nome === meuNome(), patrono: !!m.patrono };
+    }
+    function guardarMsgChat(x, ids, contar) { // devolve 1 se é nova e de outra pessoa
+      if (!x || (!x.texto && !x.nome)) return 0;
+      x.id = `${x.nome}|${x.hora}|${x.texto}`;
+      if (ids.has(x.id)) return 0;
+      ids.add(x.id); mensagensChat.push(x);
+      if (!contar || x.minha) return 0;
+      const eu = meuNome();
+      if (eu && new RegExp(`@${eu}\\b`, 'i').test(x.texto)) { status(`💬 ${x.nome} falou com você`); avisar(`💬 ${x.nome} falou com você`, x.texto); }
+      return 1;
+    }
+    function aoMsgDoChatWs(ev) {
+      if (typeof ev.data !== 'string' || ev.data === 'pong') return;
+      let e; try { e = JSON.parse(ev.data); } catch { return; }
+      if (e.t === 'resposta' && esperasChat.has(e.ref)) { const f = esperasChat.get(e.ref); esperasChat.delete(e.ref); f(e); return; }
+      const lista = e.t === 'inicio' ? (e.conversas || e.mensagens || []) : e.t === 'msg' ? [e.m] : null;
+      if (!lista) return;
+      const ids = new Set(mensagensChat.map((x) => x.id)); let chegaram = 0;
+      for (const m of lista) chegaram += guardarMsgChat(msgDoWs(m), ids, chatLido && e.t === 'msg');
+      chatLido = true;
+      if (mensagensChat.length > 200) mensagensChat = mensagensChat.slice(-200);
+      if (chegaram && !janelaChat) chatNaoLidas += chegaram;
+    }
+    function pegarChatWs(ws) {
+      if (!ws || ws === chatWs || !/\/api\/v1\/chat\/ao-vivo/.test(ws.url || '')) return;
+      chatWs = ws; ws.addEventListener('message', aoMsgDoChatWs);
+      ws.addEventListener('close', () => { if (chatWs === ws) chatWs = null; });
+    }
+    const chatWsAberto = () => !!chatWs && chatWs.readyState === 1;
+    // conexões novas (pega também o histórico «inicio») e a que já estava aberta (no próximo envio/ping do jogo, a cada 80 s)
+    if (!window.__botCalibiaWsOrig) {
+      window.__botCalibiaWsOrig = { WS: window.WebSocket, send: WebSocket.prototype.send };
+      const WSo = window.WebSocket;
+      window.WebSocket = new Proxy(WSo, { construct(t, a, nt) { const ws = Reflect.construct(t, a, nt); try { window.__botCalibiaPegaWs?.(ws); } catch {} return ws; } });
+      WSo.prototype.send = function (...a) { try { window.__botCalibiaPegaWs?.(this); } catch {} return window.__botCalibiaWsOrig.send.apply(this, a); };
+    }
+    window.__botCalibiaPegaWs = pegarChatWs;
+    function enviarPeloWs(texto) {
+      return new Promise((ok) => {
+        if (!chatWsAberto()) return ok(null);
+        const ref = `bc${++refChat}`;
+        const t = setTimeout(() => { esperasChat.delete(ref); ok({ ok: false, motivo: 'sem resposta' }); }, 10000);
+        esperasChat.set(ref, (e) => { clearTimeout(t); ok(e); });
+        try { window.__botCalibiaWsOrig.send.call(chatWs, JSON.stringify({ t: 'enviar', texto, tipo: 'conversa', ref })); } catch { clearTimeout(t); esperasChat.delete(ref); ok(null); }
+      });
+    }
     function lerChatDoJogo() {
       const chat = $('.painel.chat'); if (!chat) return;
       const ids = new Set(mensagensChat.map((x) => x.id)); const eu = meuNome(); let chegaram = 0;
@@ -4115,6 +4171,7 @@
     }
     function manterChatAberto() {
       if (!janelaChat) return;
+      if (chatWsAberto() && mensagensChat.length) return; // a conexão do jogo já traz as mensagens (sem nenhuma ainda: abre o chat do jogo uma vez para pegar o histórico)
       if (chatDoJogoFixo()) document.getElementById(estiloChat.id)?.remove(); else if (!document.getElementById(estiloChat.id)) document.head.appendChild(estiloChat);
       if (ocupado || emLuta() || abaAtual() !== 'aba-caca') return;
       const b = $$('.chat-na-caca__botao').find(visivel);
@@ -4122,6 +4179,9 @@
     }
     async function enviarNoChat(texto) {
       texto = texto.trim().slice(0, 200); if (!texto) return false;
+      const r = await enviarPeloWs(texto); // pela conexão do jogo, sem mexer na tela
+      if (r?.ok) return true;
+      if (r && r.motivo !== 'sem resposta') { status(`chat: o jogo recusou a mensagem (${r.motivo || 'motivo desconhecido'}${r.esperarAte ? `, espere até ${horaChat(r.esperarAte)}` : ''})`); return false; }
       let entrada = $('.painel.chat .chat__entrada');
       if (!entrada) {
         if (ocupado) { status('chat: o bot está ocupado, a mensagem vai quando ele terminar'); if (!(await esperar(() => !ocupado, 60000))) return false; }
