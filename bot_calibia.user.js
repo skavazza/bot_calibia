@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.05
+// @version      2.06
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -93,6 +93,8 @@
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
+      mostrarBarra: true,            // mostra os ícones do bot (barra ou soltos)
+      iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, skins, area
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
       pedirAmizade: true,            // 🤝 uma vez por dia: convite para adicionar Skavazza (criador do bot) como amigo no jogo
@@ -352,7 +354,7 @@
 
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
-          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
+          <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
           <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
@@ -591,6 +593,7 @@
         else inp.value = inp.dataset.lista ? v.join(', ') : inp.dataset.mult ? Math.round(v / +inp.dataset.mult) : v;
       }
       try { renderOrdemAreas(); } catch {}
+      try { renderIconesBarra(); } catch {}
     }
     // 🎯 ordem das áreas: a lista com ▲ escreve no campo escondido data-cfg="ordemAreas" (salvo como as outras configurações)
     const NOMES_ORDEM = { chave: '🗝️ Chave das masmorras', tarefa: '📅 Tarefa de caça do dia', grupo: '👥 Missão do Grupo', trofeu: '🏆 Bestiário / Coleção' };
@@ -605,6 +608,21 @@
         lista.innerHTML = o.map((x, i) => `<div style="display:flex;align-items:center;gap:6px"><small style="opacity:.6;width:14px">${i + 1}.</small><span style="flex:1">${NOMES_ORDEM[x]}</span><button type="button" data-ordem-subir="${x}" ${i ? '' : 'disabled style="opacity:.3"'} title="Subir">▲</button></div>`).join('');
       }
     }
+    // ícones da barra: as caixinhas escrevem no campo escondido data-cfg="iconesOcultos"
+    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', skins: 'Skins', area: 'Área' };
+    function renderIconesBarra() {
+      const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [];
+      for (const lista of document.querySelectorAll('.bc-icones-lista')) {
+        lista.innerHTML = Object.entries(NOMES_ICONES).map(([k, n]) => `<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px${CONFIG.mostrarBarra === false ? ';opacity:.45' : ''}"><input type="checkbox" data-icone="${k}"${oc.includes(k) ? '' : ' checked'}>${n}</label>`).join('');
+      }
+    }
+    painel.querySelector('.bc-icones-lista').addEventListener('change', (e) => {
+      const cx = e.target.closest?.('[data-icone]'); if (!cx) return;
+      const lista = cx.closest('.bc-icones-lista');
+      const oc = [...lista.querySelectorAll('[data-icone]')].filter((x) => !x.checked).map((x) => x.dataset.icone);
+      const inp = lista.closest('.bc-cf')?.querySelector('[data-cfg="iconesOcultos"]'); if (!inp) return;
+      inp.value = oc.join(', '); inp.dispatchEvent(new Event('change'));
+    });
     painel.querySelector('.bc-ordem-lista').addEventListener('click', (e) => { // na própria lista (vai junto para a janela): some com o bot
       const b = e.target.closest?.('[data-ordem-subir]'); if (!b) return;
       const o = ordemAreas(), i = o.indexOf(b.dataset.ordemSubir); if (i < 1) return;
@@ -1568,7 +1586,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); atalhoAnciao.remove(); fecharJanelaAnciao(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4629,7 +4647,18 @@
 #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
     const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoSkins, atalhoArea];
+    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
+    const estiloOcultos = document.createElement('style');
+    estiloOcultos.textContent = '.bc-oculto{display:none!important}';
+    document.head.appendChild(estiloOcultos);
+    function aplicarIcones() {
+      const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [], tudo = CONFIG.mostrarBarra === false;
+      ATALHOS_DA_BARRA().forEach((a, i) => a.classList.toggle('bc-oculto', tudo || oc.includes(CHAVES_ICONES[i])));
+      barraAtalhos.classList.toggle('bc-oculto', tudo || CHAVES_ICONES.every((k) => oc.includes(k)));
+      setTimeout(ajustarBarra, 0);
+    }
     function aplicarBarra() {
+      aplicarIcones();
       const lado = CONFIG.barraAtalhos || 'esquerda';
       if (lado === 'solto') { for (const a of ATALHOS_DA_BARRA()) if (a.parentNode === barraAtalhos) document.body.appendChild(a); barraAtalhos.remove(); estiloBarra.remove(); return; }
       if (!estiloBarra.isConnected) document.head.appendChild(estiloBarra);
@@ -4653,7 +4682,8 @@
     addEventListener('resize', () => { clearTimeout(ajustarBarra.t); ajustarBarra.t = setTimeout(ajustarBarra, 300); });
     setInterval(() => { if (barraAtalhos.isConnected) ajustarBarra(); }, 10000); setTimeout(ajustarBarra, 1500);
     aplicarBarra();
-    painel.querySelector('[data-cfg="barraAtalhos"]').addEventListener('change', () => setTimeout(aplicarBarra, 0)); painel.querySelector('.bc-abrir-skins').addEventListener('click', () => abrirJanelaSkins());
+    painel.querySelector('[data-cfg="barraAtalhos"]').addEventListener('change', () => setTimeout(aplicarBarra, 0));
+    for (const k of ['mostrarBarra', 'iconesOcultos']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarIcones, 0)); painel.querySelector('.bc-abrir-skins').addEventListener('click', () => abrirJanelaSkins());
 
     // ---------- Tela do jogo para desktop ----------
     // O jogo é desenhado como celular (coluna 9:16 que escala pela largura). Aqui ele passa a escalar pela ALTURA
@@ -4705,7 +4735,7 @@
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
-      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'skin']]]],
+      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
             ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];

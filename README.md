@@ -47,7 +47,7 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
-**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes).
+**Barra dos ícones:** todos os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião) ficam juntos numa barra fixa na beirada da tela — à esquerda por padrão. Em ⚙️ → *Barra dos ícones* escolha Esquerda, Direita, Em cima, Embaixo ou *Solto* (cada ícone onde você arrastar, como antes). Na mesma aba (🖥️ Tela) dá para desligar **Mostrar a barra de ícones** (some com todos) ou desmarcar, em **Ícones na barra**, só os que você não usa.
 
 **💎 Encanto no ℹ️:** a janela de informações mostra em que área (e chefe) os encantos estão valendo, com ✓ quando bate com a área onde você está caçando e com o contrato ativo, ou ⚠️ e onde deveria estar.
 
