@@ -5295,8 +5295,10 @@ A página será recarregada.`)) return;
     aura: [['aura', 'Aura do Abismo'], ['aura-espectral', 'Aura Espectral'], ['aura-natal', 'Aura de Neve'], ['aura-cosmica', 'Aura Cósmica']],
     ultimate: [['ultimate', 'Ultimate do Abismo'], ['ultimate-espectral', 'Ultimate Espectral'], ['ultimate-natal', 'Golpe de Natal'], ['ultimate-cosmica', 'Ultimate Cósmica']],
     moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal']],
+    conjunto: [['astral', 'Conjunto Astral']], // skins de peça: elmo, armadura, calça, botas, arma e mão secundária
   };
-  const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura' };
+  const LUGARES_DO_CONJUNTO = ['arma', 'mao-secundaria', 'cabeca', 'armadura', 'pernas', 'pes'];
+  const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura', conjunto: '🛡️ Peças' };
   const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '1'; } catch { return false; } };
   let oficiais = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_OFICIAIS) || 'null') || {}; } catch { return {}; } })();
   const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
@@ -5313,6 +5315,13 @@ A página será recarregada.`)) return;
         if (o[t] !== 'nenhum') enf.push(o[t]);
       }
       p.abismo = { ...(p.abismo || {}), enfeites: enf };
+    }
+    if (o.conjunto && (!parcial || 'aparenciasNosLugares' in p || 'equipamento' in p)) { // skin de cada peça vestida (o jogo desenha pelo aparenciasNosLugares)
+      if (o.conjunto === 'nenhum') p.aparenciasNosLugares = {};
+      else {
+        const classe = p.classe || minhaClasse();
+        if (classe) p.aparenciasNosLugares = Object.fromEntries(LUGARES_DO_CONJUNTO.map((l) => [l, `ap-${o.conjunto}-${l}-${classe}`]));
+      }
     }
   }
   function mexerNasOficiais(j, aoVivo) {
@@ -5372,7 +5381,7 @@ A página será recarregada.`)) return;
       return;
     }
     const sel = (t) => `<div class="bc-cf"><span>${NOMES_OFICIAIS[t]}</span><select data-of-sel="${t}"><option value="">do jogo (o que você usa)</option>${t === 'visual' ? '' : '<option value="nenhum">nenhum</option>'}${OFICIAIS[t].map(([v, n]) => `<option value="${esc(String(v))}"${String(oficiais[t] || '') === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
-    secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
+    secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura', 'conjunto'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
     secOficiais.querySelectorAll('[data-of-sel]').forEach((s) => { s.value = String(oficiais[s.dataset.ofSel] || ''); });
   }
   function mudouOficiais(msg) { salvarOficiais(); renderOficiais(); status(msg); recarregarHeroiNaTela(); }

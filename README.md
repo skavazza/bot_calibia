@@ -196,7 +196,7 @@ Para **criar** skins novas (gerar a imagem com a skill, preparar com `skins/publ
 
 ### 🔒 Skins oficiais
 
-A aba **🔒 Skins oficiais** em ⚙️ Configurações é protegida por senha. Depois de liberada, ela deixa escolher qualquer **visual**, **mascote**, **aura**, **ultimate** e **moldura** oficial do jogo para o seu herói. Como as skins do bot, isso vale **só na sua tela**: nada é comprado nem enviado ao servidor, e os outros jogadores continuam vendo o herói como ele é. A troca aparece em cerca de 1 segundo, porque o bot reconecta a atualização ao vivo da caça. Cada personagem guarda a sua escolha. "voltar tudo para o do jogo" desfaz as escolhas, e "🔒 trancar a aba" pede a senha de novo.
+A aba **🔒 Skins oficiais** em ⚙️ Configurações é protegida por senha. Depois de liberada, ela deixa escolher qualquer **visual**, **mascote**, **aura**, **ultimate** e **moldura** oficial do jogo para o seu herói, e também as **🛡️ Peças** do **Conjunto Astral** (elmo, armadura, calça, botas, arma e mão secundária da classe do herói, nas peças que ele estiver usando). Como as skins do bot, isso vale **só na sua tela**: nada é comprado nem enviado ao servidor, e os outros jogadores continuam vendo o herói como ele é. A troca aparece em cerca de 1 segundo, porque o bot reconecta a atualização ao vivo da caça. Cada personagem guarda a sua escolha. "voltar tudo para o do jogo" desfaz as escolhas, e "🔒 trancar a aba" pede a senha de novo.
 
 ## ☕ Apoie o projeto
 
