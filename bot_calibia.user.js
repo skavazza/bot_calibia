@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.15
+// @version      2.16
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2660,37 +2660,55 @@
       persistir();
       return true;
     }
-    // 📡 Conquistas pelo servidor: as metas de cada troféu vêm da tela (o servidor não manda); o "quanto tem" de cada
-    // monstro e os Pontos de Encanto vêm do servidor. Volta à tela quando um monstro bate a meta (para aprender a
-    // próxima), a cada 24 h, ou no ↻ da janela.
+    // 📡 Conquistas pelo servidor: o "quanto tem" de cada monstro/espólio e os Pontos de Encanto vêm do servidor.
+    // As metas o servidor não manda, mas o jogo as calcula de um número fixo por monstro/espólio (a meta do bronze)
+    // vezes o peso da etapa (bronze 1, prata 1,5, ouro 2,5; lido do próprio jogo). Com a meta que a tela mostrou uma
+    // vez, o bot acha esse número e calcula sozinho as próximas, sem voltar à tela quando um troféu sobe.
+    // A tela só é lida na primeira vez, quando aparece monstro/espólio novo (no máx. 1× por dia) e no ↻ da janela.
     let conquistasForcarTela = false;
+    const ETAPAS_TROFEU = ['bronze', 'prata', 'ouro'];
+    function avancarTrofeu(x, tem, peso) { // null = não deu para calcular (volta à tela)
+      if (!x.meta || x.tier === 'ouro') return { ...x, tem };
+      let i = ETAPAS_TROFEU.indexOf(x.tier) + 1; // 'bloqueado' → bronze
+      if (i >= ETAPAS_TROFEU.length) return null;
+      const base = x.base || Math.floor(x.meta / peso[ETAPAS_TROFEU[i]]);
+      if (!(base > 0) || Math.ceil(base * peso[ETAPAS_TROFEU[i]]) !== x.meta) return null; // a conta não bate com a tela
+      let tier = x.tier, meta = x.meta;
+      while (meta && tem >= meta) { tier = ETAPAS_TROFEU[i++]; meta = i < ETAPAS_TROFEU.length ? Math.ceil(base * peso[ETAPAS_TROFEU[i]]) : 0; }
+      return { ...x, tem, tier, meta, base };
+    }
     async function conquistasPelaApi() {
       const ms = stats.bestiario?.monstros, ct = stats.colecaoTrofeus;
-      if (!ms?.length || !stats.conquistas || Date.now() - (stats.bestiario.tela || 0) > 24 * 3600000) return false;
-      if (CONFIG.cacarColecao && (!ct?.itens?.length || Date.now() - (ct.tela || 0) > 24 * 3600000)) return false; // Coleção ainda não lida na tela
+      if (!ms?.length || !stats.conquistas) return false;
+      if (CONFIG.cacarColecao && !ct?.itens?.length) return false; // Coleção ainda não lida na tela
+      const peso = (await carregarFichaDoJogo().catch(() => null))?.etapasTrofeu;
+      if (!peso) return false;
       const p = (await lerEstadoDoJogo().catch(() => null))?.personagem;
       if (!p?.bestiario || !p.encantos || (CONFIG.cacarColecao && !p.colecao)) return false;
+      const umDia = (q) => Date.now() - (q || 0) > 24 * 3600000;
       // Coleção: o doado vem do servidor (colecao) e o que está na mochila também (bolsa)
       let itensColecao = null;
       if (CONFIG.cacarColecao) {
-        let subiuCol = false;
-        itensColecao = ct.itens.map((i) => {
-          if (!i.id || i.tier === 'ouro' || !i.meta) return i;
-          const tem = p.colecao[i.id] ?? i.tem;
-          if (tem >= i.meta) subiuCol = true;
-          return { ...i, tem, naMochila: p.bolsa?.[i.id] || 0 };
-        });
-        if (subiuCol) return false; // troféu novo: a tela mostra a próxima meta
+        const ids = new Set(ct.itens.map((i) => i.id));
+        if (umDia(ct.tela) && Object.keys(p.colecao).some((k) => !k.includes(':') && !ids.has(k))) return false; // espólio novo na Coleção
+        itensColecao = [];
+        for (const i of ct.itens) {
+          if (!i.id) { itensColecao.push(i); continue; }
+          const n = avancarTrofeu(i, p.colecao[i.id] ?? i.tem, peso);
+          if (!n) return false;
+          itensColecao.push({ ...n, naMochila: p.bolsa?.[i.id] || 0 });
+        }
       }
-      let subiu = false;
-      const monstros = ms.map((m) => {
+      const chaves = new Set(ms.map((m) => (m.img.match(/\/monstros\/([^/.]+)\./) || [])[1]));
+      if (umDia(stats.bestiario.tela) && Object.keys(p.bestiario).some((k) => !k.includes(':') && !chaves.has(k))) return false; // monstro novo no Bestiário
+      const monstros = [];
+      for (const m of ms) {
         const k = (m.img.match(/\/monstros\/([^/.]+)\./) || [])[1];
-        if (!k || m.tier === 'ouro' || !m.meta) return m;
-        const tem = p.bestiario[k] ?? m.tem;
-        if (tem >= m.meta) subiu = true;
-        return { ...m, tem };
-      });
-      if (subiu) return false; // troféu novo: a tela mostra a próxima meta
+        if (!k) { monstros.push(m); continue; }
+        const n = avancarTrofeu(m, p.bestiario[k] ?? m.tem, peso);
+        if (!n) return false;
+        monstros.push(n);
+      }
       stats.bestiario = { ...stats.bestiario, monstros, quando: Date.now() };
       if (itensColecao) stats.colecaoTrofeus = { ...ct, itens: itensColecao, quando: Date.now() };
       const pr = p.encantos.proximo;
@@ -4260,6 +4278,7 @@
     function carregarFichaDoJogo() {
       if (fichaJogo || lendoFicha) return lendoFicha || Promise.resolve(fichaJogo);
       lendoFicha = (async () => {
+        let etapasTrofeu = null;
         try {
           const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
           if (!url) throw new Error('sem pacote');
@@ -4269,11 +4288,13 @@
           const nTz = t.match(/function [\w$]+\(\{def:e,dono:t,nivelDeQuemUsa:n,emLinhas:r=!1\}\)\{let i=([\w$]+)\(e,t,n\)/)?.[1];
           const nR = t.match(/[\w$]+=t\?([\w$]+)\[t\]:void 0;return\(0,[\w$]+\.jsxs\)\(`div`,\{className:`ficha`/)?.[1];
           const nTom = t.match(/([\w$]+)=([\w$]+)\(e\),[\w$]+=Object\.keys\(\1\)\.filter\(e=>([\w$]+)\(e\)&&!([\w$]+)\(e\)\)\.map\(e=>[\w$]+\[e\]\)\.sort/)?.[4]; // venda do Tom: espólio && !especial(e)
+          const et = t.match(/=\[`bronze`,`prata`,`ouro`\],[\w$]+=\{[^}]*\},[\w$]+=\{bronze:([\d.]+),prata:([\d.]+),ouro:([\d.]+)\}/); // pesos das metas dos troféus
+          etapasTrofeu = et ? { bronze: +et[1], prata: +et[2], ouro: +et[3] } : null;
           const M = await import(url);
           const R = M[mapa[nR]], tz = M[mapa[nTz]], especialDoTom = nTom && typeof M[mapa[nTom]] === 'function' ? M[mapa[nTom]] : null;
           if (!R || typeof tz !== 'function') throw new Error('formato mudou');
-          fichaJogo = { R, tz, especialDoTom };
-        } catch (e) { fichaJogo = { erro: e.message }; }
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu };
+        } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
       })();
