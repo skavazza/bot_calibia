@@ -4402,7 +4402,10 @@ A página será recarregada.`)) return;
     await lerMercado(true);
   }
   const HTML_JANELA_MERCADO = `<style>
-  .jm{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 10px 10px;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column}
+  .jm{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 10px 10px;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;position:relative}
+  .jm .jp{--px:.55px;position:absolute;inset:0;z-index:5;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:"Jersey 15",system-ui,sans-serif;font-size:15px}.jm .jp .painel{padding:calc(18 * var(--px)) calc(22 * var(--px));display:flex;flex-direction:column}.jm .jp .bancada__confirmar{font-size:15px}.jm .jp .venda__aviso-especial{font-size:15px;line-height:1.25}.jm .jp .botao{font-family:inherit;color:#f4efe6}.jm .jp .botao:disabled{opacity:.45;cursor:default}.jm .jp .jp-q .botao{width:auto;min-height:0;padding:3px 9px;font-size:15px}
+  .jm .jp-c{width:100%;max-width:400px;margin:0;box-sizing:border-box}.jm .jp-t{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:15px}.jm .jp-t img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}.jm .jp-t small{display:block;font-size:11px;opacity:.75}
+  .jm .jp-l{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.jm .jp-l input{width:90px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 6px;text-align:right}.jm .jp-q{display:flex;align-items:center;gap:4px}.jm .jp-q input{width:64px}
   .jm h3{margin:0 -10px 6px;padding:10px 10px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
   .jm .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
   .jm .abas{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px}.jm .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11.5px;padding:4px 2px;cursor:pointer;white-space:nowrap}.jm .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}
@@ -4455,40 +4458,70 @@ A página será recarregada.`)) return;
     renderJanelaMercado(); lerMercado(true); carregarFichaDoJogo().then(() => renderJanelaMercado());
   }
   function fecharJanelaMercado() { if (!janelaMercado) return; janelaMercado.raiz.remove(); janelaMercado = null; }
-  function cliqueMercado(d) {
+  // ❓ confirmação dentro da janela do Mercado, com as classes do próprio jogo (a mesma caixa "Cancelar / Comprar" das telas dele)
+  function perguntarMercado({ item, titulo, texto, acao, qtdMax = 1, qtdIni = 1, precoIni = null }) {
+    return new Promise((ok) => {
+      const jm = janelaMercado?.raiz.querySelector('.jm'); if (!jm) return ok(null);
+      jm.querySelector('.jp')?.remove();
+      const info = item ? infoItemMercado(item) : null, d = document.createElement('div');
+      d.className = 'jp';
+      d.innerHTML = `<section class="painel bancada mesa texto-contornado jp-c">`
+        + `<div class="jp-t">${info ? `<img src="${esc(info.img)}" alt="" onerror="this.style.visibility='hidden'">` : ''}<span><b>${esc(titulo)}</b>${info?.extra ? `<small>${esc(info.extra)}</small>` : ''}</span></div>`
+        + (precoIni != null ? `<label class="jp-l"><span>Preço por unidade</span><input type="number" min="1" step="1" data-jp="preco" value="${precoIni || ''}"></label>` : '')
+        + (qtdMax > 1 ? `<label class="jp-l"><span>Quantidade</span><span class="jp-q"><button type="button" class="botao botao--secundario botao--pequeno" data-jp="menos">−</button><input type="number" min="1" max="${qtdMax}" step="1" data-jp="qtd" value="${qtdIni}"><button type="button" class="botao botao--secundario botao--pequeno" data-jp="mais">+</button><button type="button" class="botao botao--secundario botao--pequeno" data-jp="max">máx. ${fmt(qtdMax)}</button></span></label>` : '')
+        + `<div class="ajustes__confirmar bancada__confirmar"><span class="venda__aviso-especial" data-jp="texto"></span><div class="bancada__botoes"><button type="button" class="botao botao--secundario" data-jp="nao">Cancelar</button><button type="button" class="botao" data-jp="sim">${esc(acao)}</button></div></div></section>`;
+      jm.appendChild(d);
+      const q = d.querySelector('[data-jp="qtd"]'), pr = d.querySelector('[data-jp="preco"]'), sim = d.querySelector('[data-jp="sim"]');
+      const valores = () => ({ q: q ? Math.max(1, Math.min(qtdMax, Math.floor(+q.value) || 0)) : 1, preco: pr ? Math.floor(+pr.value) || 0 : null });
+      const atualizar = () => { const v = valores(); const t = texto(v.q, v.preco); d.querySelector('[data-jp="texto"]').textContent = t || ''; sim.disabled = !t || (pr && !(v.preco > 0)) || (q && !(+q.value >= 1)); };
+      const fim = (v) => { d.remove(); document.removeEventListener('keydown', tecla, true); ok(v); };
+      const tecla = (e) => { if (!d.isConnected) return document.removeEventListener('keydown', tecla, true); if (e.key === 'Escape') { e.stopPropagation(); fim(null); } else if (e.key === 'Enter' && !sim.disabled) { e.preventDefault(); e.stopPropagation(); fim(valores()); } };
+      document.addEventListener('keydown', tecla, true);
+      d.addEventListener('input', atualizar);
+      d.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jp]'); if (e.target === d) return fim(null);
+        if (!b) return;
+        if (b.dataset.jp === 'nao') return fim(null);
+        if (b.dataset.jp === 'sim') return sim.disabled ? null : fim(valores());
+        if (q && b.dataset.jp === 'menos') q.value = Math.max(1, valores().q - 1);
+        if (q && b.dataset.jp === 'mais') q.value = Math.min(qtdMax, valores().q + 1);
+        if (q && b.dataset.jp === 'max') q.value = qtdMax;
+        atualizar();
+      });
+      atualizar();
+      (pr || q || sim).focus(); if (pr || q) (pr || q).select();
+    });
+  }
+  async function cliqueMercado(d) {
     const id = idPersonagem(), info = infoItemMercado(d.item), p = dadosMercado?.p;
     if (!id) return;
     if (d.mc === 'comprar') {
-      const preco = +d.preco, max = +d.qtd || 1;
-      let q = 1;
-      if (max > 1) { const r = prompt(`Quantos ${info.nome} comprar a até ${fmt(preco)} ouro cada? (máx. ${fmt(max)})`, '1'); if (r == null) return; q = Math.max(1, Math.min(max, Math.floor(+r) || 0)); if (!q) return; }
-      if (p && p.ouro < preco * q) { msgMercado = `❌ ouro insuficiente: precisa de ${fmt(preco * q)}, tem ${fmt(p.ouro)}`; return renderJanelaMercado(); }
-      if (!confirm(`Comprar ${q} × ${info.nome} por até ${fmt(preco)} ouro cada (total até ${fmt(preco * q)} ouro)?`)) return;
-      return acaoMercado('comprar-item', { personagem: id, item: d.item, quantidade: q, maximo: preco }, `comprou ${q} × ${info.nome}`);
+      const preco = +d.preco, max = Math.max(1, +d.qtd || 1);
+      const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Comprar', qtdMax: max, texto: (q) => p && p.ouro < preco * q ? `Ouro insuficiente: ${q} × ${fmt(preco)} = ${fmt(preco * q)} ouro, e você tem ${fmt(p.ouro)}.` : `Comprar ${q} × ${info.nome} por até ${fmt(preco)} ouro cada (total até ${fmt(preco * q)} ouro)?` });
+      if (!r) return;
+      if (p && p.ouro < preco * r.q) { msgMercado = `❌ ouro insuficiente: precisa de ${fmt(preco * r.q)}, tem ${fmt(p.ouro)}`; return renderJanelaMercado(); }
+      return acaoMercado('comprar-item', { personagem: id, item: d.item, quantidade: r.q, maximo: preco }, `comprou ${r.q} × ${info.nome}`);
     }
     if (d.mc === 'vender') { // vende para um pedido
       const preco = +d.preco, tem = +(p?.bolsa?.[d.item] || 0), max = Math.min(tem, +d.qtd || 1);
       if (max < 1) return;
-      let q = 1;
-      if (max > 1) { const r = prompt(`Quantos ${info.nome} vender a pelo menos ${fmt(preco)} ouro cada? (tem ${fmt(tem)}, o pedido quer ${fmt(+d.qtd)})`, String(max)); if (r == null) return; q = Math.max(1, Math.min(max, Math.floor(+r) || 0)); if (!q) return; }
-      if (!confirm(`Vender ${q} × ${info.nome} por pelo menos ${fmt(preco)} ouro cada (total ${fmt(preco * q)} ouro)?`)) return;
-      return acaoMercado('vender-item', { personagem: id, item: d.item, quantidade: q, minimo: preco }, `vendeu ${q} × ${info.nome}`);
+      const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Vender', qtdMax: max, qtdIni: max, texto: (q) => `Vender ${q} × ${info.nome} por pelo menos ${fmt(preco)} ouro cada (total ${fmt(preco * q)} ouro)? Você tem ${fmt(tem)}; o pedido quer ${fmt(+d.qtd)}.` });
+      if (!r) return;
+      return acaoMercado('vender-item', { personagem: id, item: d.item, quantidade: r.q, minimo: preco }, `vendeu ${r.q} × ${info.nome}`);
     }
     if (d.mc === 'anunciar') {
       const tem = +(p?.bolsa?.[d.item] || 0), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0);
-      const rp = prompt(`Preço por unidade para anunciar ${info.nome}:${sug ? `\n(o jogo sugere ${fmt(sug)} ouro)` : ''}`, sug ? String(sug) : ''); if (rp == null) return;
-      const preco = Math.floor(+String(rp).replace(/\D/g, '')); if (!(preco > 0)) return;
-      let q = 1;
-      if (tem > 1) { const r = prompt(`Quantos anunciar? (tem ${fmt(tem)})`, String(tem)); if (r == null) return; q = Math.max(1, Math.min(tem, Math.floor(+r) || 0)); if (!q) return; }
-      if (!confirm(`Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado?`)) return;
-      return acaoMercado('anunciar', { personagem: id, item: d.item, preco, quantidade: q }, `anunciou ${q} × ${info.nome} a ${fmt(preco)}`);
+      if (tem < 1) return;
+      const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Anunciar', qtdMax: tem, qtdIni: tem, precoIni: sug || '', texto: (q, preco) => preco > 0 ? `Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado (total ${fmt(preco * q)} ouro)?${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}` : 'Escolha o preço por unidade.' });
+      if (!r || !(r.preco > 0)) return;
+      return acaoMercado('anunciar', { personagem: id, item: d.item, preco: r.preco, quantidade: r.q }, `anunciou ${r.q} × ${info.nome} a ${fmt(r.preco)}`);
     }
     if (d.mc === 'cancelar') {
-      if (!confirm(`Cancelar a sua oferta de ${info.nome} (${fmt(+d.preco)} ouro)? O item volta para você.`)) return;
+      if (!(await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Cancelar a oferta', texto: () => `Cancelar a sua oferta de ${info.nome} (${fmt(+d.preco)} ouro)? O item volta para você.` }))) return;
       return acaoMercado('cancelar', { personagem: id, oferta: d.oferta }, `cancelou a oferta de ${info.nome}`);
     }
     if (d.mc === 'cancelar-pedido') {
-      if (!confirm(`Cancelar o seu pedido de ${info.nome} (${fmt(+d.preco)} ouro cada)? O ouro reservado volta para você.`)) return;
+      if (!(await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Cancelar o pedido', texto: () => `Cancelar o seu pedido de ${info.nome} (${fmt(+d.preco)} ouro cada)? O ouro reservado volta para você.` }))) return;
       return acaoMercado('cancelar-pedido', { personagem: id, pedido: d.oferta }, `cancelou o pedido de ${info.nome}`);
     }
   }
