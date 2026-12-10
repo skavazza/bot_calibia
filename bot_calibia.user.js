@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.26
+// @version      2.27
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4636,10 +4636,11 @@
       return true;
     }
     // ---------- 🏪 janela do Mercado: tudo pela API do jogo (/api/v1/mercado/…) ----------
-    // Abas: Ofertas (buscar e comprar), Pedidos (vender o que pedem), Vender (anunciar da mochila), Meus (cancelar), Anúncios (do chat).
-    // Comprar, vender, anunciar e cancelar sempre pedem confirmação.
+    // Lista de itens por categoria (Todos, Para você, Equipamentos, Gemas, Fragmentos, Espólios, Mochila). Escolhendo um item,
+    // uma tela só mostra as ofertas à venda e os pedidos de compra dele, com Criar anúncio e Criar pedido embaixo.
+    // Minhas ofertas (cancelar) e Anúncios (do chat) ficam nos botões de cima. Comprar, vender, anunciar, pedir e cancelar sempre pedem confirmação.
     const IMG_MERCADO = location.origin + '/assets/ui/banca.webp';
-    let janelaMercado = null, abaMercado = 'ofertas', catMercado = '', buscaMercado = '', itemAbertoMercado = '', dadosMercado = null, lendoMercado = false, msgMercado = '', mexendoMercado = false;
+    let janelaMercado = null, abaMercado = 'itens', catMercado = '', buscaMercado = '', itemAbertoMercado = '', dadosMercado = null, lendoMercado = false, msgMercado = '', mexendoMercado = false;
     const filtroMercado = { nivel: '', classe: '', selado: '', tom: '' }; // filtros da lista (Ofertas, Pedidos e Vender)
     const filtroMercadoLigado = () => Object.values(filtroMercado).some(Boolean);
     function passaFiltroMercado(id) {
@@ -4751,11 +4752,13 @@
     async function lerCategoriasMercado(id, p) {
       const q = encodeURIComponent(id), cats = {};
       const ler = (extra) => lerJson(`/api/v1/mercado/ofertas?personagem=${q}&${extra}`).catch(() => null);
+      const lerPed = (t) => lerJson(`/api/v1/mercado/pedidos?personagem=${q}&tipo=${t}`).catch(() => null);
       const tipos = ['equipamento', 'aparencia', 'gema', 'fragmento', 'espolio'];
       const niveis = p?.classe ? niveisParaVoce(p.nivel) : [];
       const res = await Promise.all([...tipos.map((t) => ler(`tipo=${t}`)), ...niveis.map((n) => ler(`tipo=equipamento&classe=${encodeURIComponent(p.classe)}&nivel=${n}`))]);
-      tipos.forEach((t, i) => { cats[t] = { ofertas: res[i]?.ofertas || [], resumo: res[i]?.resumo || {} }; });
-      const pv = { ofertas: [], resumo: {}, niveis };
+      const ped = await Promise.all(tipos.map(lerPed));
+      tipos.forEach((t, i) => { cats[t] = { ofertas: res[i]?.ofertas || [], resumo: res[i]?.resumo || {}, pedidos: ped[i]?.pedidos || [] }; });
+      const pv = { ofertas: [], resumo: {}, niveis, pedidos: [] };
       res.slice(tipos.length).forEach((r) => { pv.ofertas.push(...(r?.ofertas || [])); Object.assign(pv.resumo, r?.resumo || {}); });
       cats.paraVoce = pv;
       return cats;
@@ -4781,8 +4784,8 @@
         const j = await r.json().catch(() => null);
         if (!r.ok) msgMercado = `❌ o jogo recusou${j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`}`;
         else {
-          const levou = j?.levou, pediu = j?.pedidas, total = j?.recebido ?? j?.total;
-          msgMercado = `✅ ${texto}${levou != null && pediu != null && levou < pediu ? ` (só ${fmt(levou)} de ${fmt(pediu)})` : ''}${total != null ? ` · ${fmt(total)} ouro` : ''}`;
+          const levou = j?.levou, pediu = j?.pedidas, total = j?.recebido ?? j?.total, chegou = j?.naHora?.levou;
+          msgMercado = `✅ ${texto}${levou != null && pediu != null && levou < pediu ? ` (só ${fmt(levou)} de ${fmt(pediu)})` : ''}${total != null ? ` · ${fmt(total)} ouro` : ''}${chegou ? ` · ${fmt(chegou)} chegaram na hora` : ''}`;
         }
         status('🏪 Mercado: ' + msgMercado.slice(2));
       } catch (e) { msgMercado = '❌ ' + e.message; }
@@ -4820,28 +4823,38 @@
     .jm .fc table{width:100%;border-collapse:collapse}.jm .fc td{padding:1px 2px;vertical-align:top}.jm .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}.jm .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}.jm .fc tr.perde{opacity:.55}.jm .fc small{opacity:.6;font-size:10px}
     .jm .fc .mais{color:#7dff9a;font-weight:700}.jm .fc .menos{color:#ff8a8a;font-weight:700}.jm .fc .ok{color:#7dff9a}.jm .fc .no{color:#ff8a8a}.jm .fc .tx2{opacity:.8;margin-top:2px}.jm .fc .tx2.av{color:#ffcf7a}.jm .fc .pd{margin-top:3px}.jm .fc .pd b{color:#ffb347}.jm .fc .pd small{display:block}
     .jm .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.jm .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}
-    </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
-    <div class="abas"><button data-aba="ofertas" class="on">🔎 Ofertas</button><button data-aba="pedidos">📋 Pedidos</button><button data-aba="vender">💰 Vender</button><button data-aba="meus">🧾 Meus</button><button data-aba="anuncios">📢 Anúncios</button></div>
-    <input class="busca" data-jm="busca" placeholder="procurar item… (ex.: rubi, botas, +7)" autocomplete="off">
+    .jm .ouro{color:#ffd36b;font-weight:700;font-size:13px;margin-right:4px;white-space:nowrap}
+    .jm .abas button.on{background:#3a2c1a;color:#ffd36b}
+    .jm .chips{display:flex;gap:3px;margin:0 0 6px;overflow-x:auto}.jm .chips button{flex:1 0 auto;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #8a6a2f55;border-radius:7px;background:#1a140e;color:#c9b48a;font:inherit;font-size:10.5px;padding:4px 3px;cursor:pointer;white-space:nowrap}.jm .chips button span{font-size:17px;line-height:1}.jm .chips button.on{background:#3a2c1a;border-color:#ffb347;color:#ffd36b;font-weight:700}
+    .jm .it .pr .v{color:#9dffb4}.jm .it .pr .p{color:#c9d8ff;font-weight:400;font-size:11px;display:block}
+    .jm .cab{display:flex;gap:10px;align-items:center;background:#1a140e;border:1px solid #8a6a2f88;border-radius:9px;padding:8px 10px;margin-bottom:6px}.jm .cab img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border:1px solid #8a6a2f66;border-radius:7px;padding:3px}.jm .cab b{display:block;font-size:16px}.jm .cab small{display:block;opacity:.7}.jm .cab .sg{color:#ffb347;font-weight:700;font-size:12px}
+    .jm .sec{border:1px solid #8a6a2f66;border-radius:9px;overflow:hidden;margin:6px 0;background:#1a140e}.jm .sec .sh{padding:5px 9px;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.jm .sec.venda .sh{background:#2f5a3a;color:#bff5c9}.jm .sec.pedido .sh{background:#5a4320;color:#ffd99a}.jm .sec .sh small{font-weight:400;opacity:.8}
+    .jm .sec .ln{display:flex;align-items:center;gap:8px;padding:5px 9px;border-top:1px solid #8a6a2f33}.jm .sec .ln .q{flex:1;min-width:0}.jm .sec .ln .q b{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#3a2c1a;color:#ffd36b;margin-left:4px}.jm .sec .ln .pr small{display:inline;opacity:.65;font-weight:400}.jm .sec .vz{padding:6px 9px;font-size:11px;opacity:.65}
+    .jm button.ac.cp{background:#2f3f6a;border-color:#6f86c9;color:#dfe8ff}.jm button.ac.vd2{background:#2f5a3a;border-color:#6fb37f;color:#dfffe6}
+    .jm .rod{display:flex;gap:6px;margin:0 -10px -10px;padding:7px 10px 9px;position:sticky;bottom:0;z-index:2;background:#2a2118;border-top:1px solid #8a6a2f66}.jm .rod:empty{display:none}.jm .rod button{flex:1;border-radius:8px;font:inherit;font-weight:700;font-size:13px;padding:8px 4px;cursor:pointer}.jm .rod .an1{background:#a8741f;border:1px solid #ffcf7a;color:#fff4dc}.jm .rod .pe1{background:#2f4f8a;border:1px solid #8fb0ff;color:#eef3ff}.jm .rod button:disabled{opacity:.4;cursor:default}
+    </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span style="display:flex;align-items:center;gap:2px"><span class="ouro" data-jm="ouro"></span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
+    <div class="abas"><button data-aba="meus">🧾 Minhas ofertas</button><button data-aba="anuncios">📢 Anúncios do chat</button></div>
+    <input class="busca" data-jm="busca" placeholder="🔎 Buscar item… (ex.: rubi, botas, +7)" autocomplete="off">
+    <div class="chips" data-jm="chips"></div>
     <div class="fl" data-jm="filtros"><select data-fl="nivel" title="Nível do item"><option value="">Nível</option>${NIVEIS_ITENS.map((n) => `<option value="${n}">Nível ${n}</option>`).join('')}</select><select data-fl="classe" title="Classe do item"><option value="">Classe</option><option value="guerreiro">Guerreiro</option><option value="arqueiro">Arqueiro</option><option value="mago">Mago</option></select><select data-fl="selado" title="Itens selados"><option value="">Selado</option><option value="so">Só selados</option><option value="sem">Sem selados</option></select><select data-fl="tom" title="Itens do Tom"><option value="">Do Tom</option><option value="so">Só do Tom</option><option value="sem">Sem os do Tom</option></select><button type="button" data-jm="limpar-filtros" title="Limpar os filtros">✕</button></div>
-    <div data-jm="topo"></div><div class="lista" data-jm="lista"><div class="d">lendo…</div></div></div>`;
+    <div data-jm="topo"></div><div class="lista" data-jm="lista"><div class="d">lendo…</div></div><div class="rod" data-jm="rod"></div></div>`;
     async function abrirJanelaMercado() {
       if (janelaMercado) { fecharJanelaMercado(); return; } // o ícone abre e fecha
-      msgMercado = ''; itemAbertoMercado = ''; catMercado = '';
-      janelaMercado = await criarJanela('bot-calibia-janela-mercado', 470, 640, HTML_JANELA_MERCADO, () => { janelaMercado = null; }, { naPagina: true });
-      const r = janelaMercado.raiz;
+      msgMercado = ''; itemAbertoMercado = ''; abaMercado = 'itens';
+      janelaMercado = await criarJanela('bot-calibia-janela-mercado', 470, 680, HTML_JANELA_MERCADO, () => { janelaMercado = null; }, { naPagina: true });
+      const r = janelaMercado.raiz, topoLista = () => { r.querySelector('[data-jm="lista"]').scrollTop = 0; };
       r.querySelector('[data-jm="busca"]').value = buscaMercado;
-      for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b.dataset.aba === abaMercado);
-      r.querySelector('[data-jm="busca"]').addEventListener('input', (e) => { buscaMercado = e.target.value; itemAbertoMercado = ''; renderJanelaMercado(); });
-      r.querySelector('[data-jm="filtros"]').addEventListener('change', (e) => { const s = e.target.closest('[data-fl]'); if (!s) return; filtroMercado[s.dataset.fl] = s.value; itemAbertoMercado = ''; r.querySelector('[data-jm="lista"]').scrollTop = 0; renderJanelaMercado(); });
+      r.querySelector('[data-jm="busca"]').addEventListener('input', (e) => { buscaMercado = e.target.value; itemAbertoMercado = ''; abaMercado = 'itens'; renderJanelaMercado(); });
+      r.querySelector('[data-jm="filtros"]').addEventListener('change', (e) => { const s = e.target.closest('[data-fl]'); if (!s) return; filtroMercado[s.dataset.fl] = s.value; itemAbertoMercado = ''; topoLista(); renderJanelaMercado(); });
       r.addEventListener('click', (e) => {
         if (e.target.closest('[data-jm="fechar"]')) return fecharJanelaMercado();
         if (e.target.closest('[data-jm="ler"]')) return lerMercado(true);
         if (e.target.closest('[data-jm="limpar-filtros"]')) { for (const k in filtroMercado) filtroMercado[k] = ''; itemAbertoMercado = ''; return renderJanelaMercado(); }
-        const ab = e.target.closest('[data-aba]'); if (ab) { abaMercado = ab.dataset.aba; itemAbertoMercado = ''; if (ab.dataset.aba === 'ofertas') catMercado = ''; for (const b of r.querySelectorAll('[data-aba]')) b.classList.toggle('on', b === ab); return renderJanelaMercado(); }
-        const ac = e.target.closest('button.ac[data-mc]'); if (ac && !ac.disabled) return cliqueMercado(ac.dataset);
-        const cat = e.target.closest('[data-cat]'); if (cat) { catMercado = cat.dataset.cat; itemAbertoMercado = ''; r.querySelector('[data-jm="lista"]').scrollTop = 0; return renderJanelaMercado(); }
-        const it = e.target.closest('.it[data-item]'); if (it) { itemAbertoMercado = itemAbertoMercado === it.dataset.item ? '' : it.dataset.item; renderJanelaMercado(); }
+        if (e.target.closest('[data-jm="voltar"]')) { itemAbertoMercado = ''; abaMercado = 'itens'; topoLista(); return renderJanelaMercado(); }
+        const ab = e.target.closest('[data-aba]'); if (ab) { abaMercado = abaMercado === ab.dataset.aba ? 'itens' : ab.dataset.aba; itemAbertoMercado = ''; topoLista(); return renderJanelaMercado(); }
+        const ac = e.target.closest('button[data-mc]'); if (ac) return ac.disabled ? null : cliqueMercado(ac.dataset);
+        const cat = e.target.closest('[data-cat]'); if (cat) { catMercado = cat.dataset.cat; itemAbertoMercado = ''; abaMercado = 'itens'; topoLista(); return renderJanelaMercado(); }
+        const it = e.target.closest('.it[data-item]'); if (it) { itemAbertoMercado = it.dataset.item; abaMercado = 'itens'; topoLista(); renderJanelaMercado(); }
       });
       renderJanelaMercado(); lerMercado(true); carregarFichaDoJogo().then(() => renderJanelaMercado());
     }
@@ -4900,9 +4913,19 @@
       if (d.mc === 'anunciar') {
         const tem = +(p?.bolsa?.[d.item] || 0), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0);
         if (tem < 1) return;
-        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Anunciar', qtdMax: tem, qtdIni: tem, precoIni: sug || '', texto: (q, preco) => preco > 0 ? `Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado (total ${fmt(preco * q)} ouro)?${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}` : 'Escolha o preço por unidade.' });
+        const pedem = (q, preco) => { const ps = dadosMercado?.pedidos?.filter((o) => o.item === d.item && o.preco >= preco && !o.meu && !o.daConta) || []; return Math.min(q, ps.reduce((t, o) => t + o.quantidade, 0)); };
+        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Anunciar', qtdMax: tem, qtdIni: tem, precoIni: sug || '', texto: (q, preco) => preco > 0 ? `Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado (total ${fmt(preco * q)} ouro)?${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}${pedem(q, preco) ? ` ${fmt(pedem(q, preco))} vendem na hora para os pedidos que pagam isso ou mais.` : ''} O item anunciado não volta para a mochila; dá para mudar o preço depois.` : 'Escolha o preço por unidade.' });
         if (!r || !(r.preco > 0)) return;
         return acaoMercado('anunciar', { personagem: id, item: d.item, preco: r.preco, quantidade: r.q }, `anunciou ${r.q} × ${info.nome} a ${fmt(r.preco)}`);
+      }
+      if (d.mc === 'pedir') { // pedido de compra: o ouro sai agora e fica guardado no pedido
+        const def = defDoItem(d.item), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0), ouro = +(p?.ouro || 0);
+        const max = def?.slot ? 1 : Math.max(1, Math.min(999, sug && p ? Math.floor(ouro / sug) : 999)); // equipamento se pede um por vez; o resto, até o que o ouro paga no preço sugerido
+        const naHora = (q, preco) => { const os = (dadosMercado?.idx?.get(d.item)?.os || []).filter((o) => o.preco <= preco && !o.minha && !o.daConta); return Math.min(q, os.reduce((t, o) => t + o.quantidade, 0)); };
+        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Criar pedido', qtdMax: max, qtdIni: 1, precoIni: sug || '', texto: (q, preco) => !(preco > 0) ? 'Escolha quanto paga por cada um.' : p && ouro < preco * q ? `Ouro insuficiente: ${q} × ${fmt(preco)} = ${fmt(preco * q)} ouro, e você tem ${fmt(ouro)}.` : `Pedir ${q} × ${info.nome} pagando até ${fmt(preco)} ouro cada? Sai agora ${fmt(preco * q)} ouro, que fica guardado no pedido.${naHora(q, preco) ? ` ${fmt(naHora(q, preco))} chegam na hora (pelo preço da oferta; a diferença volta).` : ''}${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}` });
+        if (!r || !(r.preco > 0)) return;
+        if (p && ouro < r.preco * r.q) { msgMercado = `❌ ouro insuficiente: precisa de ${fmt(r.preco * r.q)}, tem ${fmt(ouro)}`; return renderJanelaMercado(); }
+        return acaoMercado('pedir', { personagem: id, item: d.item, preco: r.preco, quantidade: r.q }, `pediu ${r.q} × ${info.nome} a ${fmt(r.preco)}`);
       }
       if (d.mc === 'cancelar') {
         if (!(await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Cancelar a oferta', texto: () => `Cancelar a sua oferta de ${info.nome} (${fmt(+d.preco)} ouro)? O item volta para você.` }))) return;
@@ -4913,77 +4936,111 @@
         return acaoMercado('cancelar-pedido', { personagem: id, pedido: d.oferta }, `cancelou o pedido de ${info.nome}`);
       }
     }
+    const CHIPS_MERCADO = [['', 'Todos', '📋'], ['paraVoce', 'Para você', '🟢'], ['equipamento', 'Equipam.', '🛡️'], ['gema', 'Gemas', '💎'], ['fragmento', 'Fragmentos', '🗡️'], ['espolio', 'Espólios', '🐾'], ['aparencia', 'Aparências', '👕'], ['mochila', 'Mochila', '🎒']];
+    const TIPO_MERCADO = { equipamento: 'Equipamento', aparencia: 'Aparência', gema: 'Gema', fragmento: 'Fragmento', espolio: 'Espólio' };
+    const faltaPedido = (o) => Math.max(0, (+o.quantidade || 0) - (+o.recebidas || 0));
+    function indiceMercado(D) { // item → { os: ofertas (a mais barata primeiro), ps: pedidos (o que paga mais primeiro), tipo }
+      if (D.idx) return D.idx;
+      const idx = new Map(), vo = new Set(), vp = new Set();
+      const ent = (id, t) => { let e = idx.get(id); if (!e) idx.set(id, e = { os: [], ps: [], tipo: '' }); if (t && !e.tipo) e.tipo = t; return e; };
+      const addO = (o, t) => { const e = ent(o.item, t); if (!vo.has(o.id)) { vo.add(o.id); e.os.push(o); } };
+      const addP = (o, t) => { const e = ent(o.item, t); if (!vp.has(o.id) && faltaPedido(o) > 0) { vp.add(o.id); e.ps.push(o); } };
+      for (const [k, c] of Object.entries(D.cats || {})) { const t = k === 'paraVoce' ? 'equipamento' : k; (c.ofertas || []).forEach((o) => addO(o, t)); (c.pedidos || []).forEach((o) => addP(o, t)); }
+      D.ofertas.forEach((o) => addO(o)); D.pedidos.forEach((o) => addP(o));
+      for (const e of idx.values()) { e.os.sort((a, b) => a.preco - b.preco); e.ps.sort((a, b) => b.preco - a.preco); }
+      return (D.idx = idx);
+    }
+    function itensDoChipMercado(D, idx, bolsa, p, termo) {
+      const k = catMercado;
+      if (k === 'mochila') { const trav = new Set(p?.itensTravados || []); return Object.keys(bolsa).filter((id) => +bolsa[id] > 0 && !trav.has(id) && !/^pocao-/.test(id)); }
+      if (k === 'paraVoce') {
+        const c = D.cats?.paraVoce, s = new Set((c?.ofertas || []).map((o) => o.item));
+        if (fichaJogo?.R && p) for (const o of D.cats?.equipamento?.pedidos || []) { const d = defDoItem(o.item); if (d && (!d.classes || d.classes.includes(p.classe)) && (c?.niveis || []).includes(+d.nivel)) s.add(o.item); }
+        return [...s];
+      }
+      if (k) { const c = D.cats?.[k]; return [...new Set([...(c?.ofertas || []), ...(c?.pedidos || [])].map((o) => o.item))]; }
+      const s = new Set(idx.keys());
+      if (termo) { Object.keys(bolsa).forEach((id) => +bolsa[id] > 0 && s.add(id)); if (termo.length >= 3 && fichaJogo?.R) Object.keys(fichaJogo.R).forEach((id) => s.add(id)); } // buscando: também o que ninguém vende nem pede (para criar um pedido)
+      return [...s];
+    }
     function renderJanelaMercado() {
       if (!janelaMercado) return;
-      const r = janelaMercado.raiz, lista = r.querySelector('[data-jm="lista"]'), topo = r.querySelector('[data-jm="topo"]');
-      const D = dadosMercado, p = D?.p, bolsa = p?.bolsa || {};
-      r.querySelector('[data-jm="busca"]').style.display = abaMercado === 'anuncios' || abaMercado === 'meus' ? 'none' : '';
+      const r = janelaMercado.raiz, lista = r.querySelector('[data-jm="lista"]'), topo = r.querySelector('[data-jm="topo"]'), rod = r.querySelector('[data-jm="rod"]'), chips = r.querySelector('[data-jm="chips"]');
+      const D = dadosMercado, p = D?.p, bolsa = p?.bolsa || {}, idx = D ? indiceMercado(D) : new Map();
+      const naLista = abaMercado === 'itens';
+      r.querySelector('[data-jm="busca"]').style.display = naLista ? '' : 'none';
+      chips.style.display = naLista ? '' : 'none';
       const fl = r.querySelector('[data-jm="filtros"]');
-      fl.style.display = abaMercado === 'anuncios' || abaMercado === 'meus' ? 'none' : '';
+      fl.style.display = naLista && !itemAbertoMercado ? '' : 'none';
       for (const s of fl.querySelectorAll('[data-fl]')) { s.value = filtroMercado[s.dataset.fl]; s.classList.toggle('on', !!s.value); }
       fl.querySelector('[data-jm="limpar-filtros"]').style.visibility = filtroMercadoLigado() ? '' : 'hidden';
-      topo.innerHTML = (msgMercado ? `<div class="msg">${esc(msgMercado)}</div>` : '') + `<div class="d">${p ? `💰 ${fmt(p.ouro)} ouro` : ''}${D?.ouroNoMercado ? ` · ${fmt(D.ouroNoMercado)} no Mercado` : ''}${lendoMercado ? ' · lendo…' : D ? ` · lido às ${new Date(D.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : ''}</div>`;
+      const minhas = [...idx.values()].flatMap((e) => e.os.filter((o) => o.minha)), meusPed = [...idx.values()].flatMap((e) => e.ps.filter((o) => o.meu));
+      for (const b of r.querySelectorAll('[data-aba]')) {
+        b.classList.toggle('on', b.dataset.aba === abaMercado);
+        if (b.dataset.aba === 'meus') b.textContent = `🧾 Minhas ofertas${D ? ` (${minhas.length})${meusPed.length ? ` · pedidos (${meusPed.length})` : ''}` : ''}`;
+      }
+      r.querySelector('[data-jm="ouro"]').textContent = p ? `💰 ${fmt(p.ouro)}` : '';
+      topo.innerHTML = (msgMercado ? `<div class="msg">${esc(msgMercado)}</div>` : '') + `<div class="d" style="margin-bottom:3px">${D?.ouroNoMercado ? `${fmt(D.ouroNoMercado)} de ouro para pegar no Mercado · ` : ''}${lendoMercado ? 'lendo…' : D ? `lido às ${new Date(D.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : ''}</div>`;
+      rod.innerHTML = '';
       if (abaMercado === 'anuncios') return renderAnunciosNaLista(lista, true);
+      const nItensCat = (k) => k === 'mochila' ? Object.keys(bolsa).filter((id) => +bolsa[id] > 0).length : k ? new Set([...(D?.cats?.[k]?.ofertas || []), ...(D?.cats?.[k]?.pedidos || [])].map((o) => o.item)).size : idx.size;
+      chips.innerHTML = CHIPS_MERCADO.filter(([k]) => k !== 'aparencia' || nItensCat(k)).map(([k, nome, ic]) => `<button type="button" data-cat="${k}" class="${catMercado === k ? 'on' : ''}" title="${esc(k === 'paraVoce' && D?.cats?.paraVoce?.niveis?.length ? `Itens da sua classe do nível ${D.cats.paraVoce.niveis.join(', ')}` : (CATS_MERCADO.find((c) => c[0] === k)?.[2] || (k === 'mochila' ? 'O que você tem para vender' : 'Tudo o que está à venda ou pedido')))}"><span>${ic}</span>${nome}</button>`).join('');
       if (!D) { lista.innerHTML = '<div class="d">lendo o Mercado…</div>'; return; }
+      const linhaItem = (id, direita, sub) => { const i = infoItemMercado(id); return `<div class="it" data-item="${esc(id)}"><img src="${esc(i.img)}" alt="" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"><div class="n">${esc(i.nome)}${sub ? `<small>${sub}</small>` : ''}</div><div class="pr">${direita}</div></div>`; };
+      const imgErro = `onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"`;
+      let h = '';
+      if (abaMercado === 'meus') {
+        h += '<button class="volta" data-jm="voltar">‹ voltar aos itens</button>';
+        h += `<div class="d" style="margin:2px 0 4px;font-weight:700">Suas ofertas (${minhas.length})</div>`;
+        h += minhas.length ? minhas.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>${fmt(o.quantidade)} un.</small>`, `<button class="ac" data-mc="cancelar" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhuma</div>';
+        h += `<div class="d" style="margin:10px 0 4px;font-weight:700">Seus pedidos (${meusPed.length})</div>`;
+        h += meusPed.length ? meusPed.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>faltam ${fmt(faltaPedido(o))}</small>`, `<button class="ac" data-mc="cancelar-pedido" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhum</div>';
+        if (D.ofertas.length >= 3000) h += '<div class="d" style="margin-top:8px">O jogo manda no máximo 3.000 ofertas; uma oferta sua muito cara pode não aparecer aqui.</div>';
+        lista.innerHTML = h; return;
+      }
+      if (itemAbertoMercado) { // 📦 tela do item: tudo à venda e tudo pedido de uma vez
+        const id = itemAbertoMercado, e = idx.get(id) || { os: [], ps: [], tipo: '' }, i = infoItemMercado(id), def = defDoItem(id);
+        const sug = D.sugeridos[id] || D.medias[id], tem = +bolsa[id] || 0, tipo = TIPO_MERCADO[e.tipo] || (def?.slot ? 'Equipamento' : '');
+        const rs = Object.assign({}, ...Object.values(D.cats || {}).map((c) => c.resumo || {}), D.resumo)[id];
+        const chip = CHIPS_MERCADO.find((c) => c[0] === catMercado);
+        h += `<button class="volta" data-jm="voltar">‹ voltar${chip && catMercado ? ` · <b>${esc(chip[1])}</b>` : ''}</button>`;
+        h += `<div class="cab"><img src="${esc(i.img)}" alt="" ${imgErro}><div><b>${esc(i.nome)}</b><small>${[tipo, i.extra, `${fmt(tem)} na mochila`].filter(Boolean).map(esc).join(' · ')}</small>${sug ? `<span class="sg">Preço sugerido: ${fmt(sug)}</span>` : ''}</div></div>`;
+        h += fichaMercado(id, p);
+        const qO = e.os.reduce((t, o) => t + o.quantidade, 0), qP = e.ps.reduce((t, o) => t + faltaPedido(o), 0);
+        h += `<div class="sec venda"><div class="sh">À VENDA <small>${e.os.length ? `${fmt(rs?.ofertas || e.os.length)} ofertas · ${fmt(rs?.quantidade || qO)} un.` : ''}</small></div>`
+          + (e.os.length ? e.os.slice(0, 15).map((o) => `<div class="ln"><span class="q">${fmt(o.quantidade)} un.${o.minha ? '<b>sua</b>' : o.daConta ? '<b>da sua conta</b>' : ''}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac cp" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')
+            + (e.os.length > 15 ? `<div class="vz">+${e.os.length - 15} ofertas mais caras</div>` : '') + (rs && rs.ofertas > e.os.length ? `<div class="vz">o jogo mandou ${e.os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : '')
+            : '<div class="vz">ninguém está vendendo agora</div>') + '</div>';
+        h += `<div class="sec pedido"><div class="sh">PEDIDOS DE COMPRA <small>${e.ps.length ? `${e.ps.length} pedidos · ${fmt(qP)} un.` : ''}</small></div>`
+          + (e.ps.length ? e.ps.slice(0, 15).map((o) => `<div class="ln"><span class="q">quer ${fmt(faltaPedido(o))} un.${o.meu ? '<b>seu</b>' : o.daConta ? '<b>da sua conta</b>' : ''}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac vd2" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${faltaPedido(o)}"${!tem || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${tem ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')
+            + (e.ps.length > 15 ? `<div class="vz">+${e.ps.length - 15} pedidos que pagam menos</div>` : '')
+            : '<div class="vz">ninguém está pedindo agora</div>') + '</div>';
+        lista.innerHTML = h;
+        rod.innerHTML = `<button type="button" class="an1" data-mc="anunciar" data-item="${esc(id)}"${!tem || mexendoMercado ? ' disabled' : ''} title="${tem ? 'Pôr à venda no Mercado' : 'Você não tem este item na mochila'}">＋ Criar anúncio (vender)</button><button type="button" class="pe1" data-mc="pedir" data-item="${esc(id)}"${mexendoMercado ? ' disabled' : ''} title="Pedir este item: o ouro fica guardado no pedido até alguém vender">＋ Criar pedido (comprar)</button>`;
+        return;
+      }
+      // 📋 lista de itens do filtro escolhido
       const termo = buscaMercado.trim().toLowerCase();
       const casa = (id) => (!termo || infoItemMercado(id).nome.toLowerCase().includes(termo) || id.includes(termo)) && passaFiltroMercado(id);
-      const filtrando = !!termo || filtroMercadoLigado();
-      const linhaItem = (id, direita, sub) => { const i = infoItemMercado(id); return `<div class="it" data-item="${esc(id)}"><img src="${esc(i.img)}" alt="" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"><div class="n">${esc(i.nome)}${sub ? `<small>${sub}</small>` : ''}</div><div class="pr">${direita}</div></div>`; };
-      let h = '';
-      if ((filtroMercado.nivel || filtroMercado.classe) && !fichaJogo) { carregarFichaDoJogo().then(() => renderJanelaMercado()); lista.innerHTML = '<div class="d">lendo a lista de itens do jogo…</div>'; return; }
-      if (abaMercado === 'ofertas' && !catMercado && !filtrando && D.cats) {
-        const nItens = (c) => new Set((D.cats[c]?.ofertas || []).map((o) => o.item)).size;
-        const total = Object.values(D.cats).filter((c) => c !== D.cats.paraVoce).reduce((t, c) => t + Object.values(c.resumo || {}).reduce((a, x) => a + (+x.ofertas || 0), 0), 0);
-        h += `<div class="d" style="margin-bottom:6px;font-weight:700">${fmt(total || D.ofertas.length)} ofertas à venda</div>`;
-        for (const [k, nome, sub, ic] of CATS_MERCADO) {
-          if (k === 'aparencia' && !nItens(k)) continue;
-          const subTxt = k === 'paraVoce' && D.cats.paraVoce?.niveis?.length ? `Itens da sua classe do nível ${D.cats.paraVoce.niveis.join(', ')}` : sub;
-          h += `<div class="cat${k === 'paraVoce' ? ' pv' : ''}" data-cat="${k}"><span class="ic">${ic}</span><span><b>${nome}</b><small>${esc(subTxt)}</small></span><span class="q">${fmt(nItens(k))} itens</span></div>`;
-        }
-        h += '<div class="d" style="margin-top:6px">Ou procure qualquer item pelo nome, no campo acima.</div>';
-      } else if (abaMercado === 'ofertas') {
-        const fonte = catMercado && D.cats?.[catMercado] ? D.cats[catMercado] : null;
-        const lista0 = fonte ? fonte.ofertas : [...D.ofertas, ...Object.values(D.cats || {}).flatMap((c) => c.ofertas || [])];
-        const resumo = fonte ? { ...D.resumo, ...fonte.resumo } : Object.assign({}, ...Object.values(D.cats || {}).map((c) => c.resumo || {}), D.resumo);
-        const vistos = new Set(), por = new Map();
-        if (catMercado) h += `<button class="volta" data-cat="">‹ categorias · <b>${esc(CATS_MERCADO.find((c) => c[0] === catMercado)?.[1] || '')}</b></button>`;
-        for (const o of lista0) { if (vistos.has(o.id) || !casa(o.item)) continue; vistos.add(o.id); const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
-        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => a.preco - b.preco) })).sort((a, b) => (filtrando || catMercado ? 0 : (resumo[b.id]?.ofertas || b.os.length) - (resumo[a.id]?.ofertas || a.os.length)) || infoItemMercado(a.id).nome.localeCompare(infoItemMercado(b.id).nome, 'pt'));
-        const limite = filtrando || catMercado ? 200 : 60;
-        for (const { id, os } of itens.slice(0, limite)) {
-          const rs = resumo[id], media = D.medias[id];
-          h += linhaItem(id, `${fmt(os[0].preco)}<small>${rs ? `${fmt(rs.quantidade)} un.` : `${os.length} ofertas`}${media ? ` · média ${fmt(media)}` : ''}</small>`, [infoItemMercado(id).extra, bolsa[id] ? `você tem ${fmt(bolsa[id])}` : ''].filter(Boolean).join(' · '));
-          if (itemAbertoMercado === id) h += fichaMercado(id, p) + `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>${fmt(o.quantidade)} un.${o.minha ? ' · <b>sua</b>' : o.daConta ? ' · da sua conta' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')}${os.length > 12 ? `<div class="d">+${os.length - 12} ofertas mais caras</div>` : ''}${rs && rs.ofertas > os.length ? `<div class="d">o jogo mandou ${os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : ''}</div>`;
-        }
-        if (!itens.length) h += `<div class="d">${termo ? 'nenhuma oferta com esse nome' + (filtroMercadoLigado() ? ' e esses filtros' : '') : filtroMercadoLigado() ? 'nenhuma oferta com esses filtros' : 'nada à venda aqui agora'}</div>`;
-        else if (itens.length > limite) h += `<div class="d" style="margin-top:4px">mostrando ${limite} de ${fmt(itens.length)} itens — procure pelo nome ou use os filtros para achar os outros</div>`;
-      } else if (abaMercado === 'pedidos') {
-        const por = new Map();
-        for (const o of D.pedidos) { if (!casa(o.item)) continue; const a = por.get(o.item) || []; a.push(o); por.set(o.item, a); }
-        const itens = [...por.entries()].map(([id, os]) => ({ id, os: os.sort((a, b) => b.preco - a.preco) })).sort((a, b) => (+!!bolsa[b.id] - +!!bolsa[a.id]) || b.os[0].preco - a.os[0].preco);
-        for (const { id, os } of itens.slice(0, 120)) {
-          h += linhaItem(id, `${fmt(os[0].preco)}<small>${fmt(os.reduce((t, o) => t + o.quantidade, 0))} pedidos</small>`, bolsa[id] ? `<b style="color:#7dff9a">você tem ${fmt(bolsa[id])}</b>` : '');
-          if (itemAbertoMercado === id) h += fichaMercado(id, p) + `<div class="sub">${os.slice(0, 12).map((o) => `<div class="l"><span>quer ${fmt(o.quantidade)}${o.meu ? ' · <b>seu</b>' : ''}</span><span class="pr">${fmt(o.preco)}</span><button class="ac" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${!bolsa[id] || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${bolsa[id] ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')}</div>`;
-        }
-        if (!itens.length) h = `<div class="d">${filtrando ? (filtroMercadoLigado() ? 'nenhum pedido com esses filtros' : 'nenhum pedido com esse nome') : 'nenhum pedido'}</div>`;
-        else h = `<div class="d" style="margin-bottom:4px">Pedidos de compra dos jogadores. Os que você tem na mochila vêm primeiro.</div>` + h;
-      } else if (abaMercado === 'vender') {
-        const travados = new Set(p?.itensTravados || []);
-        const ids = Object.keys(bolsa).filter((id) => +bolsa[id] > 0 && casa(id) && !travados.has(id) && !/^pocao-/.test(id));
-        ids.sort((a, b) => (+(D.sugeridos[b] || D.medias[b] || 0) * bolsa[b]) - (+(D.sugeridos[a] || D.medias[a] || 0) * bolsa[a]));
-        for (const id of ids) {
-          const sug = D.sugeridos[id] || D.medias[id], menor = D.ofertas.filter((o) => o.item === id).reduce((m, o) => Math.min(m, o.preco), Infinity), ped = D.pedidos.filter((o) => o.item === id).reduce((m, o) => Math.max(m, o.preco), 0);
-          h += linhaItem(id, `<button class="ac" data-mc="anunciar" data-item="${esc(id)}"${mexendoMercado ? ' disabled' : ''}>Anunciar</button>`, `tem ${fmt(bolsa[id])}${sug ? ` · sugerido ${fmt(sug)}` : ''}${Number.isFinite(menor) ? ` · menor oferta ${fmt(menor)}` : ''}${ped ? ` · <b style="color:#c9d8ff">pedido de ${fmt(ped)}</b>` : ''}`);
-          if (itemAbertoMercado === id) h += fichaMercado(id, p);
-        }
-        h = ids.length ? `<div class="d" style="margin-bottom:4px">Itens da mochila (sem poções nem travados). Anunciar põe à venda no Mercado; se houver pedido, veja a aba Pedidos.</div>` + h : '<div class="d">nada na mochila para anunciar</div>';
-      } else if (abaMercado === 'meus') {
-        const of = D.ofertas.filter((o) => o.minha), pe = D.pedidos.filter((o) => o.meu);
-        h += `<div class="d" style="margin:2px 0 4px;font-weight:700">Suas ofertas (${of.length})</div>`;
-        h += of.length ? of.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>${fmt(o.quantidade)} un.</small>`, `<button class="ac" data-mc="cancelar" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhuma</div>';
-        h += `<div class="d" style="margin:10px 0 4px;font-weight:700">Seus pedidos (${pe.length})</div>`;
-        h += pe.length ? pe.map((o) => linhaItem(o.item, `${fmt(o.preco)}<small>quer ${fmt(o.quantidade)}</small>`, `<button class="ac" data-mc="cancelar-pedido" data-item="${esc(o.item)}" data-oferta="${esc(o.id)}" data-preco="${o.preco}"${mexendoMercado ? ' disabled' : ''}>Cancelar</button>`)).join('') : '<div class="d">nenhum</div>';
-        if (D.ofertas.length >= 3000) h += '<div class="d" style="margin-top:8px">O jogo manda no máximo 3.000 ofertas; uma oferta sua muito cara pode não aparecer aqui.</div>';
+      if ((filtroMercado.nivel || filtroMercado.classe || catMercado === 'paraVoce' || termo.length >= 3) && !fichaJogo) { carregarFichaDoJogo().then(() => renderJanelaMercado()); lista.innerHTML = '<div class="d">lendo a lista de itens do jogo…</div>'; return; }
+      const resumo = Object.assign({}, ...Object.values(D.cats || {}).map((c) => c.resumo || {}), D.resumo);
+      const val = (id) => +(D.sugeridos[id] || D.medias[id] || 0);
+      const ativ = (id) => { const e = idx.get(id); return (resumo[id]?.ofertas || e?.os.length || 0) + (e?.ps.length || 0); };
+      const ids = itensDoChipMercado(D, idx, bolsa, p, termo).filter(casa);
+      ids.sort((a, b) => catMercado === 'mochila' ? val(b) * bolsa[b] - val(a) * bolsa[a]
+        : termo ? (ativ(b) > 0) - (ativ(a) > 0) || infoItemMercado(a).nome.localeCompare(infoItemMercado(b).nome, 'pt')
+          : ativ(b) - ativ(a) || infoItemMercado(a).nome.localeCompare(infoItemMercado(b).nome, 'pt'));
+      const limite = termo || catMercado || filtroMercadoLigado() ? 200 : 80;
+      for (const id of ids.slice(0, limite)) {
+        const e = idx.get(id) || { os: [], ps: [] }, qO = resumo[id]?.quantidade || e.os.reduce((t, o) => t + o.quantidade, 0), tem = +bolsa[id] || 0;
+        const dir = (e.os.length ? `${fmt(e.os[0].preco)}<small>${fmt(qO)} à venda</small>` : '<small>nada à venda</small>') + (e.ps.length ? `<span class="p">pedem até ${fmt(e.ps[0].preco)}</span>` : '');
+        const sub = [esc(infoItemMercado(id).extra), tem ? (e.ps.length ? `<b style="color:#7dff9a">você tem ${fmt(tem)}</b>` : `você tem ${fmt(tem)}`) : '', catMercado === 'mochila' && val(id) ? `sugerido ${fmt(val(id))}` : ''].filter(Boolean).join(' · ');
+        h += linhaItem(id, dir, sub);
+      }
+      if (!ids.length) h = `<div class="d">${termo ? 'nenhum item com esse nome' + (filtroMercadoLigado() ? ' e esses filtros' : '') : filtroMercadoLigado() ? 'nenhum item com esses filtros' : catMercado === 'mochila' ? 'nada na mochila para vender' : 'nada à venda nem pedido aqui agora'}</div>`;
+      else {
+        h = `<div class="d" style="margin-bottom:4px">${catMercado === 'mochila' ? 'Itens da mochila (sem poções nem travados). ' : ''}Escolha o item para ver todas as ofertas e pedidos dele de uma vez.</div>` + h;
+        if (ids.length > limite) h += `<div class="d" style="margin-top:4px">mostrando ${limite} de ${fmt(ids.length)} itens — procure pelo nome ou use os filtros para achar os outros</div>`;
       }
       lista.innerHTML = h;
     }
