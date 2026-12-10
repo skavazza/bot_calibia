@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.32
+// @version      2.33
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -5389,31 +5389,84 @@
       mexendoAnciao = false; estadoJogo = null;
       await renderJanelaAnciao(0);
     }
-    const HTML_JANELA_ANCIAO = `<style>
-    .ja{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 12px 12px;box-sizing:border-box;min-height:100%}
-    .ja h3{margin:0 -12px 6px;padding:10px 12px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
-    .ja .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
-    .ja h4{margin:10px 0 4px;font-size:13px;color:#ffd36b;display:flex;justify-content:space-between}
-    .ja h4 small{font-weight:400;color:#f3e9d2;opacity:.8}
-    .ja .l{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px dashed #8a6a2f33}
-    .ja .l b{color:#ffd36b}
-    .ja .d{font-size:11px;opacity:.7}
-    .ja .bar{height:6px;background:#1a140e;border-radius:3px;overflow:hidden;margin-top:3px}.ja .bar i{display:block;height:100%;background:#c9a04a}
-    .ja .livre{color:#7dff9a;font-weight:700}
-    .ja .mx{display:flex;align-items:center;gap:6px}.ja .mx b{min-width:30px;text-align:center}.ja .mx small{font-weight:400;opacity:.6}
-    .ja .mx button{width:22px;height:22px;border:1px solid #8a6a2f;border-radius:5px;background:#3a2c1a;color:#ffd36b;font:700 14px/1 system-ui;cursor:pointer;padding:0}
-    .ja .mx button:disabled{opacity:.25;cursor:default}
-    .ja .msg{margin:6px 0;padding:5px 8px;border-radius:6px;background:#3a2c1a;font-size:12px}
-    </style><div class="ja"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_ANCIAO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Ancião · ${esc(NOME_HEROI || '')}</span><span><button class="x" data-ja="jogo" title="Abrir a tela do Ancião no jogo (para gastar pontos)">🎮</button><button class="x" data-ja="ler" title="Ler de novo">↻</button><button class="x" data-ja="fechar" title="Fechar">✕</button></span></h3><div data-ja="slot"><div class="d">lendo…</div></div></div>`;
+    // 🧓 janela do Ancião no visual da tela do Ancião do jogo (as mesmas classes: título, faixa do Ancião, cartões,
+    // categorias com ícones, linhas e a bancada com −1/+1). Nome, descrição e limite de cada opção vêm do próprio jogo.
+    const ABAS_ANCIAO = {
+      tal: { nome: 'Talentos', img: '/assets/talentos-v2/talentos.webp', pasta: 'talentos-v2', curto: 'Do nível e das masmorras do 130 em diante', cats: [['Ataque', 'parte-ataque'], ['Defesa', 'parte-defesa'], ['Caçada', 'parte-cacada']] },
+      dom: { nome: 'Domínio', img: '/assets/dominio/dominio.webp', pasta: 'dominio', curto: 'Das 5 primeiras masmorras, até o nível 90', cats: [['Ataque', 'categoria-ataque'], ['Magia e cura', 'categoria-magia'], ['Defesa', 'categoria-defesa']] },
+      enc: { nome: 'Encantos', img: '/assets/encantos/encantos.webp', pasta: 'encantos', curto: 'Força contra uma área e um chefe', cats: [['Ataque', 'categoria-ataque'], ['Defesa', 'categoria-defesa'], ['Suporte', 'categoria-suporte']] },
+    };
+    let vistaAnciao = null, catAnciao = 0, opAnciao = null, infoAnciao = null; // vista: null (início) | 'mag' | 'tal' | 'dom' | 'enc'
+    async function descricoesDoAnciao() { // {tal|dom|enc: {id: {nome, descricao, limite}}}
+      if (infoAnciao) return infoAnciao;
+      infoAnciao = { tal: {}, dom: {}, enc: {} };
+      try {
+        const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
+        const t = await (await fetch(url)).text();
+        for (const m of t.matchAll(/\{id:`([\w-]+)`,nome:l\(`([^`]+)`,`[^`]*`\),(parte|categoria):`[\w-]+`,([^{}]*?)descricao:l\(`([^`]+)`/g)) {
+          const tipo = m[3] === 'parte' ? 'tal' : /limite:/.test(m[4]) ? 'dom' : 'enc';
+          if (!OPCOES_ANCIAO[tipo].some((o) => o[0] === m[1]) || infoAnciao[tipo][m[1]]) continue;
+          infoAnciao[tipo][m[1]] = { nome: m[2], descricao: m[5], limite: +(m[4].match(/limite:(\d+)/) || [])[1] || null };
+        }
+      } catch {}
+      return infoAnciao;
+    }
+    const HTML_JANELA_ANCIAO = `
+      <style>
+        .ja{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
+        .ja .tela__conteudo{height:auto;min-height:0;overflow:visible}.ja .painel--conteudo{overflow:visible;max-height:none}
+        .ja .titulo-tela{cursor:move;user-select:none}
+        .ja .ja-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}.ja .ja-x:hover{color:#ffd36b}
+        .ja .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
+        .ja .npc-faixa__balao{cursor:default;text-align:left}.ja .npc-faixa__fala{min-height:2.4em}
+        .ja .servico__chip.ja-livre{background:#2f7a3a;color:#fff}
+        .ja .ja-voltar{margin-bottom:calc(8 * var(--px))}
+        .ja .categorias{display:grid;gap:calc(6 * var(--px))}
+        .ja .linha-espolio:disabled{opacity:.6;cursor:default}
+        .ja .ja-desc{font-size:calc(24 * var(--px));line-height:1.2;opacity:.85;margin-top:calc(4 * var(--px))}
+        .ja .ja-mesa{position:sticky;bottom:0;z-index:2;margin-top:calc(8 * var(--px))}
+        .ja .ja-mesa .bancada__botoes{display:flex;gap:calc(8 * var(--px))}.ja .ja-mesa .bancada__botoes .botao{flex:1}
+        .ja .ja-nota{font-size:calc(22 * var(--px));opacity:.7;margin-top:calc(8 * var(--px))}
+        .ja .ja-maestria{display:flex;gap:calc(8 * var(--px));flex-wrap:wrap;font-size:calc(24 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.ja .ja-maestria span{background:#0005;border-radius:calc(8 * var(--px));padding:calc(2 * var(--px)) calc(10 * var(--px))}
+      </style>
+      <div class="ja"><main class="tela__conteudo tela__conteudo--paineis">
+        <header class="painel titulo-tela titulo-tela--ouro" data-ja-arrastar><button type="button" class="ja-x" data-ja="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado" data-ja="titulo">Ancião</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Seu ouro"><span data-ja="ouro">—</span><img alt="" src="${location.origin}/assets/ui/ouro.png?v=2"><button type="button" class="ja-x" data-ja="ler" title="Ler de novo">↻</button></span></header>
+        <div class="npc-faixa"><img class="npc-faixa__retrato" alt="Ancião" src="${IMG_ANCIAO}"><div class="npc-faixa__balao texto-contornado"><span class="npc-faixa__nome">Bot Calibia</span><span class="npc-faixa__fala" data-ja="fala">lendo…</span><span class="npc-faixa__ver-mais" data-ja="lido"></span></div></div>
+        <section class="painel painel--conteudo" data-ja="slot"></section>
+      </main></div>`;
     async function abrirJanelaAnciao() {
       if (janelaAnciao) { fecharJanelaAnciao(); return; } // o ícone abre e fecha
-      msgAnciao = '';
-      janelaAnciao = await criarJanela('bot-calibia-janela-anciao', 380, 520, HTML_JANELA_ANCIAO, () => { janelaAnciao = null; clearInterval(timerAnciao); }, { naPagina: true });
-      janelaAnciao.raiz.addEventListener('click', (e) => {
-        if (e.target.closest('[data-ja="fechar"]')) fecharJanelaAnciao();
-        else if (e.target.closest('[data-ja="ler"]')) renderJanelaAnciao(0);
-        else if (e.target.closest('[data-ja="jogo"]')) abrirAnciaoNoJogo();
-        else { const b = e.target.closest('[data-mx]'); if (b && !b.disabled) { const [t, op, d] = b.dataset.mx.split('|'); mexerNoAnciao(t, op, +d); } }
+      msgAnciao = ''; vistaAnciao = null; opAnciao = null;
+      const id = 'bot-calibia-janela-anciao', p = stats.posJanelas?.[id];
+      document.getElementById(id)?.remove();
+      const raiz = document.createElement('div');
+      raiz.id = id;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+      raiz.innerHTML = HTML_JANELA_ANCIAO;
+      document.body.appendChild(raiz);
+      janelaAnciao = { raiz };
+      const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
+      raiz.querySelector('[data-ja-arrastar]').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
+        const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      });
+      let t = 0, w0 = raiz.offsetWidth;
+      if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
+      raiz.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ja],[data-ja-ir],[data-ja-cat],[data-ja-op],[data-mx]');
+        if (!b || b.disabled) return;
+        if (b.dataset.ja === 'fechar') return fecharJanelaAnciao();
+        if (b.dataset.ja === 'ler') return renderJanelaAnciao(0);
+        if (b.dataset.ja === 'jogo') return abrirAnciaoNoJogo();
+        if (b.dataset.ja === 'voltar') { vistaAnciao = null; opAnciao = null; msgAnciao = ''; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.ja === 'fecharMesa') { opAnciao = null; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.jaIr) { vistaAnciao = b.dataset.jaIr; catAnciao = 0; opAnciao = null; msgAnciao = ''; raiz.scrollTop = 0; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.jaCat) { catAnciao = +b.dataset.jaCat; opAnciao = null; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.jaOp) { opAnciao = opAnciao === b.dataset.jaOp ? null : b.dataset.jaOp; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.mx) { const [tp, op, d] = b.dataset.mx.split('|'); mexerNoAnciao(tp, op, +d); }
       });
       renderJanelaAnciao(0);
       clearInterval(timerAnciao); timerAnciao = setInterval(() => renderJanelaAnciao(60000), 60000);
@@ -5421,58 +5474,70 @@
     function fecharJanelaAnciao() { clearInterval(timerAnciao); if (!janelaAnciao) return; janelaAnciao.raiz.remove(); janelaAnciao = null; }
     async function renderJanelaAnciao(idade = 15000) {
       if (!janelaAnciao) return;
-      const slot = janelaAnciao.raiz.querySelector('[data-ja="slot"]');
+      const R = janelaAnciao.raiz, q = (k) => R.querySelector(`[data-ja="${k}"]`), slot = q('slot');
       let j = null;
-      try { [j] = await Promise.all([idade === Infinity && estadoJogo ? estadoJogo : lerEstadoDoJogo(idade), nomesDoJogo(), lerCatalogo().catch(() => null)]); } catch {}
+      try { [j] = await Promise.all([idade === Infinity && estadoJogo ? estadoJogo : lerEstadoDoJogo(idade), nomesDoJogo(), lerCatalogo().catch(() => null), descricoesDoAnciao(), carregarFichaDoJogo().catch(() => null)]); } catch {}
       const p = j?.personagem;
       if (!janelaAnciao) return;
-      if (!p) { slot.innerHTML = '<div class="d">não deu para ler o herói agora. Tente ↻.</div>'; return; }
-      const linha = (a, b, dica) => `<div class="l"${dica ? ` title="${esc(dica)}"` : ''}><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`;
-      const livres = (n) => n > 0 ? ` · <span class="livre">${fmt(n)} livre${n > 1 ? 's' : ''}</span>` : '';
-      const lista = (o) => Object.entries(o || {}).filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]);
-      // todas as opções com − / +: + só com ponto livre (e abaixo do limite), − só com ponto posto
-      const editar = (tipo, pontos, livresN) => {
-        let g = '', out = '';
-        for (const [op, nome, grupo, lim] of OPCOES_ANCIAO[tipo]) {
-          if (grupo !== g) { g = grupo; out += `<div class="d" style="margin-top:4px;font-weight:700">${esc(grupo)}</div>`; }
-          const v = +pontos?.[op] || 0, podeMais = !mexendoAnciao && livresN > 0 && !(lim && v >= lim), podeMenos = !mexendoAnciao && v > 0;
-          out += `<div class="l"><span>${esc(nomesJogo?.[op] && tipo !== 'dom' ? nomesJogo[op] : nome)}</span><span class="mx"><button data-mx="${tipo}|${op}|-1"${podeMenos ? '' : ' disabled'} title="Tirar 1 ponto">−</button><b>${v}${lim ? `<small>/${lim}</small>` : ''}</b><button data-mx="${tipo}|${op}|1"${podeMais ? '' : ' disabled'} title="${livresN > 0 ? 'Pôr 1 ponto' : 'Sem pontos livres'}">+</button></span></div>`;
-        }
-        return out;
+      if (!p) { q('fala').textContent = 'não deu para ler o herói agora. Toque em ↻.'; return; }
+      const O = location.origin, info = infoAnciao || { tal: {}, dom: {}, enc: {} };
+      q('ouro').textContent = p.ouro != null ? fmt(+p.ouro) : '—';
+      q('lido').textContent = `lido do jogo às ${new Date(estadoJogoEm || Date.now()).toLocaleTimeString('pt-BR').slice(0, 5)}`;
+      const ap = p.aperfeicoamentos || {}, dm = p.dominio || {}, en = p.encantos || {};
+      const soma = (o) => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0);
+      const dados = {
+        tal: { pontos: ap.graus || {}, livres: +ap.pontosLivres || 0, usados: soma(ap.graus) },
+        dom: { pontos: dm.pontos || {}, livres: +dm.livres || 0, usados: soma(dm.pontos) },
+        enc: { pontos: en.pontos || {}, livres: +en.livres || 0, usados: soma(en.pontos) },
       };
+      const livresTot = dados.tal.livres + dados.dom.livres + dados.enc.livres;
+      q('fala').textContent = msgAnciao || (livresTot ? `Você tem ${fmt(livresTot)} ponto${livresTot > 1 ? 's' : ''} livre${livresTot > 1 ? 's' : ''} para gastar: ${['tal', 'dom', 'enc'].filter((k) => dados[k].livres).map((k) => `${ABAS_ANCIAO[k].nome} ${dados[k].livres}`).join(', ')}.` : 'Nenhum ponto livre agora. Toque num serviço para ver onde estão os seus pontos.');
+      const nomeOp = (tipo, op, padrao) => info[tipo]?.[op]?.nome || (tipo !== 'dom' && nomesJogo?.[op]) || padrao;
+      const card = (ir, img, nome, curto, chip, chipLivre) => `<button type="button" class="card servico texto-contornado" data-ja-ir="${ir}"><span class="servico__icone"><img alt="" src="${O}${img}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">${nome}</span>${chip ? `<span class="servico__chip${chipLivre ? ' ja-livre' : ''}">${chip}</span>` : ''}</span><span class="servico__curto">${curto}</span></span></button>`;
+      const chipDe = (k) => dados[k].livres ? `${fmt(dados[k].livres)} livre${dados[k].livres > 1 ? 's' : ''}` : `${fmt(k === 'dom' ? +dm.ganhos || dados.dom.usados : k === 'enc' ? +en.ganhos || dados.enc.usados : dados.tal.usados)}&nbsp;pontos`;
       let h = '';
-      // Magias
-      const mg = Array.isArray(p.magias) ? p.magias : [];
-      h += `<h4>✨ Magias <small>${mg.length} aprendida${mg.length === 1 ? '' : 's'}</small></h4>`;
-      h += mg.length ? mg.map((m) => linha(nomeJogo(m), '✓')).join('') : '<div class="d">nenhuma</div>';
-      const ms = p.maestria || {};
-      if (Object.keys(ms).length) h += `<div class="d" style="margin-top:3px">Maestria: ${Object.entries(ms).map(([k, v]) => `${esc(k)} ${fmt(Math.floor(+v || 0))}`).join(' · ')}</div>`;
-      // Talentos (aperfeiçoamentos)
-      const ap = p.aperfeicoamentos || {}, tl = lista(ap.graus);
-      h += `<h4>📈 Talentos <small>${fmt(tl.reduce((s, [, v]) => s + +v, 0))} pontos${livres(+ap.pontosLivres || 0)}</small></h4>`;
-      h += editar('tal', ap.graus, +ap.pontosLivres || 0);
-      // Domínio
-      const dm = p.dominio || {}, dl = lista(dm.pontos);
-      h += `<h4>🏛️ Domínio <small>${fmt(+dm.ganhos || 0)} ganhos${livres(+dm.livres || 0)}</small></h4>`;
-      h += editar('dom', dm.pontos, +dm.livres || 0);
-      // Encantos
-      const en = p.encantos || {}, el2 = lista(en.pontos);
-      h += `<h4>💎 Encantos <small>${fmt(+en.ganhos || 0)} ganhos${livres(+en.livres || 0)}</small></h4>`;
-      h += editar('enc', en.pontos, +en.livres || 0);
-      if (en.area !== undefined) h += linha('Área', en.area ? (nomeDaArea(en.area) || nomeJogo(en.area)) : '— (escolha no jogo)');
-      if (en.chefe !== undefined) h += linha('Chefe', en.chefe ? nomeJogo(en.chefe) : '— (escolha no jogo)');
-      if (en.proximo) {
-        const pc = Math.min(100, Math.round(100 * (+en.proximo.tem || 0) / Math.max(1, +en.proximo.precisa || 1)));
-        h += `<div class="l"><span>Próximo ponto</span><b>${fmt(+en.proximo.tem || 0)}/${fmt(+en.proximo.precisa || 0)}</b></div><div class="bar"><i style="width:${pc}%"></i></div>`;
+      q('titulo').textContent = vistaAnciao === 'mag' ? 'Magias' : vistaAnciao ? ABAS_ANCIAO[vistaAnciao].nome : 'Ancião';
+      if (!vistaAnciao) { // início: os serviços, como na tela do Ancião
+        const mg = Array.isArray(p.magias) ? p.magias : [];
+        h += `<div class="servicos"><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Aprender</h3>`
+          + card('mag', `/assets/magias/${mg.at(-1) || 'labareda'}.webp`, 'Magias', 'As magias da sua classe e a maestria', `${mg.length}&nbsp;aprendidas`)
+          + ['tal', 'dom', 'enc'].map((k) => card(k, ABAS_ANCIAO[k].img, ABAS_ANCIAO[k].nome, ABAS_ANCIAO[k].curto, chipDe(k), dados[k].livres > 0)).join('')
+          + `</div><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>`
+          + `<button type="button" class="card servico texto-contornado" data-ja="jogo"><span class="servico__icone"><img alt="" src="${IMG_ANCIAO}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">Abrir o Ancião no jogo</span></span><span class="servico__curto">Missões, Guia do Ancião, trilhas e redefinir</span></span></button></div></div>`;
+      } else if (vistaAnciao === 'mag') {
+        const mg = Array.isArray(p.magias) ? p.magias : [], ms = p.maestria || {};
+        h += `<button type="button" class="botao botao--secundario botao--pequeno ja-voltar" data-ja="voltar">‹ Voltar</button>`;
+        if (Object.keys(ms).length) h += `<div class="oficina__rotulo">Maestria</div><div class="ja-maestria texto-contornado">${Object.entries(ms).map(([k, v]) => `<span>${esc({ golpe: 'Golpe', area: 'Área', cura: 'Cura', forte: 'Forte', ultimate: 'Ultimate' }[k] || k)} <b class="texto-ouro">${fmt(Math.floor(+v || 0))}</b></span>`).join('')}</div>`;
+        h += `<div class="oficina__rotulo">Aprendidas (${mg.length})</div><div class="lista-espolios">${mg.map((m) => `<div class="linha-espolio anciao__linha"><span class="slot slot--sem-moldura slot--mini"><img alt="" src="${O}/assets/magias/${esc(m)}.webp"></span><span class="linha-espolio__texto"><span class="linha-espolio__nome">${esc(nomeJogo(m))}</span></span><span class="anciao__situacao texto-ouro">✓</span></div>`).join('') || '<div class="ja-nota">nenhuma</div>'}</div>`;
+        h += `<div class="ja-nota">As magias novas o Ancião ensina de graça ao subir de nível; a ordem e a automação delas ficam no jogo.</div>`;
+      } else { // Talentos, Domínio ou Encantos
+        const tipo = vistaAnciao, A = ABAS_ANCIAO[tipo], D = dados[tipo];
+        const ops = OPCOES_ANCIAO[tipo], grupos = [...new Set(ops.map((o) => o[2]))];
+        if (catAnciao >= grupos.length) catAnciao = 0;
+        h += `<button type="button" class="botao botao--secundario botao--pequeno ja-voltar" data-ja="voltar">‹ Voltar</button>`;
+        h += `<div class="oficina texto-contornado"><div class="oficina__topo oficina__topo--linha"><span class="oficina__rotulo">Pontos livres: <span class="texto-ouro">${fmt(D.livres)}</span></span><span class="oficina__rotulo texto-apagado">Usados: ${fmt(D.usados)}${tipo === 'enc' && en.ganhos != null ? ` de ${fmt(+en.ganhos)}` : ''}</span></div>`;
+        if (tipo === 'enc') {
+          const pr = en.proximo, pc = pr ? Math.min(100, Math.round(100 * (+pr.tem || 0) / Math.max(1, +pr.precisa || 1))) : 0;
+          if (pr) h += `<div class="encantos__barra"><span class="barra-progresso barra-progresso--azul"><span class="barra-progresso__cheio" style="width:${pc}%"></span><span class="barra-progresso__texto texto-contornado">Próximo ponto: ${fmt(+pr.tem || 0)}/${fmt(+pr.precisa || 0)}</span></span>${en.fontes ? `<span class="encantos__fontes texto-apagado">Enchem a barra: Bestiário ${fmt(+en.fontes.bestiario || 0)} · Coleção ${fmt(+en.fontes.colecao || 0)} · Chefes ${fmt(+en.fontes.chefes || 0)}</span>` : ''}</div>`;
+          const ar = catalogoJogo?.areas?.find((a) => a.id === en.area), ch = (fichaJogo?.chefes || []).find((c) => c.id === en.chefe);
+          const alvo = (img, rot, nome) => `<button type="button" class="linha-espolio encantos__alvo" data-ja="jogo" title="Trocar no jogo"><span class="slot slot--mini slot--figura"><img alt="" src="${img}"></span><span class="linha-espolio__texto"><span class="encantos__rotulo texto-apagado">${rot}</span><span class="linha-espolio__nome">${esc(nome)}</span></span><span class="anciao__situacao texto-ouro">Trocar 🎮</span></button>`;
+          h += `<div class="encantos__alvos">${alvo(ar?.monstros?.[0] ? `${O}/assets/monstros/${ar.monstros[0]}.webp` : `${O}/assets/encantos/encantos.webp`, 'Área', en.area ? (ar?.nome || nomeJogo(en.area)) : 'Escolha a área')}${alvo(ch?.arte ? `${O}/assets/monstros/${ch.arte}.webp` : `${O}/assets/encantos/chefe.webp`, 'Chefe', en.chefe ? (ch?.nome || nomeJogo(en.chefe)) : 'Escolha o chefe')}</div>`;
+        }
+        h += `<div class="categorias" role="tablist" style="grid-template-columns:repeat(${grupos.length},1fr)">${grupos.map((g, i) => `<button type="button" role="tab" aria-selected="${i === catAnciao}" class="categorias__item texto-contornado" data-ja-cat="${i}"><img class="categorias__icone" alt="" src="${O}/assets/${A.pasta}/${A.cats[i]?.[1] || ''}.webp"><span class="categorias__nome">${esc(g)}${ops.filter((o) => o[2] === g).some((o) => +D.pontos[o[0]] > 0) ? ` · ${ops.filter((o) => o[2] === g).reduce((s, o) => s + (+D.pontos[o[0]] || 0), 0)}` : ''}</span></button>`).join('')}</div>`;
+        h += `<div class="lista-espolios" role="listbox">`;
+        for (const [op, nome, g, lim0] of ops.filter((o) => o[2] === grupos[catAnciao])) {
+          const v = +D.pontos[op] || 0, lim = info[tipo]?.[op]?.limite || lim0;
+          h += `<button type="button" role="option" aria-selected="${opAnciao === op}" class="linha-espolio anciao__linha${opAnciao === op ? ' linha-espolio--marcada' : ''}" data-ja-op="${op}"><span class="slot slot--sem-moldura slot--mini"><img alt="" src="${O}/assets/${A.pasta}/${op}.webp"></span><span class="linha-espolio__texto"><span class="linha-espolio__nome">${esc(nomeOp(tipo, op, nome))}</span></span><span class="anciao__situacao ${v ? 'texto-ouro' : 'texto-apagado'}">${v}${lim ? `/${lim}` : ''}</span></button>`;
+        }
+        h += `</div></div>`;
+        const sel = opAnciao && ops.find((o) => o[0] === opAnciao);
+        if (sel) {
+          const [op, nome, , lim0] = sel, v = +D.pontos[op] || 0, lim = info[tipo]?.[op]?.limite || lim0, desc = info[tipo]?.[op]?.descricao;
+          const podeMais = !mexendoAnciao && D.livres > 0 && !(lim && v >= lim), podeMenos = !mexendoAnciao && v > 0;
+          h += `<section class="painel bancada mesa texto-contornado mesa--com-fechar ja-mesa"><button type="button" class="botao botao--secundario botao--pequeno detalhe-item__fechar" data-ja="fecharMesa">Fechar</button><div class="mesa__alvo"><div class="mesa__alvo-itens"><span class="slot slot--sem-moldura slot--bancada-grande"><img alt="" src="${O}/assets/${A.pasta}/${op}.webp"></span></div><div class="mesa__alvo-texto"><span class="mesa__nome">${esc(nomeOp(tipo, op, nome))} · ${v}${lim ? `/${lim}` : ''}</span>${desc ? `<span class="ja-desc">${esc(desc)}</span>` : ''}</div></div>`
+            + `<div class="bancada__botoes"><button type="button" class="botao talento__menos" data-mx="${tipo}|${op}|-1"${podeMenos ? '' : ' disabled'} title="Tirar 1 ponto (pode custar ouro; pede confirmação)">−1</button><button type="button" class="botao bancada__acao${podeMais ? '' : ' botao--falta'}" data-mx="${tipo}|${op}|1"${podeMais ? '' : ' disabled'}>${mexendoAnciao ? '⏳' : D.livres <= 0 ? 'Sem pontos livres' : lim && v >= lim ? 'No limite' : 'Pôr +1 ponto'}</button></div></section>`;
+        } else h += `<div class="ja-nota">Toque numa linha para ver o que ela faz e pôr ou tirar pontos. Redefinir e as trilhas: “Abrir o Ancião no jogo”.</div>`;
       }
-      if (en.fontes) h += `<div class="d" style="margin-top:3px">Enchem a barra: Bestiário ${fmt(+en.fontes.bestiario || 0)} · Coleção ${fmt(+en.fontes.colecao || 0)} · Chefes ${fmt(+en.fontes.chefes || 0)}</div>`;
-      // Bênçãos
-      if (p.bencaos != null) {
-        const b = p.bencaos, n = typeof b === 'number' ? b : Array.isArray(b) ? b.length : (b.quantidade ?? b.total ?? Object.values(b).filter((v) => v === true || +v > 0).length);
-        h += `<h4>🙏 Bênçãos <small>${fmt(+n || 0)}</small></h4>`;
-      }
-      h = (msgAnciao ? `<div class="msg">${esc(msgAnciao)}</div>` : '') + h;
-      h += `<div class="d" style="margin-top:10px">+ põe um ponto livre; − tira (pode custar ouro, pede confirmação). Trilhas, redefinir, área e chefe: 🎮 abre o Ancião no jogo. Lido às ${new Date(estadoJogoEm || Date.now()).toLocaleTimeString('pt-BR').slice(0, 5)}.</div>`;
       slot.innerHTML = h;
     }
     const atalhoAnciao = fazAtalho('bot-calibia-anciao', 'Ancião: magias, talentos, domínio e encantos (arraste para mudar de lugar)', 'posAnciao', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaAnciao());
