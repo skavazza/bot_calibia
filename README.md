@@ -90,7 +90,7 @@ Antes de confirmar qualquer venda ou doação, o bot confere se só os itens cer
 
 > As configurações abrem numa **janela própria** (botão ⚙️ do painel), em abas: ⚙️ Geral, 🎯 Caça e missões, 💰 Venda e Mercado, ⚒️ Equipamento, ⚔️ Masmorras e chefes, 🖥️ Tela, 💾 Backup e 🖼️ Imagens do jogo — com uma busca 🔎 para achar qualquer opção. Passe o mouse no nome sublinhado para ver a explicação.
 >
-> A aba **🖼️ Imagens do jogo** lista as imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface, heróis…), juntando as já carregadas na página, os caminhos do código do jogo, os itens da ficha do jogo e os monstros e cenários do catálogo. Dá para procurar pelo nome do item ou monstro (ex.: *espada*), filtrar por pasta, clicar numa imagem para baixar, baixar todas as da lista filtrada (o botão pede confirmação com um segundo clique) ou copiar os links. As que não existem no servidor somem da lista sozinhas.
+> A aba **🖼️ Imagens do jogo** lista as imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface, heróis…), juntando as já carregadas na página, os caminhos do código do jogo, os itens da ficha do jogo e os monstros e cenários do catálogo. Dá para procurar pelo nome do item ou monstro (ex.: *espada*), filtrar por pasta, clicar numa imagem para ver a **prévia** grande (tamanho em pixels, peso do arquivo, zoom Caber/1×/2×/4×, fundo xadrez, escuro ou claro para ver a transparência, ← → para passar e Esc para fechar), baixar uma pelo ⬇ do canto ou pela prévia, baixar todas as da lista filtrada (o botão pede confirmação com um segundo clique) ou copiar os links. As que não existem no servidor somem da lista sozinhas.
 
 Tudo pode ser ajustado na engrenagem **⚙️** do painel, e as escolhas ficam salvas no navegador:
 

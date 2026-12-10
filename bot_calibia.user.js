@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.22
+// @version      2.23
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -5643,8 +5643,8 @@
       const bt = sec.querySelector('[data-ji="todas"]');
       bt.textContent = Date.now() < confirmarImgAte ? `Confirmar: baixar ${lista.length}?` : `📥 Baixar ${lista.length}`;
       bt.disabled = !lista.length;
-      info.textContent = lista.length ? `${lista.length} ${lista.length > 1 ? 'imagens' : 'imagem'} · clique numa para baixar` : 'Nenhuma imagem com esse filtro.';
-      caixa.innerHTML = lista.slice(0, limiteImg).map((i) => `<button type="button" class="ji-it" data-ji-url="${esc(i.url)}" title="${esc((i.rotulo ? i.rotulo + '\n' : '') + i.url)}"><img loading="lazy" src="${esc(i.url)}" alt=""><span>${esc(i.rotulo || i.nome.replace(/\.\w+$/, ''))}</span></button>`).join('')
+      info.textContent = lista.length ? `${lista.length} ${lista.length > 1 ? 'imagens' : 'imagem'} · clique numa para ver; ⬇ baixa` : 'Nenhuma imagem com esse filtro.';
+      caixa.innerHTML = lista.slice(0, limiteImg).map((i) => `<button type="button" class="ji-it" data-ji-url="${esc(i.url)}" title="${esc((i.rotulo ? i.rotulo + '\n' : '') + i.url)}"><img loading="lazy" src="${esc(i.url)}" alt=""><span>${esc(i.rotulo || i.nome.replace(/\.\w+$/, ''))}</span><i class="ji-dl" title="Baixar">⬇</i></button>`).join('')
         + (lista.length > limiteImg ? `<button type="button" class="bc-link ji-mais" data-ji="mais">mostrar mais ${Math.min(240, lista.length - limiteImg)} de ${lista.length - limiteImg}</button>` : '');
       for (const im of caixa.querySelectorAll('img')) im.addEventListener('error', () => { const it = im.closest('.ji-it'); const x = imagensJogo.find((i) => i.url === it?.dataset.jiUrl); if (x) x.falhou = true; it?.remove(); }, { once: true });
     }
@@ -5663,8 +5663,12 @@
         .jc .ji-it span{font-size:10.5px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .jc .ji-it.ok{border-color:#6fbf73}
         .jc .ji-mais{grid-column:1/-1;justify-self:center}
+        .jc .ji-it{position:relative}
+        .jc .ji-dl{position:absolute;top:3px;right:3px;font-style:normal;font-size:11px;line-height:1;padding:3px 4px;border-radius:5px;background:#2a2118ee;border:1px solid #8a6a2f;color:#ffd36b;opacity:0;transition:opacity .15s}
+        .jc .ji-it:hover .ji-dl,.jc .ji-it:focus-visible .ji-dl{opacity:1}
+        @media (hover:none){.jc .ji-dl{opacity:1}}
       </style><div class="gp"><h5>Imagens do jogo</h5>
-        <div class="bc-dica">As imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface…). Clique numa para baixar; o botão baixa todas as da lista filtrada, uma por vez (o navegador pode pedir para permitir vários downloads).</div>
+        <div class="bc-dica">As imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface…). Clique numa para ver em tamanho grande (← → passam para a próxima); o ⬇ no canto baixa direto. O botão baixa todas as da lista filtrada, uma por vez (o navegador pode pedir para permitir vários downloads).</div>
         <div class="ji-barra"><input data-ji="busca" placeholder="🔎 nome do item, monstro ou arquivo…" autocomplete="off"><select data-ji="pasta"></select></div>
         <div class="ji-barra"><button type="button" class="bc-link" data-ji="todas">📥 Baixar</button><button type="button" class="bc-link" data-ji="copiar">📋 Copiar links</button><button type="button" class="bc-link" data-ji="reler" title="Procura de novo (inclui as imagens carregadas desde a última vez)">↻</button></div>
         <p class="ji-info"></p><div class="ji-lista"></div></div>`;
@@ -5675,7 +5679,8 @@
       sec.querySelector('[data-ji="pasta"]').addEventListener('change', (e) => { filtroImg.pasta = e.target.value; limiteImg = 240; confirmarImgAte = 0; renderImagens(); });
       sec.addEventListener('click', async (e) => {
         const it = e.target.closest('.ji-it');
-        if (it) { const i = imagensJogo?.find((x) => x.url === it.dataset.jiUrl); if (i) { try { await baixarImagem(i); it.classList.add('ok'); } catch { status('imagens: não deu para baixar ' + i.nome); } } return; }
+        if (it && e.target.closest('.ji-dl')) { const i = imagensJogo?.find((x) => x.url === it.dataset.jiUrl); if (i) { try { await baixarImagem(i); it.classList.add('ok'); } catch { status('imagens: não deu para baixar ' + i.nome); } } return; }
+        if (it) { abrirPreviaImg(it.dataset.jiUrl); return; }
         const a = e.target.closest('[data-ji]')?.dataset.ji;
         if (a === 'mais') { limiteImg += 240; renderImagens(); }
         else if (a === 'reler') { imagensJogo = null; lendoImagens = null; abrirImagens(); }
@@ -5695,13 +5700,101 @@
         }
       });
     })();
+    // 🔍 prévia: a imagem grande, com tamanho real, peso do arquivo, zoom, fundo e ← → para passar
+    let previaImg = null; // { el, url, zoom, fundo }
+    const FUNDOS_PREVIA = ['xadrez', 'escuro', 'claro'];
+    function fecharPreviaImg() {
+      if (!previaImg) return;
+      previaImg.el.remove(); removeEventListener('keydown', teclaPreviaImg, true); previaImg = null;
+    }
+    function teclaPreviaImg(e) {
+      if (!previaImg) return;
+      const k = e.key;
+      if (!['Escape', 'ArrowLeft', 'ArrowRight', '+', '-', '=', '0'].includes(k)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (k === 'Escape') fecharPreviaImg();
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') passarPreviaImg(k === 'ArrowLeft' ? -1 : 1);
+      else if (k === '0') { previaImg.zoom = 0; mostrarPreviaImg(); }
+      else { previaImg.zoom = Math.max(0, Math.min(8, (previaImg.zoom || 1) + (k === '-' ? -1 : 1))); mostrarPreviaImg(); }
+    }
+    function passarPreviaImg(d) {
+      const l = imgsFiltradas(); if (!previaImg || !l.length) return;
+      const i = l.findIndex((x) => x.url === previaImg.url);
+      previaImg.url = l[(i + d + l.length) % l.length].url; mostrarPreviaImg();
+    }
+    function abrirPreviaImg(url) {
+      const raiz = janelaCfg?.raiz; if (!raiz) return;
+      if (!previaImg) {
+        const el = document.createElement('div'); el.className = 'ji-prev';
+        el.innerHTML = `<style>
+          .ji-prev{position:absolute;inset:0;z-index:5;background:#140f0af2;display:flex;flex-direction:column;font:13px/1.35 system-ui,sans-serif;color:#f3e9d2}
+          .ji-prev .jp-top{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #8a6a2f55}
+          .ji-prev .jp-tit{flex:1;min-width:0}.ji-prev .jp-tit b{display:block;font-size:14px;color:#ffd36b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .ji-prev .jp-tit small{opacity:.7;font-size:11.5px;word-break:break-all}
+          .ji-prev button{background:#3a2c1a;border:1px solid #8a6a2f;border-radius:6px;color:#ffd36b;font:inherit;font-size:12px;cursor:pointer;padding:4px 10px}
+          .ji-prev button:hover{background:#4a3a26}.ji-prev button.on{background:#c9a04a;color:#2a2118;font-weight:700}
+          .ji-prev .jp-palco{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;position:relative;margin:8px 12px;border:1px solid #8a6a2f44;border-radius:8px}
+          .ji-prev .jp-palco.xadrez{background:repeating-conic-gradient(#3a3026 0 25%,#2a2219 0 50%) 0 0/18px 18px}
+          .ji-prev .jp-palco.escuro{background:#0d0a07}.ji-prev .jp-palco.claro{background:#efe6d2}
+          .ji-prev .jp-palco img{image-rendering:pixelated;margin:auto;display:block}
+          .ji-prev .jp-seta{position:absolute;top:50%;transform:translateY(-50%);font-size:18px;padding:10px 12px;z-index:1;opacity:.85}
+          .ji-prev .jp-seta.e{left:18px}.ji-prev .jp-seta.d{right:18px}
+          .ji-prev .jp-pe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 12px 10px}
+          .ji-prev .jp-info{flex:1;min-width:140px;font-size:12px;opacity:.85}
+        </style>
+        <div class="jp-top"><div class="jp-tit"><b data-jp="nome"></b><small data-jp="cam"></small></div><button data-jp="x" title="Fechar (Esc)">✕</button></div>
+        <div class="jp-palco xadrez" data-jp="palco"><img data-jp="img" alt=""></div>
+        <button class="jp-seta e" data-jp="ant" title="Anterior (←)">◀</button><button class="jp-seta d" data-jp="prox" title="Próxima (→)">▶</button>
+        <div class="jp-pe"><span class="jp-info" data-jp="info"></span>
+          <span data-jp="zooms"><button data-jp-z="0" title="Caber na janela (0)">Caber</button> <button data-jp-z="1">1×</button> <button data-jp-z="2">2×</button> <button data-jp-z="4">4×</button></span>
+          <button data-jp="fundo" title="Trocar o fundo (para ver a transparência)">◐ Fundo</button>
+          <button data-jp="copiar">📋 Link</button><button data-jp="baixar">📥 Baixar</button></div>`;
+        raiz.appendChild(el);
+        previaImg = { el, url, zoom: 0, fundo: 0 };
+        el.addEventListener('click', async (e) => {
+          const z = e.target.closest('[data-jp-z]'); if (z) { previaImg.zoom = +z.dataset.jpZ; mostrarPreviaImg(); return; }
+          const a = e.target.closest('[data-jp]')?.dataset.jp;
+          const i = imagensJogo?.find((x) => x.url === previaImg?.url);
+          if (a === 'x') fecharPreviaImg();
+          else if (a === 'ant' || a === 'prox') passarPreviaImg(a === 'ant' ? -1 : 1);
+          else if (a === 'fundo') { previaImg.fundo = (previaImg.fundo + 1) % FUNDOS_PREVIA.length; mostrarPreviaImg(); }
+          else if (a === 'copiar' && i) { try { await navigator.clipboard.writeText(location.origin + i.url); status('imagens: link copiado'); } catch { status('imagens: não deu para copiar'); } }
+          else if (a === 'baixar' && i) { try { await baixarImagem(i); e.target.textContent = '✅ Baixada'; cfgOrganizada.querySelector(`.ji-it[data-ji-url="${CSS.escape(i.url)}"]`)?.classList.add('ok'); } catch { status('imagens: não deu para baixar ' + i.nome); } }
+        });
+        el.querySelector('[data-jp="palco"]').addEventListener('dblclick', () => { previaImg.zoom = previaImg.zoom ? 0 : 2; mostrarPreviaImg(); });
+        addEventListener('keydown', teclaPreviaImg, true);
+      }
+      previaImg.url = url; mostrarPreviaImg();
+    }
+    async function mostrarPreviaImg() {
+      const p = previaImg; if (!p) return;
+      const i = imagensJogo?.find((x) => x.url === p.url); if (!i) return fecharPreviaImg();
+      const q = (k) => p.el.querySelector(`[data-jp="${k}"]`);
+      const l = imgsFiltradas(), pos = l.findIndex((x) => x.url === i.url);
+      q('nome').textContent = i.rotulo || i.nome; q('cam').textContent = i.url;
+      q('palco').className = 'jp-palco ' + FUNDOS_PREVIA[p.fundo];
+      q('ant').style.display = q('prox').style.display = l.length > 1 ? '' : 'none';
+      q('baixar').textContent = '📥 Baixar';
+      for (const b of p.el.querySelectorAll('[data-jp-z]')) b.classList.toggle('on', +b.dataset.jpZ === p.zoom);
+      const img = q('img');
+      const ajustar = () => {
+        const w = img.naturalWidth, h = img.naturalHeight; if (!w) return;
+        if (p.zoom) { img.style.width = w * p.zoom + 'px'; img.style.height = h * p.zoom + 'px'; img.style.maxWidth = img.style.maxHeight = 'none'; }
+        else { const pal = q('palco'), f = Math.min((pal.clientWidth - 20) / w, (pal.clientHeight - 20) / h, 8); img.style.width = Math.round(w * f) + 'px'; img.style.height = Math.round(h * f) + 'px'; }
+        const peso = i.peso ? ` · ${i.peso < 1024 ? i.peso + ' B' : (i.peso / 1024).toFixed(1).replace('.', ',') + ' KB'}` : '';
+        q('info').textContent = `${w} × ${h} px${peso} · ${i.nome.split('.').pop().toUpperCase()}${pos >= 0 ? ` · ${pos + 1} de ${l.length}` : ''}`;
+      };
+      if (img.getAttribute('src') !== i.url) { q('info').textContent = 'carregando…'; img.onload = ajustar; img.onerror = () => { q('info').textContent = 'esta imagem não existe no servidor'; }; img.src = i.url; }
+      else ajustar();
+      if (i.peso == null) { i.peso = 0; fetch(i.url, { method: 'HEAD' }).then((r) => { i.peso = +r.headers.get('content-length') || 0; if (previaImg?.url === i.url) ajustar(); }).catch(() => {}); }
+    }
     function abrirImagens() {
       renderImagens();
       if (imagensJogo || lendoImagens) return;
       lendoImagens = juntarImagensDoJogo().then((l) => { imagensJogo = l; }).catch(() => { imagensJogo = []; }).finally(() => { lendoImagens = null; renderImagens(); });
     }
     function mostrarAbaCfg(id) {
-      if (id === 'imagens') abrirImagens();
+      if (id === 'imagens') abrirImagens(); else fecharPreviaImg();
       abaCfg = id;
       for (const b of botoesAbasCfg) b.classList.toggle('on', b.dataset.tab === id);
       for (const s of cfgOrganizada.querySelectorAll('section')) s.classList.toggle('on', s.dataset.aba === id);
@@ -5908,6 +6001,7 @@
     }
     function fecharJanelaCfg() {
       if (!janelaCfg) return;
+      fecharPreviaImg();
       const nav = janelaCfg.raiz.querySelector('[data-jcfg="nav"]'); // guarda as abas e as linhas (com os eventos) para a próxima vez
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
