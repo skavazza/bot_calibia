@@ -5573,7 +5573,127 @@ A página será recarregada.`)) return;
     cfgRaiz = cfgOrganizada;
     velha.remove();
   })();
+  // ---------- 🖼️ Imagens do jogo: lista as imagens do jogo para ver e baixar ----------
+  // Junta as imagens já carregadas na página, os caminhos fixos do código do jogo, os itens (ficha do jogo),
+  // os monstros e os cenários (catálogo). As que não existem no servidor somem da lista sozinhas.
+  const PASTAS_IMG = { itens: '🎒 Itens', monstros: '👾 Monstros', cenarios: '🏞️ Cenários', herois: '🧙 Heróis', baus: '🎁 Baús', cidade: '🏘️ Cidade', ui: '🖼️ Interface', magias: '✨ Magias', encantos: '💎 Encantos', gemas: '💠 Gemas', dominio: '🏅 Domínio', 'talentos-v2': '🌟 Talentos', efeitos: '🔥 Efeitos', dungeon: '🏰 Masmorras', noticias: '📰 Notícias' };
+  let imagensJogo = null, lendoImagens = null, filtroImg = { q: '', pasta: '' }, limiteImg = 240, confirmarImgAte = 0;
+  const caminhoImg = (u) => { try { const x = new URL(u, location.origin); return x.origin === location.origin && /^\/assets\/.+\.(webp|png|jpe?g|gif|svg)$/i.test(x.pathname) ? x.pathname : null; } catch { return null; } };
+  async function juntarImagensDoJogo() {
+    const mapa = new Map(); // caminho → { url, nome, pasta, rotulo }
+    const add = (u, rotulo) => {
+      const c = caminhoImg(u); if (!c) return;
+      if (mapa.has(c)) { if (rotulo && !mapa.get(c).rotulo) mapa.get(c).rotulo = rotulo; return; }
+      const partes = c.split('/');
+      mapa.set(c, { url: c, nome: decodeURIComponent(partes.at(-1)), pasta: partes.length > 3 ? partes[2] : 'outros', rotulo: rotulo || '' });
+    };
+    for (const e of performance.getEntriesByType('resource')) add(e.name);
+    for (const a of (window.__assetsToDownload || [])) add(a?.url, a?.name);
+    let texto = '';
+    try {
+      const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
+      if (url) texto = await (await fetch(url)).text();
+    } catch {}
+    for (const u of texto.match(/\/assets\/[\w./-]+\.(?:webp|png|jpe?g|gif|svg)/g) || []) add(u);
+    // nomes de arquivo dos monstros e cenários que o jogo troca (oT=e=>Tabela[e]??e)
+    let troca = {};
+    try {
+      const fn = texto.match(/\/assets\/cenarios\/\$\{([\w$]+)\(e\)\}/)?.[1];
+      const re = (x) => x.replace(/\$/g, '\\$');
+      const nT = fn && texto.match(new RegExp(`[,;\\s]${re(fn)}=e=>([\\w$]+)\\[e\\]\\?\\?e`))?.[1];
+      const m = nT && texto.match(new RegExp(`[,;\\s]${re(nT)}=(\\{[^{}]*\\})`));
+      if (m) troca = Function(`return ${m[1]}`)();
+    } catch {}
+    const arq = (id) => troca[id] ?? id;
+    const ficha = await carregarFichaDoJogo().catch(() => null);
+    for (const [id, d] of Object.entries(ficha?.R || {})) add(`/assets/itens/${d?.icone ?? d?.base ?? id}.webp`, d?.nome);
+    const cat = await lerCatalogo().catch(() => null);
+    const monstros = Array.isArray(cat?.monstros) ? cat.monstros.map((m) => [m.id, m]) : Object.entries(cat?.monstros || {});
+    for (const [id, m] of monstros) if (id) add(`/assets/monstros/${arq(id)}.webp`, m?.nome);
+    for (const a of cat?.areas || []) { add(`/assets/cenarios/${arq(a.id)}.webp`, a.nome); add(`/assets/cenarios/${arq(a.id)}-mini.webp`, `${a.nome} (miniatura)`); }
+    for (const c of ficha?.chefes || []) add(`/assets/monstros/${arq(c.arte)}.webp`, c.nome);
+    return [...mapa.values()].sort((a, b) => a.pasta.localeCompare(b.pasta) || a.nome.localeCompare(b.nome));
+  }
+  const imgsFiltradas = () => {
+    const q = filtroImg.q.trim().toLowerCase();
+    return (imagensJogo || []).filter((i) => !i.falhou && (!filtroImg.pasta || i.pasta === filtroImg.pasta) && (!q || i.nome.toLowerCase().includes(q) || i.rotulo.toLowerCase().includes(q)));
+  };
+  async function baixarImagem(i) {
+    const blob = await (await fetch(i.url)).blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = i.nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function renderImagens() {
+    const sec = cfgOrganizada.querySelector('section[data-aba="imagens"]'); if (!sec) return;
+    const caixa = sec.querySelector('.ji-lista'), info = sec.querySelector('.ji-info'), sel = sec.querySelector('[data-ji="pasta"]');
+    if (!imagensJogo) { caixa.innerHTML = '<div class="vazio">Procurando as imagens do jogo…</div>'; return; }
+    const cont = {}; for (const i of imagensJogo) if (!i.falhou) cont[i.pasta] = (cont[i.pasta] || 0) + 1;
+    const total = Object.values(cont).reduce((a, b) => a + b, 0);
+    sel.innerHTML = `<option value="">Todas (${total})</option>` + Object.keys(cont).sort((a, b) => (PASTAS_IMG[a] ? 0 : 1) - (PASTAS_IMG[b] ? 0 : 1) || (PASTAS_IMG[a] || a).localeCompare(PASTAS_IMG[b] || b)).map((k) => `<option value="${esc(k)}"${k === filtroImg.pasta ? ' selected' : ''}>${esc(PASTAS_IMG[k] || '📁 ' + k)} (${cont[k]})</option>`).join('');
+    const lista = imgsFiltradas();
+    const bt = sec.querySelector('[data-ji="todas"]');
+    bt.textContent = Date.now() < confirmarImgAte ? `Confirmar: baixar ${lista.length}?` : `📥 Baixar ${lista.length}`;
+    bt.disabled = !lista.length;
+    info.textContent = lista.length ? `${lista.length} ${lista.length > 1 ? 'imagens' : 'imagem'} · clique numa para baixar` : 'Nenhuma imagem com esse filtro.';
+    caixa.innerHTML = lista.slice(0, limiteImg).map((i) => `<button type="button" class="ji-it" data-ji-url="${esc(i.url)}" title="${esc((i.rotulo ? i.rotulo + '\n' : '') + i.url)}"><img loading="lazy" src="${esc(i.url)}" alt=""><span>${esc(i.rotulo || i.nome.replace(/\.\w+$/, ''))}</span></button>`).join('')
+      + (lista.length > limiteImg ? `<button type="button" class="bc-link ji-mais" data-ji="mais">mostrar mais ${Math.min(240, lista.length - limiteImg)} de ${lista.length - limiteImg}</button>` : '');
+    for (const im of caixa.querySelectorAll('img')) im.addEventListener('error', () => { const it = im.closest('.ji-it'); const x = imagensJogo.find((i) => i.url === it?.dataset.jiUrl); if (x) x.falhou = true; it?.remove(); }, { once: true });
+  }
+  (function montarAbaImagens() {
+    const navBox = cfgOrganizada.querySelector('[data-nav]'); if (!navBox) return;
+    const sec = document.createElement('section'); sec.dataset.aba = 'imagens';
+    sec.innerHTML = `<style>
+      .jc .ji-barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+      .jc .ji-barra input,.jc .ji-barra select{background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:4px 8px}
+      .jc .ji-barra input{flex:1;min-width:120px}
+      .jc .ji-info{font-size:11.5px;opacity:.75;margin:0 0 6px}
+      .jc .ji-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+      .jc .ji-it{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 5px;background:#1a140e;border:1px solid #8a6a2f55;border-radius:8px;color:#f3e9d2;cursor:pointer;font:inherit;min-width:0}
+      .jc .ji-it:hover{border-color:#c9a04a;background:#3a2c1a}
+      .jc .ji-it img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+      .jc .ji-it span{font-size:10.5px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .jc .ji-it.ok{border-color:#6fbf73}
+      .jc .ji-mais{grid-column:1/-1;justify-self:center}
+    </style><div class="gp"><h5>Imagens do jogo</h5>
+      <div class="bc-dica">As imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface…). Clique numa para baixar; o botão baixa todas as da lista filtrada, uma por vez (o navegador pode pedir para permitir vários downloads).</div>
+      <div class="ji-barra"><input data-ji="busca" placeholder="🔎 nome do item, monstro ou arquivo…" autocomplete="off"><select data-ji="pasta"></select></div>
+      <div class="ji-barra"><button type="button" class="bc-link" data-ji="todas">📥 Baixar</button><button type="button" class="bc-link" data-ji="copiar">📋 Copiar links</button><button type="button" class="bc-link" data-ji="reler" title="Procura de novo (inclui as imagens carregadas desde a última vez)">↻</button></div>
+      <p class="ji-info"></p><div class="ji-lista"></div></div>`;
+    cfgOrganizada.querySelector('[data-jcfg="nada"]').before(sec);
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.tab = 'imagens'; b.textContent = '🖼️ Imagens do jogo';
+    navBox.appendChild(b); botoesAbasCfg.push(b);
+    sec.querySelector('[data-ji="busca"]').addEventListener('input', (e) => { filtroImg.q = e.target.value; limiteImg = 240; confirmarImgAte = 0; renderImagens(); });
+    sec.querySelector('[data-ji="pasta"]').addEventListener('change', (e) => { filtroImg.pasta = e.target.value; limiteImg = 240; confirmarImgAte = 0; renderImagens(); });
+    sec.addEventListener('click', async (e) => {
+      const it = e.target.closest('.ji-it');
+      if (it) { const i = imagensJogo?.find((x) => x.url === it.dataset.jiUrl); if (i) { try { await baixarImagem(i); it.classList.add('ok'); } catch { status('imagens: não deu para baixar ' + i.nome); } } return; }
+      const a = e.target.closest('[data-ji]')?.dataset.ji;
+      if (a === 'mais') { limiteImg += 240; renderImagens(); }
+      else if (a === 'reler') { imagensJogo = null; lendoImagens = null; abrirImagens(); }
+      else if (a === 'copiar') { const l = imgsFiltradas(); try { await navigator.clipboard.writeText(l.map((i) => location.origin + i.url).join('\n')); status(`imagens: ${l.length} links copiados`); } catch { status('imagens: não deu para copiar'); } }
+      else if (a === 'todas') {
+        const l = imgsFiltradas(); if (!l.length) return;
+        if (Date.now() > confirmarImgAte) { confirmarImgAte = Date.now() + 5000; renderImagens(); setTimeout(renderImagens, 5100); return; }
+        confirmarImgAte = 0;
+        const bt = e.target.closest('[data-ji]'); let n = 0;
+        for (const i of l) {
+          if (!sec.isConnected && !janelaCfg) break;
+          try { await baixarImagem(i); n++; } catch {}
+          bt.textContent = `baixando ${n}/${l.length}…`; bt.disabled = true;
+          await sleep(350);
+        }
+        status(`imagens: ${n} baixada${n === 1 ? '' : 's'}`); renderImagens();
+      }
+    });
+  })();
+  function abrirImagens() {
+    renderImagens();
+    if (imagensJogo || lendoImagens) return;
+    lendoImagens = juntarImagensDoJogo().then((l) => { imagensJogo = l; }).catch(() => { imagensJogo = []; }).finally(() => { lendoImagens = null; renderImagens(); });
+  }
   function mostrarAbaCfg(id) {
+    if (id === 'imagens') abrirImagens();
     abaCfg = id;
     for (const b of botoesAbasCfg) b.classList.toggle('on', b.dataset.tab === id);
     for (const s of cfgOrganizada.querySelectorAll('section')) s.classList.toggle('on', s.dataset.aba === id);
