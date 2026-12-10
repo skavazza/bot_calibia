@@ -1,21 +1,20 @@
-MIT License
+Copyright (c) 2026 Alberto Rodrigues (Skavazza). Todos os direitos reservados.
 
-Copyright (c) 2026 Alberto Rodrigues
+Este software (Bot Calibia), a partir da versão 2.26, é de propriedade do autor.
+O código fica disponível publicamente apenas para que possa ser instalado e
+atualizado pelo Tampermonkey.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Sem autorização prévia e por escrito do autor, é proibido:
+- copiar, modificar, adaptar ou criar obras derivadas deste software;
+- redistribuir, publicar, sublicenciar ou vender este software, no todo ou em parte;
+- remover, desativar ou contornar a verificação de licença ou o código de liberação.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+O uso do software depois do período de teste de 5 dias depende de um código de
+liberação fornecido pelo autor.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+O SOFTWARE É FORNECIDO "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU
+IMPLÍCITA. EM NENHUM CASO O AUTOR SERÁ RESPONSÁVEL POR QUALQUER RECLAMAÇÃO,
+DANO OU OUTRA RESPONSABILIDADE DECORRENTE DO USO DO SOFTWARE.
+
+As versões publicadas antes da 2.26 foram distribuídas sob a licença MIT e
+continuam regidas por ela.

@@ -16,13 +16,9 @@ O script tem endereço de atualização: o Tampermonkey busca as versões novas 
 
 > **Já tinha uma versão antiga (até a 1.22) colada no editor?** Ela não sabe de onde se atualizar. Abra o link de instalação acima uma vez e clique em **Reinstalar**: ela é substituída pela versão do GitHub e passa a se atualizar sozinha. Se o link mostrar só o código, use *Painel do Tampermonkey → Utilitários → Importar de URL* com o mesmo link.
 
-### Console (sem extensão)
+### Licença: 5 dias de teste
 
-1. Abra o jogo e faça login.
-2. Aperte **F12 → Console**.
-3. Cole todo o conteúdo de [`bot_calibia.js`](bot_calibia.js) e aperte Enter.
-
-Nesse modo, o bot só dura até a página ser recarregada. As escolhas e os contadores ficam salvos no navegador (`localStorage`) e voltam na próxima vez.
+O bot funciona completo por **5 dias** a partir da primeira vez que abre. Depois disso ele mostra a tela de doação: faça um Pix de **R$ 68,00** (QR code e *Pix copia e cola* na própria tela) e mande o comprovante com o **código do pedido** pelo WhatsApp que aparece ali. Você recebe um **código de liberação**: cole na tela e clique em **Ativar**. O código vale para todos os heróis da sua conta do jogo. Sem o código, o bot fica desligado.
 
 **Primeira vez:** o bot começa só **abrindo baús**. Todo o resto (venda, espólios, coleção, chaves, masmorras, contratos, equipar, poções, recompensa diária, tarefas do dia, Grupo e Chefe do Mundo) vem desligado: ligue no painel e em ⚙️ só o que combina com o seu objetivo. Quem já usava o bot antes da versão 1.76 continua com o que tinha.
 
@@ -176,7 +172,6 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 | Arquivo | Uso |
 |---|---|
 | [`bot_calibia.user.js`](bot_calibia.user.js) | versão para Tampermonkey (carrega sozinha e se atualiza pelo GitHub) |
-| [`bot_calibia.js`](bot_calibia.js) | mesma lógica, para colar no console |
 | [`ROADMAP.md`](ROADMAP.md) | ideias de melhoria e o que já foi feito |
 
 ### 👥 Grupo, 🌍 Chefe do Mundo e 🤖 outro bot
@@ -202,7 +197,7 @@ A aba **🔒 Skins oficiais** em ⚙️ Configurações é protegida por senha. 
 
 ## ☕ Apoie o projeto
 
-O Bot Calibia é gratuito. Se ele te ajuda, considere uma doação de **R$ 68,00** via Pix:
+Depois dos 5 dias de teste, o Bot Calibia pede uma doação de **R$ 68,00** via Pix para continuar funcionando (veja *Licença: 5 dias de teste*, na Instalação):
 
 - **Chave Pix (aleatória):** `f196b377-9bec-4b13-ac38-20eba505eef7`
 
@@ -212,6 +207,6 @@ Outra forma de apoiar: adicione o **Skavazza**, criador do bot, à sua lista de 
 
 ## Licença
 
-Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, desde que mantenha o aviso de copyright. O software é fornecido "como está", sem garantias.
+© 2026 Alberto Rodrigues (Skavazza). **Todos os direitos reservados** (veja [LICENSE](LICENSE)). O código fica visível aqui para instalação pelo Tampermonkey, mas não pode ser copiado, modificado, redistribuído nem ter a licença removida sem autorização por escrito do autor. O software é fornecido "como está", sem garantias. Versões publicadas antes da 2.26 continuam sob a licença MIT com que foram distribuídas.
 
 | `mostrarOnline` | true | 👥 Mostra na janela ℹ️ Informações quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |
