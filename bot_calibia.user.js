@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.19
+// @version      2.20
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -54,6 +54,7 @@
       vereditosParaVender: ['detalhe-item__veredito--pior', 'detalhe-item__veredito--classe'],
       espolioACadaMin: 15,           // de quanto em quanto tempo vende espólios ao Tom
       colecaoACadaMin: 15,           // de quanto em quanto tempo doa à coleção do Tom
+      bausNaoAbrir: [],              // cores de baú que ficam fechadas na mochila (madeira, verde, azul, roxo, dourado, vermelho, cristal, cosmico)
       espoliosProtegidos: ['Moeda de Escaravelho'], // nunca vende (usada na Chave do Deserto)
       masmorraACadaMin: 10,          // de quanto em quanto tempo tenta entrar na masmorra
       masmorraId: 'masmorra-ankra',  // Masmorra do Deserto
@@ -161,6 +162,11 @@
     })();
     // configurações feitas no painel (⚙️) por cima do CONFIG padrão
     const CONFIG_PADRAO = JSON.parse(JSON.stringify(CONFIG));
+    // baús do jogo, pela cor (o id é bau-<cor>-<área>); o nome entre parênteses é o que o jogo mostra em "O que cai aqui"
+    const CORES_BAU = [['madeira', 'Baú de Madeira (Espólios)'], ['verde', 'Baú Verde (Itens)'], ['dourado', 'Baú Dourado (Gema)'], ['azul', 'Baú Azul (Lendário)'], ['roxo', 'Baú Roxo'], ['vermelho', 'Baú Vermelho'], ['cristal', 'Baú de Cristal'], ['cosmico', 'Baú Cósmico']];
+    const corDoBau = (id) => (String(id).match(/^bau-(madeira|verde|azul|roxo|dourado|vermelho|cristal|cosmico)(-|$)/) || [])[1] || null;
+    const bauPermitido = (id) => { const c = corDoBau(id); return !c || !(CONFIG.bausNaoAbrir || []).includes(c); };
+    const escolheBaus = () => (CONFIG.bausNaoAbrir || []).length > 0;
     const configSalva = Object.fromEntries(Object.entries(salvo.config || {}).filter(([k]) => k in CONFIG));
     // v1.76: o bot passou a começar só com os baús. Quem já usava continua com o que tinha.
     const PADROES_V = 2;
@@ -279,6 +285,11 @@
         #bot-calibia-painel .bc-raridades{display:flex;gap:8px;margin-top:6px;font-size:12px}
         #bot-calibia-painel .bc-raridades label{display:flex;align-items:center;gap:3px;cursor:pointer}
         #bot-calibia-painel .bc-raridades input{accent-color:#c9a04a;margin:0}
+        #bot-calibia-painel .bc-baus{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+        #bot-calibia-painel .bc-baus label{display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font-size:10px;text-align:center;padding:3px 1px;border-radius:6px;border:1px solid #8a6a2f55;background:#1a140e}
+        #bot-calibia-painel .bc-baus label.off{opacity:.4;filter:grayscale(.7)}
+        #bot-calibia-painel .bc-baus img{width:30px;height:24px;object-fit:contain;image-rendering:pixelated}
+        #bot-calibia-painel .bc-baus input{accent-color:#c9a04a;margin:0;width:11px;height:11px}
         #bot-calibia-painel .bc-mod{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
         #bot-calibia-painel .bc-sw{flex:none;width:30px;padding:2px 0;border:0;border-radius:9px;font:700 9px system-ui,sans-serif;color:#fff;background:#7a2b2b;cursor:pointer}
         #bot-calibia-painel .bc-sw.on{background:#2f7a3a}
@@ -310,6 +321,8 @@
         <button class="bc-toggle" data-t="baus">DESLIGADO</button>
         <div class="bc-linha"><span>Nesta sessão</span><b data-v="bausSessao">0</b></div>
         <div class="bc-linha"><span>Total</span><b data-v="baus">0</b></div>
+        <div class="bc-dica" style="margin-top:6px">Quais baús abrir (os desmarcados ficam na mochila):</div>
+        <div class="bc-baus">${CORES_BAU.map(([c, n]) => `<label title="${n}"><img src="${location.origin}/assets/baus/${c}-fechado.webp" alt="" onerror="this.style.visibility='hidden'"><span><input type="checkbox" data-bau="${c}"> ${n.replace(/^Baú (de )?/, '')}</span></label>`).join('')}</div>
 
         <div class="bc-sep"></div>
         <h4>🧩 Módulos</h4>
@@ -691,6 +704,19 @@
       venderChave = cxChave.checked; persistir();
       status(venderChave ? 'venda: vende também os itens da Chave' : `venda: guarda ${CONFIG.reservaPorClasse} de cada classe p/ Chave`);
     });
+    function marcarBaus() { for (const cx of painel.querySelectorAll('[data-bau]')) { cx.checked = !(CONFIG.bausNaoAbrir || []).includes(cx.dataset.bau); cx.closest('label').classList.toggle('off', !cx.checked); } }
+    marcarBaus();
+    for (const cx of painel.querySelectorAll('[data-bau]')) {
+      cx.addEventListener('change', () => {
+        const fora = new Set(CONFIG.bausNaoAbrir || []);
+        if (cx.checked) fora.delete(cx.dataset.bau); else fora.add(cx.dataset.bau);
+        CONFIG.bausNaoAbrir = CORES_BAU.map(([c]) => c).filter((c) => fora.has(c));
+        if (CONFIG.bausNaoAbrir.length) configSalva.bausNaoAbrir = CONFIG.bausNaoAbrir; else delete configSalva.bausNaoAbrir;
+        persistir(); marcarBaus(); bausApi = null; bausIgnorados = null; ultimaVisita = 0;
+        const nome = CORES_BAU.find(([c]) => c === cx.dataset.bau)?.[1] || cx.dataset.bau;
+        status(`baús: ${nome} ${cx.checked ? 'é aberto' : 'fica fechado na mochila'}`);
+      });
+    }
     for (const cx of painel.querySelectorAll('[data-q]')) {
       cx.checked = !!venderQualidade[cx.dataset.q];
       cx.addEventListener('change', () => {
@@ -874,7 +900,34 @@
     async function contarBausPelaApi() {
       const bolsa = (await lerEstadoDoJogo(0))?.personagem?.bolsa;
       if (!bolsa || typeof bolsa !== 'object') return null;
-      return Object.entries(bolsa).reduce((s, [k, q]) => s + (k.startsWith('bau-') ? (+q || 0) : 0), 0);
+      return Object.entries(bolsa).reduce((s, [k, q]) => s + (k.startsWith('bau-') && bauPermitido(k) ? (+q || 0) : 0), 0);
+    }
+    // 🎁 com algum baú desmarcado no painel, abre só os marcados, um tipo por vez, pela mesma chamada da tela do baú
+    // (POST /personagens/{id}/baus/abrir {item}); o "Abrir todos" da Mochila abriria os desmarcados também.
+    let abrindoBausApi = false;
+    async function abrirBausPelaApi() {
+      if (abrindoBausApi) return;
+      abrindoBausApi = true; ultimaVisita = Date.now();
+      try {
+        const id = idPersonagem(), p = (await lerEstadoDoJogo(0))?.personagem;
+        if (!id || !p?.bolsa || p.naDungeon) return;
+        let n = 0;
+        for (const [item, q0] of Object.entries(p.bolsa)) {
+          if (!item.startsWith('bau-') || !(+q0 > 0) || !bauPermitido(item)) continue;
+          for (let i = 0, resta = +q0; resta > 0 && i < 60; i++) {
+            if (pausado || trocouHeroi) return;
+            const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/baus/abrir`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ item }) });
+            const j = await r.json().catch(() => null);
+            if (!r.ok) { status(`baús: o jogo não abriu ${item}${j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`}`); break; }
+            const k = Math.max(1, j?.aberturas?.length || 0), depois = j?.personagem?.bolsa?.[item];
+            n += k; resta = depois != null ? +depois || 0 : resta - k;
+            await sleep(400);
+          }
+        }
+        estadoJogo = null; bausApi = null;
+        if (n) { stats.bausSessao += n; stats.baus += n; persistir(); render(); status(`abriu ${n} baú${n > 1 ? 's' : ''} (só os marcados)`); }
+      } catch (e) { console.error('[bot-calibia]', e); status('erro (baús): ' + e.message); }
+      finally { abrindoBausApi = false; }
     }
     function consultarBaus() {
       if (consultandoBaus) return;
@@ -903,6 +956,10 @@
         const fechar = g('fechar-abertura');
         if (clicavel(fechar)) { fechar.click(); return; }
 
+        if (escolheBaus()) { // só os baús marcados: pela API, sem a Mochila (o badge conta também os desmarcados)
+          if (Date.now() - ultimaVisita >= Math.min(CONFIG.checarMochilaACadaMs, 30000)) abrirBausPelaApi();
+          return;
+        }
         const abaMochila = g('aba-mochila');
         if (!abaMochila) return;
         const qtd = numero($('.nav__marca', abaMochila)?.textContent || 0);
