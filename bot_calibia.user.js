@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.28
+// @version      2.29
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -461,7 +461,7 @@
         <div class="bc-linha"><span>Próxima venda</span><b data-v="proxVenda">—</b></div><div class="bc-linha"><span>Espaços na mochila</span><b data-v2="mochila">—</b></div>
         <div class="bc-raridades"><label title="Vende também os itens de guerreiro/arqueiro/mago que o Tom pede na Chave do Deserto"><input type="checkbox" data-o="venderChave">Vender também os itens da Chave</label></div>
         <div class="bc-raridades"><span class="bc-dica">Vender também:</span><label title="itens aprimorados (+1, +2…)"><input type="checkbox" data-q="mais">Com +</label><label title="itens com grau (★)"><input type="checkbox" data-q="grau">Com ★</label></div>
-<div class="bc-raridades"><label title="Vende também os itens da sua classe que o jogo não marca como piores (ex.: iguais ao que você usa). Nunca vende os marcados como Melhor."><input type="checkbox" data-q="classe">Da minha classe, mesmo não marcados como piores</label></div>
+  <div class="bc-raridades"><label title="Vende também os itens da sua classe que o jogo não marca como piores (ex.: iguais ao que você usa). Nunca vende os marcados como Melhor."><input type="checkbox" data-q="classe">Da minha classe, mesmo não marcados como piores</label></div>
         <div class="bc-acoes"><button class="bc-link" data-a="vender">vender agora</button></div>
 
         <div class="bc-sep"></div>
@@ -1009,7 +1009,7 @@
       g('aba-mapa-caca').click();
       await sleep(500);
       await esperar(() => $$('.card-area').some(visivel), 3000); guardarAreasDoMapa();
-    const card = await esperar(() => $$('.card-area').find((c) => visivel(c) && $('.card-area__nome', c)?.innerText.trim() === alvo));
+      const card = await esperar(() => $$('.card-area').find((c) => visivel(c) && $('.card-area__nome', c)?.innerText.trim() === alvo));
       if (!card) throw new Error(`área "${alvo}" não encontrada no mapa`);
       card.click();
       // parado: "Iniciar caça"; já caçando em outra área: "Trocar para esta área"
@@ -1047,6 +1047,7 @@
       if (!j?.personagem) return null;
       estadoJogo = j; estadoJogoEm = Date.now();
       try { calcularFaltaChave(j.personagem); } catch (e) { console.error('[bot-calibia]', e); }
+      try { mochilaPeloServidor(j.personagem); } catch (e) { console.error('[bot-calibia]', e); }
       return j;
     }
     // catálogo do jogo (áreas com nome e níveis): não muda durante a sessão
@@ -1324,7 +1325,7 @@
           precoCom: numero((gv('destino-comerciante')?.innerText.match(/([\d.]+)\s*de ouro/) || [])[1]),
           precoMerc: numero((gv('destino-mercado')?.innerText.match(/([\d.]+)\s*de ouro/) || [])[1]),
           vendivel: !!veredito && (CONFIG.vereditosParaVender.some((c) => veredito.classList.contains(c)) || (venderQualidade.classe && !veredito.classList.contains('detalhe-item__veredito--melhor') && !/melhor/i.test(veredito.innerText))) && clicavel(g('destino-comerciante'))
-          && (!mais || venderQualidade.mais) && (!grau || venderQualidade.grau),
+            && (!mais || venderQualidade.mais) && (!grau || venderQualidade.grau),
           tipo, classe, mais, grau, nivel,
         });
       }
@@ -1377,7 +1378,7 @@
       }
       const { vender: lista, reservados } = decidirVenda(itens);
       const naOficina = itens.filter((i) => guardarParaOficina(i) && !reservados.includes(i.nome)).reduce((s, i) => s + i.copias, 0);
-    if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
+      if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
 
       // 📡 vende pelo servidor, a mesma chamada que a tela do Comerciante faz (POST /comercio/vender {itens:[{item, quantidade}]}).
       // Vende só os ids da lista, na quantidade que a mochila tem de verdade (lida da API), e nunca os travados.
@@ -3644,7 +3645,7 @@
       if (!s) throw new Error('o Mercado não abriu');
       s.click();
       // as linhas aparecem antes dos dados da fila (~0,6 s): espera todas terem os dados
-      if (!(await esperar(() => { const ls = $$('.mercado__linha').filter(visivel); return ls.length && ls.every((l) => l.querySelector('[data-guia^="fila-"]')); }, 8000))) { await sairDeSubtelas(); return 0; }
+        if (!(await esperar(() => { const ls = $$('.mercado__linha').filter(visivel); return ls.length && ls.every((l) => l.querySelector('[data-guia^="fila-"]')); }, 8000))) { await sairDeSubtelas(); return 0; }
       await sleep(400);
       const linhas = () => $$('.mercado__linha').filter(visivel).map((l) => ({ l, nome: l.querySelector('[data-guia^="fila-"]')?.getAttribute('data-guia').slice(5) || '', preco: numero(l.querySelector('.comerciante__ouro')?.innerText || 0), fila: l.querySelector('[data-guia^="fila-"]')?.innerText || '', com: numero((l.innerText.match(/Comerciante paga ([\d.]+)/) || [])[1]) }));
       // ofertas do bot que sumiram da lista foram vendidas
@@ -3791,25 +3792,53 @@
       status(msgs.join(' · ') || 'dia: nada a fazer');
     }
     // mochila: "Espaços: 56 / 132" — avisa e antecipa a venda quando faltar espaço
-    let avisouMochila = false;
+    // 📡 também pelo servidor: o estado do herói traz os espaços (espacosUsados / espacos), então o bot sabe mesmo caçando,
+    // sem a tela da Mochila aberta. Cada tipo de item ocupa 1 espaço; com a mochila cheia, o baú que cai fica para trás.
+    let avisouMochila = false, avisouResgate = '', resgateJogo = null, ultimaMochilaApi = 0;
     function lerMochila() {
       const m = $$('.tela__conteudo').filter(visivel).map((e) => e.innerText).join('\n').match(/Espaços:\s*(\d+)\s*\/\s*(\d+)/);
-      if (!m) return;
-      stats.mochila = { usados: +m[1], total: +m[2] };
-      const livres = stats.mochila.total - stats.mochila.usados;
+      if (m) atualizarMochila(+m[1], +m[2]);
+      else if (Date.now() - ultimaMochilaApi > 60000) { ultimaMochilaApi = Date.now(); lerEstadoDoJogo(60000).catch(() => {}); } // sem a tela: pergunta ao servidor (no máximo 1×/min)
+    }
+    function mochilaPeloServidor(p) {
+      if (!p) return;
+      if (+p.espacos > 0 && p.espacosUsados != null) { ultimaMochilaApi = Date.now(); atualizarMochila(+p.espacosUsados, +p.espacos); }
+      verResgate(p.resgate);
+    }
+    const espoliosDesligados = () => !tarefas.espolios?.ligada; // a coleção do Tom só leva o que falta: quase nunca libera um espaço
+    function atualizarMochila(usados, total) {
+      stats.mochila = { usados, total };
+      const livres = total - usados;
       if (livres <= CONFIG.mochilaMinLivres && !avisouMochila) {
         avisouMochila = true;
         for (const n of ['venda', 'espolios', 'colecao']) if (tarefas[n].ligada && tarefas[n].proxima > Date.now() + 5000) tarefas[n].proxima = Date.now() + 5000;
-        status(`mochila quase cheia (${livres} espaços livres): vendendo antes`);
-        avisar('🎒 Mochila quase cheia', `Só ${livres} espaços livres. O bot vai vender o que puder.`);
+        const semEsp = espoliosDesligados();
+        status(`mochila quase cheia (${livres} espaços livres): vendendo antes${semEsp ? ' · a venda de espólios está desligada: com a mochila cheia, os baús que caírem ficam para trás' : ''}`);
+        avisar('🎒 Mochila quase cheia', `Só ${livres} de ${total} espaços livres. O bot vai vender o que puder.` + (semEsp ? ' A venda de espólios (Tom) está desligada, e são os espólios que mais ocupam espaço: ligue-a no painel, senão os baús que caírem com a mochila cheia ficam para trás.' : ''));
       } else if (livres > CONFIG.mochilaMinLivres + 5) avisouMochila = false;
+    }
+    // 🎁 baús que ficaram para trás (mochila cheia): o jogo guarda por um tempo e devolve só comprando linhas com Coroas.
+    // O bot não compra: só avisa o que tem dentro e o prazo.
+    function verResgate(r) {
+      const baus = r?.baus && typeof r.baus === 'object' ? r.baus : {};
+      const n = Object.values(baus).reduce((t, q) => t + (+q || 0), 0);
+      resgateJogo = n > 0 ? { n, r } : null;
+      const assinatura = n > 0 ? JSON.stringify(baus) : '';
+      if (assinatura === avisouResgate) return;
+      avisouResgate = assinatura;
+      if (!n) return;
+      const dentro = (r.dentro || []).flatMap((g) => g.itens || []).map((i) => `${+i.quantidade > 1 ? `${fmt(+i.quantidade)} ` : ''}${infoItemMercado(i.item).nome}`).join(', ');
+      const prazo = +r.ate > Date.now() ? `até ${new Date(+r.ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'até 24 h depois desta caçada';
+      const txt = `A mochila estava cheia e ${n === 1 ? '1 baú ficou' : `${n} baús ficaram`} para trás${dentro ? ` (dentro: ${dentro})` : ''}. O jogo devolve se você comprar mais linhas na mochila${r.preco ? ` (${fmt(+r.preco)} Coroas)` : ''}, na tela do jogo; o bot não compra. Esperam ${prazo}.${espoliosDesligados() ? ' Para não acontecer de novo, ligue a venda de espólios (Tom).' : ''}`;
+      status('🎁 ' + txt);
+      avisar(`🎁 ${n === 1 ? '1 baú ficou' : `${n} baús ficaram`} para trás`, txt);
     }
     let tickDia = 0;
     function diaTick() {
       // estimativa da tarefa do dia enquanto caça na área dela (o jogo atualiza na próxima leitura)
       if (missaoAtiva() && estaCacando() && lugarAtual() === missaoCaca.area) missaoCaca.feito += 1 / 60;
       if (++tickDia % 3 === 0) lerMochila();
-      const mo = el('[data-v2="mochila"]'); if (mo) mo.textContent = stats.mochila ? `${stats.mochila.usados} / ${stats.mochila.total}` : '—';
+      const mo = el('[data-v2="mochila"]'); if (mo) { const t = (stats.mochila ? `${stats.mochila.usados} / ${stats.mochila.total}` : '—') + (resgateJogo ? ` · 🎁 ${resgateJogo.n} ${resgateJogo.n === 1 ? 'baú' : 'baús'} para trás` : ''); if (mo.textContent !== t) { mo.textContent = t; mo.style.color = resgateJogo ? '#ffb347' : ''; mo.title = resgateJogo ? 'A mochila estava cheia e baús ficaram para trás. Abra a Mochila do jogo para ver a oferta de recuperar (com Coroas).' : ''; } }
       const mv = el('[data-v2="motivo"]'); if (mv) { const t = motivoDaCaca(); if (mv.textContent !== t) mv.textContent = t; }
       const ev = Object.entries(eventos).sort((a, b) => b[1].aberto - a[1].aberto).find(([nome, e]) => e.aberto || /Abre em/i.test(e.info));
       const evl = el('[data-v2="evento-linha"]'); if (evl) { evl.style.display = ev ? '' : 'none'; if (ev) el('[data-v2="evento"]').textContent = `${ev[0]} · ${ev[1].aberto ? 'aberto!' : ev[1].info.replace(/^.*?(Abre em [^·]+).*$/i, '$1').trim()}`; }
@@ -4107,7 +4136,7 @@
       await sleep(500);
       const btn = gv('botao-comprar'), custo = numero((btn?.innerText.match(/([\d.]+)/) || [])[1]);
       if (!clicavel(btn) || +inp.value !== falta || (preco && custo !== falta * preco)) { await fecharCompraPocao(); return `${nome}: conferência falhou (ouro suficiente?) — não comprei`; }
-          btn.click(); await sleep(1000);
+        btn.click(); await sleep(1000);
       // o jogo confirma na própria caixa: "Comprar 100 × Poção de Mana por 5.600 de ouro? Não dá para desfazer." → Comprar
       {
         const cx = await esperar(() => { const c = gv('detalhe-compra'); return c && /Não dá para desfazer/i.test(c.innerText) && c; }, 4000);
@@ -4503,7 +4532,7 @@
     const estiloChat = document.createElement('style');
     estiloChat.id = 'bot-calibia-chat-oculto';
     // o jogo esconde a cena quando o chat abre: com o chat fora da tela, a cena continua aparecendo
-  estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important} .tela:has(> .painel.chat) > .tela__conteudo{display:flex!important}';
+    estiloChat.textContent = '.painel.chat{position:fixed!important;left:-10000px!important;top:0!important;width:380px!important} .tela:has(> .painel.chat) > .tela__conteudo{display:flex!important}';
     // 💬 chat pela conexão ao vivo do próprio jogo (/api/v1/chat/ao-vivo): o bot escuta o WebSocket que o jogo abre,
     // sem abrir outro (o servidor só aceita uma conexão de chat por herói). Sem conexão, lê a tela como antes.
     let chatWs = null, refChat = 0;
@@ -5489,15 +5518,15 @@
     const urlSkin = (p) => (/^(https?:|data:)/.test(p) ? p : SKINS_BASE + p);
     function carregarSkins() {
       if (typeof fetch !== 'function') return;
-  fetch(SKINS_BASE + 'skins/skins.json?t=' + Math.floor(Date.now() / 600000)).then((r) => r.json())
+    fetch(SKINS_BASE + 'skins/skins.json?t=' + Math.floor(Date.now() / 600000)).then((r) => r.json())
         .then((l) => { if (Array.isArray(l) && l.length) { skins = l.filter((s) => s && s.id && s.corpo); desenhouSkins = ''; renderJanelaSkins(); } }).catch(() => {});
     }
     carregarSkins();
     let baseHeroi = '';
     function skinEscolhida() {
       let v = CONFIG.skinHeroi;
-          if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
-          return skins.find((s) => s.id === v) || null;
+        if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
+        return skins.find((s) => s.id === v) || null;
     }
     function escolherSkin(id) {
       CONFIG.skinHeroi = id;
@@ -5521,9 +5550,9 @@
         const nova = arq === baseHeroi ? corpo : arq === baseHeroi + '-rosto' ? cara : null;
         if (!nova) { if (!atual.includes('/assets/herois/') && i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; i.style.transform = ''; } continue; }
         if (atual !== nova) { i.src = nova; i.style.objectFit = 'contain'; }
-      const k = nova === corpo && +sk.escala > 0 ? +sk.escala : 1; // skins com efeitos/círculo: aumenta para o herói ficar do tamanho do original
-      const tr = k !== 1 ? `scale(${k})` : '';
-      if (i.style.transform !== tr) { i.style.transform = tr; i.style.transformOrigin = '50% 100%'; }
+        const k = nova === corpo && +sk.escala > 0 ? +sk.escala : 1; // skins com efeitos/círculo: aumenta para o herói ficar do tamanho do original
+        const tr = k !== 1 ? `scale(${k})` : '';
+        if (i.style.transform !== tr) { i.style.transform = tr; i.style.transformOrigin = '50% 100%'; }
       }
     }
     const atalhoSkins = fazAtalho('bot-calibia-skins', 'Skins do herói (arraste para mudar de lugar)', 'posSkins', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaSkins());
@@ -5584,16 +5613,16 @@
     const estiloBarra = document.createElement('style');
     estiloBarra.id = 'bot-calibia-barra-estilo';
     estiloBarra.textContent = `#bot-calibia-barra{position:fixed;z-index:2147483646;display:flex;align-items:center;gap:8px;padding:8px;background:#1b140ee6;border:2px solid #8a6a2f;border-radius:14px;box-shadow:0 4px 14px #0008;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;scrollbar-width:none}
-#bot-calibia-barra[data-lado=esquerda]{left:6px;top:50%;transform:translateY(-50%);flex-direction:column}
-#bot-calibia-barra[data-lado=direita]{right:6px;top:50%;transform:translateY(-50%);flex-direction:column}
-#bot-calibia-barra[data-lado=topo]{top:6px;left:50%;transform:translateX(-50%);flex-direction:row}
-#bot-calibia-barra[data-lado=baixo]{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
-#bot-calibia-barra > *{position:relative!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}
-#bot-calibia-barra[data-peq]{gap:4px;padding:5px;border-radius:12px}
-#bot-calibia-barra[data-peq] > *{zoom:.78}
-#bot-calibia-barra[data-compacto]{display:grid;gap:4px;overflow:visible;max-height:none;max-width:none;justify-items:center;align-items:center}
-#bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
-#bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
+  #bot-calibia-barra[data-lado=esquerda]{left:6px;top:50%;transform:translateY(-50%);flex-direction:column}
+  #bot-calibia-barra[data-lado=direita]{right:6px;top:50%;transform:translateY(-50%);flex-direction:column}
+  #bot-calibia-barra[data-lado=topo]{top:6px;left:50%;transform:translateX(-50%);flex-direction:row}
+  #bot-calibia-barra[data-lado=baixo]{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
+  #bot-calibia-barra > *{position:relative!important;left:auto!important;top:auto!important;flex:none;box-shadow:none!important}
+  #bot-calibia-barra[data-peq]{gap:4px;padding:5px;border-radius:12px}
+  #bot-calibia-barra[data-peq] > *{zoom:.78}
+  #bot-calibia-barra[data-compacto]{display:grid;gap:4px;overflow:visible;max-height:none;max-width:none;justify-items:center;align-items:center}
+  #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
+  #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
     const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoSkins, atalhoArea];
     const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'mercado', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
@@ -5647,19 +5676,19 @@
     .tela > .tela__barra-do-lugar{grid-area:lugar}
     .tela > .tela__conteudo{grid-area:main;min-height:0}
     .tela > .nav{grid-area:nav}
-.tela > .painel.chat{grid-column:1;grid-row:3;min-height:0;align-self:stretch}
+  .tela > .painel.chat{grid-column:1;grid-row:3;min-height:0;align-self:stretch}
     .tela__conteudo--paineis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(calc(640 * var(--px)),1fr));align-content:start;align-items:start}
     .tela__conteudo--paineis > .titulo-tela,.tela__conteudo--paineis > .npc-faixa{grid-column:1/-1}
     .tela__conteudo--paineis:has(> .painel-cena){grid-template-columns:minmax(0,1fr) calc(768 * var(--px))!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;align-items:stretch!important;height:100%}
-.tela__conteudo--paineis > .painel-cena{min-height:calc(700 * var(--px))}
-.tela__conteudo--paineis > .painel-caca{align-self:start;min-width:0;overflow:hidden}
-.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))){grid-template-columns:minmax(0,1fr)!important}
-.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])){display:block!important;column-width:calc(620 * var(--px));column-gap:calc(16 * var(--px))}
-.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])) > *{break-inside:avoid;margin-bottom:calc(10 * var(--px))}
-.tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo > [class*="__lista"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(calc(620 * var(--px)),1fr));gap:calc(10 * var(--px));align-items:start}
-.tela__conteudo--paineis:not(:has(> .painel-cena)) .painel--conteudo{overflow:visible!important;overscroll-behavior:auto!important}
-.tela > .tela__conteudo{overflow-y:auto}
-.jogo{background:transparent!important}`;
+  .tela__conteudo--paineis > .painel-cena{min-height:calc(700 * var(--px))}
+  .tela__conteudo--paineis > .painel-caca{align-self:start;min-width:0;overflow:hidden}
+  .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))){grid-template-columns:minmax(0,1fr)!important}
+  .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])){display:block!important;column-width:calc(620 * var(--px));column-gap:calc(16 * var(--px))}
+  .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo:not(:has(> [class*="__lista"])) > *{break-inside:avoid;margin-bottom:calc(10 * var(--px))}
+  .tela__conteudo--paineis:not(:has(> .painel:not(.titulo-tela):not(.npc-faixa) ~ .painel:not(.titulo-tela):not(.npc-faixa))) > .painel--conteudo > [class*="__lista"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(calc(620 * var(--px)),1fr));gap:calc(10 * var(--px));align-items:start}
+  .tela__conteudo--paineis:not(:has(> .painel-cena)) .painel--conteudo{overflow:visible!important;overscroll-behavior:auto!important}
+  .tela > .tela__conteudo{overflow-y:auto}
+  .jogo{background:transparent!important}`;
     function aplicarTela() {
       const w = LARGURAS[CONFIG.larguraJogo];
       if (!w) { estiloTela.remove(); return; }
@@ -5668,8 +5697,8 @@
     }
     for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
     if (window.__botCalibiaResize) removeEventListener('resize', window.__botCalibiaResize); // não deixa um bot antigo reaplicar a tela
-  window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
-  addEventListener('resize', window.__botCalibiaResize);
+    window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
+    addEventListener('resize', window.__botCalibiaResize);
     aplicarTela();
 
     window.botCalibia = api;
@@ -5686,7 +5715,7 @@
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
-            ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
+        ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];
     const CSS_CFG = `<style>
     .jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;box-sizing:border-box;height:100%;display:flex;flex-direction:column}
@@ -5715,22 +5744,22 @@
     .jc .bc-link:hover{background:#4a3a26}
     .jc .vazio{opacity:.6;font-size:12px;padding:10px}
     .jc .bc-cf.esc,.jc .gp.esc,.jc .bc-dica.esc,.jc .bc-acoes.esc,.jc .vazio.esc{display:none}
-@media (max-width:700px){
-#bot-calibia-janela-cfg{left:4px!important;right:4px!important;top:4px!important;width:auto!important;height:calc(100dvh - 8px)!important;max-height:none!important;resize:none!important}
-.jc h3{flex-wrap:wrap;padding:8px 10px 6px}
-.jc h3 .busca{order:3;flex-basis:100%;max-width:none;font-size:14px;padding:6px 10px}
-.jc .corpo{flex-direction:column}
-.jc nav{width:auto;flex-direction:row;overflow-x:auto;gap:4px;padding:6px 8px;border-bottom:1px solid #8a6a2f44;scrollbar-width:none}
-.jc nav button{flex:none;white-space:nowrap;padding:8px 10px;font-size:13px;border:1px solid #8a6a2f55}
-.jc nav button.on{box-shadow:inset 0 -3px 0 #c9a04a}
-.jc .conteudo{border-left:0;padding:8px 10px 16px}
-.jc .bc-cf{font-size:14px;margin-top:8px}
-.jc .bc-cf input[type=number]{width:72px;font-size:14px;padding:5px 6px}
-.jc .bc-cf input[type=text],.jc .bc-cf select,.jc .bc-cf button,.jc .bc-cf input[type=time]{font-size:14px;padding:5px 8px}
-.jc .bc-cf input[type=checkbox]{width:22px;height:22px}
-.jc .bc-link{font-size:14px;padding:8px 12px}
-.jc .x{font-size:20px;padding:2px 8px}
-}
+  @media (max-width:700px){
+  #bot-calibia-janela-cfg{left:4px!important;right:4px!important;top:4px!important;width:auto!important;height:calc(100dvh - 8px)!important;max-height:none!important;resize:none!important}
+  .jc h3{flex-wrap:wrap;padding:8px 10px 6px}
+  .jc h3 .busca{order:3;flex-basis:100%;max-width:none;font-size:14px;padding:6px 10px}
+  .jc .corpo{flex-direction:column}
+  .jc nav{width:auto;flex-direction:row;overflow-x:auto;gap:4px;padding:6px 8px;border-bottom:1px solid #8a6a2f44;scrollbar-width:none}
+  .jc nav button{flex:none;white-space:nowrap;padding:8px 10px;font-size:13px;border:1px solid #8a6a2f55}
+  .jc nav button.on{box-shadow:inset 0 -3px 0 #c9a04a}
+  .jc .conteudo{border-left:0;padding:8px 10px 16px}
+  .jc .bc-cf{font-size:14px;margin-top:8px}
+  .jc .bc-cf input[type=number]{width:72px;font-size:14px;padding:5px 6px}
+  .jc .bc-cf input[type=text],.jc .bc-cf select,.jc .bc-cf button,.jc .bc-cf input[type=time]{font-size:14px;padding:5px 8px}
+  .jc .bc-cf input[type=checkbox]{width:22px;height:22px}
+  .jc .bc-link{font-size:14px;padding:8px 12px}
+  .jc .x{font-size:20px;padding:2px 8px}
+  }
     </style>`;
     const HTML_JANELA_CFG = `${CSS_CFG}<div class="jc"><h3><span>⚙️ Configurações · ${esc(NOME_HEROI || 'Bot Calibia')}</span><input class="busca" data-jcfg="busca" placeholder="🔎 procurar…" autocomplete="off"><button class="x" data-jcfg="fechar" title="Fechar">✕</button></h3><div class="corpo"><nav data-jcfg="nav"></nav><div class="conteudo" data-jcfg="slot"></div></div></div>`;
     const cfgOrganizada = document.createElement('div');
@@ -5742,7 +5771,7 @@
       for (const d of [...velha.children]) {
         if (d.matches('.bc-cf')) { const k = chaveDa(d) || ('outro-' + Object.keys(linhas).length); (linhas[k] ||= []).push(d); }
         else if (d.matches('.bc-diag-bloco')) { (linhas.diag ||= []).push(d); }
-        else if (d.matches('.bc-dica, .bc-acoes')) { const k = d.querySelector('[data-a="cfg-padrao"]') ? 'padrao' : (d.closest('.bc-diag-bloco') ? 'diag' : 'backup'); (linhas[k] ||= []).push(d); }
+      else if (d.matches('.bc-dica, .bc-acoes')) { const k = d.querySelector('[data-a="cfg-padrao"]') ? 'padrao' : (d.closest('.bc-diag-bloco') ? 'diag' : 'backup'); (linhas[k] ||= []).push(d); }
       }
       velha.querySelector('[data-a="cfg-fechar"]')?.remove(); // a janela tem o ✕
       const usados = new Set();
@@ -5766,7 +5795,7 @@
       cfgOrganizada.className = 'cfg-org';
       cfgOrganizada.innerHTML = `<div data-nav="1">${nav.map(([id, t]) => `<button type="button" data-tab="${id}">${t}</button>`).join('')}</div>`;
       botoesAbasCfg = [...cfgOrganizada.querySelectorAll('[data-tab]')];
-  for (const s of secoes) cfgOrganizada.appendChild(s);
+    for (const s of secoes) cfgOrganizada.appendChild(s);
       cfgOrganizada.insertAdjacentHTML('beforeend', '<div class="vazio esc" data-jcfg="nada">Nada encontrado.</div>');
       cfgRaiz = cfgOrganizada;
       velha.remove();
