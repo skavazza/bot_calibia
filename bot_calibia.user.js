@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.33
+// @version      2.34
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4119,8 +4119,8 @@
     // ---------- 📍 Ícone e janela da área de caça ----------
     const atalhoArea = fazAtalho('bot-calibia-area', 'Área de caça (arraste para mudar de lugar)', 'posArea', [() => innerWidth - 80, () => innerHeight - 740], () => abrirJanelaArea());
     function atualizarAtalhoArea() {
-      const nome = CONFIG.areaFixa || areaDoNivel() || '', a = areasMapa.find((x) => x.nome === nome);
-      const html = (a?.img ? `<img src="${esc(urlJogo(a.img))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px">📍</span>`)
+      const nome = CONFIG.areaFixa || areaDoNivel() || '';
+      const html = `<img src="${location.origin}/assets/ui/aba-mapa-dobrado.webp" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">` // o ícone do Mapa do jogo
         + (nome ? '<span style="position:absolute;top:1px;right:3px;font-size:13px">📌</span>' : '')
         + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Área</span>';
       if (atalhoArea.dataset.html !== html) { atalhoArea.dataset.html = html; atalhoArea.innerHTML = html; }
