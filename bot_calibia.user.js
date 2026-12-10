@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.27
+// @version      2.28
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4661,7 +4661,20 @@
       if (m[3]) nome += ' ' + m[3];
       if (m[2]) nome += ' ★' + m[2].slice(1);
       const extra = [m[4] ? 'selado' : '', m[5] ? 'do Tom' : ''].filter(Boolean).join(', ');
-      return { nome, extra, img: `${location.origin}/assets/itens/${base}.webp` };
+      return { nome, extra, img: imgItemJogo(base) };
+    }
+    function imgItemJogo(id) { // o mesmo caminho que o jogo monta para a imagem do item (gema, fragmento, ícone próprio)
+      const d = fichaJogo?.R?.[id];
+      const c = d?.gema ? `/assets/gemas/${d.gema}.webp` : d?.fragmento ? `/assets/itens/fragmento-${Math.min(+d.fragmento, 420)}.webp` : `/assets/itens/${d?.icone ?? d?.base ?? id}.webp`;
+      return location.origin + c;
+    }
+    function imgCatMercado(k, primeiro, p) { // a imagem de cada categoria, como na lista do Mercado do jogo
+      if (k === '') return IMG_MERCADO;
+      if (k === 'mochila') return location.origin + '/assets/ui/aba-mochila.webp';
+      if (k === 'fragmento') return location.origin + '/assets/itens/fragmento.webp';
+      if (k === 'espolio') return imgItemJogo('pata-de-lobo');
+      const id = primeiro || (k === 'gema' ? 'safira' : k === 'aparencia' ? 'ap-varinha-da-fenix' : p?.equipamento?.arma);
+      return id ? imgItemJogo(id) : location.origin + '/assets/ui/vender.webp';
     }
     // 📋 ficha do item (atributos e comparação "O seu × Este"): usa as próprias funções do jogo,
     // exportadas pelo pacote dele (a lista de itens e a que monta os atributos), achadas pelo formato do código.
@@ -4825,7 +4838,7 @@
     .jm .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.jm .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}
     .jm .ouro{color:#ffd36b;font-weight:700;font-size:13px;margin-right:4px;white-space:nowrap}
     .jm .abas button.on{background:#3a2c1a;color:#ffd36b}
-    .jm .chips{display:flex;gap:3px;margin:0 0 6px;overflow-x:auto}.jm .chips button{flex:1 0 auto;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #8a6a2f55;border-radius:7px;background:#1a140e;color:#c9b48a;font:inherit;font-size:10.5px;padding:4px 3px;cursor:pointer;white-space:nowrap}.jm .chips button span{font-size:17px;line-height:1}.jm .chips button.on{background:#3a2c1a;border-color:#ffb347;color:#ffd36b;font-weight:700}
+    .jm .chips{display:flex;gap:3px;margin:0 0 6px;overflow-x:auto}.jm .chips button{flex:1 0 auto;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #8a6a2f55;border-radius:7px;background:#1a140e;color:#c9b48a;font:inherit;font-size:10.5px;padding:4px 3px;cursor:pointer;white-space:nowrap}.jm .chips button span{font-size:17px;line-height:1}.jm .chips button img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}.jm .chips button.on{background:#3a2c1a;border-color:#ffb347;color:#ffd36b;font-weight:700}
     .jm .it .pr .v{color:#9dffb4}.jm .it .pr .p{color:#c9d8ff;font-weight:400;font-size:11px;display:block}
     .jm .cab{display:flex;gap:10px;align-items:center;background:#1a140e;border:1px solid #8a6a2f88;border-radius:9px;padding:8px 10px;margin-bottom:6px}.jm .cab img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border:1px solid #8a6a2f66;border-radius:7px;padding:3px}.jm .cab b{display:block;font-size:16px}.jm .cab small{display:block;opacity:.7}.jm .cab .sg{color:#ffb347;font-weight:700;font-size:12px}
     .jm .sec{border:1px solid #8a6a2f66;border-radius:9px;overflow:hidden;margin:6px 0;background:#1a140e}.jm .sec .sh{padding:5px 9px;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.jm .sec.venda .sh{background:#2f5a3a;color:#bff5c9}.jm .sec.pedido .sh{background:#5a4320;color:#ffd99a}.jm .sec .sh small{font-weight:400;opacity:.8}
@@ -4984,7 +4997,7 @@
       rod.innerHTML = '';
       if (abaMercado === 'anuncios') return renderAnunciosNaLista(lista, true);
       const nItensCat = (k) => k === 'mochila' ? Object.keys(bolsa).filter((id) => +bolsa[id] > 0).length : k ? new Set([...(D?.cats?.[k]?.ofertas || []), ...(D?.cats?.[k]?.pedidos || [])].map((o) => o.item)).size : idx.size;
-      chips.innerHTML = CHIPS_MERCADO.filter(([k]) => k !== 'aparencia' || nItensCat(k)).map(([k, nome, ic]) => `<button type="button" data-cat="${k}" class="${catMercado === k ? 'on' : ''}" title="${esc(k === 'paraVoce' && D?.cats?.paraVoce?.niveis?.length ? `Itens da sua classe do nível ${D.cats.paraVoce.niveis.join(', ')}` : (CATS_MERCADO.find((c) => c[0] === k)?.[2] || (k === 'mochila' ? 'O que você tem para vender' : 'Tudo o que está à venda ou pedido')))}"><span>${ic}</span>${nome}</button>`).join('');
+      chips.innerHTML = CHIPS_MERCADO.filter(([k]) => k !== 'aparencia' || nItensCat(k)).map(([k, nome, ic]) => `<button type="button" data-cat="${k}" class="${catMercado === k ? 'on' : ''}" title="${esc(k === 'paraVoce' && D?.cats?.paraVoce?.niveis?.length ? `Itens da sua classe do nível ${D.cats.paraVoce.niveis.join(', ')}` : (CATS_MERCADO.find((c) => c[0] === k)?.[2] || (k === 'mochila' ? 'O que você tem para vender' : 'Tudo o que está à venda ou pedido')))}"><img src="${esc(imgCatMercado(k, D?.cats?.[k]?.ofertas?.[0]?.item, p))}" alt="" onerror="this.outerHTML='<span>${ic}</span>'">${nome}</button>`).join('');
       if (!D) { lista.innerHTML = '<div class="d">lendo o Mercado…</div>'; return; }
       const linhaItem = (id, direita, sub) => { const i = infoItemMercado(id); return `<div class="it" data-item="${esc(id)}"><img src="${esc(i.img)}" alt="" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"><div class="n">${esc(i.nome)}${sub ? `<small>${sub}</small>` : ''}</div><div class="pr">${direita}</div></div>`; };
       const imgErro = `onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('/itens/','/gemas/')}else this.style.visibility='hidden'"`;
