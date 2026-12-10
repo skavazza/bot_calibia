@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.23
+// @version      2.24
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -5833,9 +5833,13 @@
       ultimate: [['ultimate', 'Ultimate do Abismo'], ['ultimate-espectral', 'Ultimate Espectral'], ['ultimate-natal', 'Golpe de Natal'], ['ultimate-cosmica', 'Ultimate Cósmica']],
       moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal']],
       conjunto: [['astral', 'Conjunto Astral']], // skins de peça: elmo, armadura, calça, botas, arma e mão secundária
+      // skins de arma do Guarda-roupa (animadas); o 3º campo é a classe: a lista mostra só as da classe do herói
+      arma: [['ap-varinha-da-fenix', 'Varinha da Fênix', 'mago'], ['ap-varinha-do-ceu-partido', 'Varinha do Céu Partido', 'mago'], ['ap-cajado-da-constelacao', 'Cajado da Constelação', 'mago'],
+        ['ap-espada-da-geada-eterna', 'Espada da Geada Eterna', 'guerreiro'], ['ap-lamina-do-eclipse', 'Lâmina do Eclipse', 'guerreiro'], ['ap-flamberge-ardente', 'Flamberge Ardente', 'guerreiro'],
+        ['ap-arco-da-aurora-boreal', 'Arco da Aurora Boreal', 'arqueiro'], ['ap-arco-do-corvo-sombrio', 'Arco do Corvo Sombrio', 'arqueiro'], ['ap-besta-runica-dos-anoes', 'Besta Rúnica dos Anões', 'arqueiro']],
     };
     const LUGARES_DO_CONJUNTO = ['arma', 'mao-secundaria', 'cabeca', 'armadura', 'pernas', 'pes'];
-    const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura', conjunto: '🛡️ Peças' };
+    const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura', conjunto: '🛡️ Peças', arma: '🗡️ Arma' };
     const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '1'; } catch { return false; } };
     let oficiais = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_OFICIAIS) || 'null') || {}; } catch { return {}; } })();
     const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
@@ -5859,6 +5863,11 @@
           const classe = p.classe || minhaClasse();
           if (classe) p.aparenciasNosLugares = Object.fromEntries(LUGARES_DO_CONJUNTO.map((l) => [l, `ap-${o.conjunto}-${l}-${classe}`]));
         }
+      }
+      if (o.arma && (!parcial || 'aparenciasNosLugares' in p || 'equipamento' in p)) { // skin da arma: por cima do conjunto
+        const ap = { ...(p.aparenciasNosLugares || {}) };
+        if (o.arma === 'nenhum') delete ap.arma; else ap.arma = o.arma;
+        p.aparenciasNosLugares = ap;
       }
     }
     function mexerNasOficiais(j, aoVivo) {
@@ -5917,8 +5926,8 @@
         secOficiais.innerHTML = `<div class="gp"><h5>🔒 Área protegida</h5><div class="bc-dica">Digite a senha para liberar as skins oficiais do jogo.</div><div class="bc-cf"><input type="password" data-of="senha" placeholder="senha" autocomplete="off" style="flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px"><button type="button" data-of="entrar">Entrar</button></div><div class="bc-dica" data-of="erro" style="color:#e89c9c"></div></div>`;
         return;
       }
-      const sel = (t) => `<div class="bc-cf"><span>${NOMES_OFICIAIS[t]}</span><select data-of-sel="${t}"><option value="">do jogo (o que você usa)</option>${t === 'visual' ? '' : '<option value="nenhum">nenhum</option>'}${OFICIAIS[t].map(([v, n]) => `<option value="${esc(String(v))}"${String(oficiais[t] || '') === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
-      secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura', 'conjunto'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
+      const sel = (t) => `<div class="bc-cf"><span>${NOMES_OFICIAIS[t]}</span><select data-of-sel="${t}"><option value="">do jogo (o que você usa)</option>${t === 'visual' ? '' : '<option value="nenhum">nenhum</option>'}${OFICIAIS[t].filter((x) => !x[2] || !minhaClasse() || x[2] === minhaClasse()).map(([v, n]) => `<option value="${esc(String(v))}"${String(oficiais[t] || '') === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+      secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura', 'conjunto', 'arma'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
       secOficiais.querySelectorAll('[data-of-sel]').forEach((s) => { s.value = String(oficiais[s.dataset.ofSel] || ''); });
     }
     function mudouOficiais(msg) { salvarOficiais(); renderOficiais(); status(msg); recarregarHeroiNaTela(); }
