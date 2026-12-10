@@ -5581,11 +5581,11 @@ A página será recarregada.`)) return;
   const caminhoImg = (u) => { try { const x = new URL(u, location.origin); return x.origin === location.origin && /^\/assets\/.+\.(webp|png|jpe?g|gif|svg)$/i.test(x.pathname) ? x.pathname : null; } catch { return null; } };
   async function juntarImagensDoJogo() {
     const mapa = new Map(); // caminho → { url, nome, pasta, rotulo }
-    const add = (u, rotulo) => {
+    const add = (u, rotulo, skin) => {
       const c = caminhoImg(u); if (!c) return;
-      if (mapa.has(c)) { if (rotulo && !mapa.get(c).rotulo) mapa.get(c).rotulo = rotulo; return; }
+      if (mapa.has(c)) { const x = mapa.get(c); if (rotulo && (skin || !x.rotulo)) x.rotulo = rotulo; if (skin) x.skin = true; return; }
       const partes = c.split('/');
-      mapa.set(c, { url: c, nome: decodeURIComponent(partes.at(-1)), pasta: partes.length > 3 ? partes[2] : 'outros', rotulo: rotulo || '' });
+      mapa.set(c, { url: c, nome: decodeURIComponent(partes.at(-1)), pasta: partes.length > 3 ? partes[2] : 'outros', rotulo: rotulo || '', skin: !!skin || /^\/assets\/(ui\/moldura|efeitos\/ultimate-|itens\/animadas\/|itens\/astral-|mascotes\/)/.test(c) });
     };
     for (const e of performance.getEntriesByType('resource')) add(e.name);
     for (const a of (window.__assetsToDownload || [])) add(a?.url, a?.name);
@@ -5612,11 +5612,37 @@ A página será recarregada.`)) return;
     for (const [id, m] of monstros) if (id) add(`/assets/monstros/${arq(id)}.webp`, m?.nome);
     for (const a of cat?.areas || []) { add(`/assets/cenarios/${arq(a.id)}.webp`, a.nome); add(`/assets/cenarios/${arq(a.id)}-mini.webp`, `${a.nome} (miniatura)`); }
     for (const c of ficha?.chefes || []) add(`/assets/monstros/${arq(c.arte)}.webp`, c.nome);
+    // ✨ skins: o jogo monta esses caminhos na hora (visual, mascote, arma animada, Conjunto Astral, ultimate), então o bot
+    // monta os candidatos pelas listas das Skins oficiais e confere no servidor quais existem (um arquivo que não existe vem como página, não imagem)
+    const cand = [];
+    const CLS = ['guerreiro', 'arqueiro', 'mago'], SEXOS = [['masculino', '♂'], ['feminino', '♀']];
+    const vis = new Map(OFICIAIS.visual.map(([v, n]) => [+v, n]));
+    const maxV = Math.max(...vis.keys(), 0) + 5;
+    for (let v = 1; v <= maxV; v++) for (const c of CLS) for (const [sx, sim] of SEXOS) {
+      const r = `Visual: ${vis.get(v) || 'versão ' + v} · ${c} ${sim}`;
+      cand.push([`/assets/herois/${c}-${sx}-${v}.webp`, r], [`/assets/herois/${c}-${sx}-${v}-rosto.webp`, r + ' (rosto)']);
+    }
+    const monstroDoMascote = {}; // {id:`leao`,nome:l(`Leão`,`Lion`),monstro:`lion`…}: o mascote usa a arte desse monstro
+    for (const m of texto.matchAll(/\{id:`([\w-]+)`,nome:[\w$]+\(`[^`]*`,`[^`]*`\),monstro:`([\w-]+)`/g)) monstroDoMascote[m[1]] = m[2];
+    for (const [id, n] of OFICIAIS.mascote) cand.push([`/assets/mascotes/${id}-voo.webp`, `Mascote: ${n} (voando)`], [`/assets/mascotes/${id}-golpe.webp`, `Mascote: ${n} (golpe)`], [`/assets/monstros/${arq(monstroDoMascote[id] || id)}.webp`, `Mascote: ${n}`]);
+    for (const [id, n] of OFICIAIS.arma) { const a = id.replace(/^ap-/, ''); cand.push([`/assets/itens/${a}.webp`, `Arma: ${n}`], [`/assets/itens/animadas/${a}.webp`, `Arma: ${n} (animada)`], [`/assets/itens/animadas/grande/${a}.webp`, `Arma: ${n} (animada, grande)`]); }
+    for (const c of CLS) for (const l of LUGARES_DO_CONJUNTO) cand.push([`/assets/itens/astral-${l}-${c}.webp`, `Conjunto Astral: ${l.replace('mao-secundaria', 'mão secundária').replace('cabeca', 'cabeça').replace('pes', 'pés')} · ${c}`]);
+    for (const [id, n] of OFICIAIS.ultimate) { const tema = id === 'ultimate' ? 'abismo' : id.replace(/^ultimate-/, ''); for (const c of CLS) cand.push([`/assets/efeitos/ultimate-${tema}-${c}.webp`, `${n} · ${c}`]); }
+    for (const [id, n] of OFICIAIS.moldura) cand.push([`/assets/ui/${id}.webp`, n]);
+    let k = 0;
+    const conferir = async () => {
+      while (k < cand.length) {
+        const [u, r] = cand[k++];
+        if (mapa.has(u)) { add(u, r, true); continue; }
+        try { const h = await fetch(u, { method: 'HEAD' }); if (h.ok && /^image\//.test(h.headers.get('content-type') || '')) add(u, r, true); } catch {}
+      }
+    };
+    await Promise.all(Array.from({ length: 16 }, conferir));
     return [...mapa.values()].sort((a, b) => a.pasta.localeCompare(b.pasta) || a.nome.localeCompare(b.nome));
   }
   const imgsFiltradas = () => {
     const q = filtroImg.q.trim().toLowerCase();
-    return (imagensJogo || []).filter((i) => !i.falhou && (!filtroImg.pasta || i.pasta === filtroImg.pasta) && (!q || i.nome.toLowerCase().includes(q) || i.rotulo.toLowerCase().includes(q)));
+    return (imagensJogo || []).filter((i) => !i.falhou && (!filtroImg.pasta || (filtroImg.pasta === '*skins' ? i.skin : i.pasta === filtroImg.pasta)) && (!q || `${i.nome} ${i.rotulo}${i.skin ? ' skin skins' : ''}`.toLowerCase().includes(q)));
   };
   async function baixarImagem(i) {
     const blob = await (await fetch(i.url)).blob();
@@ -5627,10 +5653,11 @@ A página será recarregada.`)) return;
   function renderImagens() {
     const sec = cfgOrganizada.querySelector('section[data-aba="imagens"]'); if (!sec) return;
     const caixa = sec.querySelector('.ji-lista'), info = sec.querySelector('.ji-info'), sel = sec.querySelector('[data-ji="pasta"]');
-    if (!imagensJogo) { caixa.innerHTML = '<div class="vazio">Procurando as imagens do jogo…</div>'; return; }
+    if (!imagensJogo) { caixa.innerHTML = '<div class="vazio">Procurando as imagens do jogo e conferindo as skins…</div>'; return; }
     const cont = {}; for (const i of imagensJogo) if (!i.falhou) cont[i.pasta] = (cont[i.pasta] || 0) + 1;
     const total = Object.values(cont).reduce((a, b) => a + b, 0);
-    sel.innerHTML = `<option value="">Todas (${total})</option>` + Object.keys(cont).sort((a, b) => (PASTAS_IMG[a] ? 0 : 1) - (PASTAS_IMG[b] ? 0 : 1) || (PASTAS_IMG[a] || a).localeCompare(PASTAS_IMG[b] || b)).map((k) => `<option value="${esc(k)}"${k === filtroImg.pasta ? ' selected' : ''}>${esc(PASTAS_IMG[k] || '📁 ' + k)} (${cont[k]})</option>`).join('');
+    const nSkins = imagensJogo.filter((i) => i.skin && !i.falhou).length;
+    sel.innerHTML = `<option value="">Todas (${total})</option>` + (nSkins ? `<option value="*skins"${filtroImg.pasta === '*skins' ? ' selected' : ''}>✨ Skins (${nSkins})</option>` : '') + Object.keys(cont).sort((a, b) => (PASTAS_IMG[a] ? 0 : 1) - (PASTAS_IMG[b] ? 0 : 1) || (PASTAS_IMG[a] || a).localeCompare(PASTAS_IMG[b] || b)).map((k) => `<option value="${esc(k)}"${k === filtroImg.pasta ? ' selected' : ''}>${esc(PASTAS_IMG[k] || '📁 ' + k)} (${cont[k]})</option>`).join('');
     const lista = imgsFiltradas();
     const bt = sec.querySelector('[data-ji="todas"]');
     bt.textContent = Date.now() < confirmarImgAte ? `Confirmar: baixar ${lista.length}?` : `📥 Baixar ${lista.length}`;
