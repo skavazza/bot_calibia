@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      MIT
-// @version      2.20
+// @version      2.21
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -764,6 +764,7 @@
       if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
       if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
       if (tarefas.chave.ligada && faltaChave?.area && !manualAtiva() && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // 🗝️ bot de chaves: sai da cidade para caçar o espólio que falta
+      if (Date.now() - fimTarefaBot < 20000) return false; // acabou de trocar pelo servidor: a tela do jogo leva uns segundos para mostrar
       return estaCacando() && lugarAtual() !== areaAlvo();
     };
 
@@ -832,11 +833,54 @@
       return textoTela() || document.body.innerText;
     }
 
+    // 📡 ações pelo servidor: as mesmas chamadas que os botões do jogo fazem (sem abrir telas)
+    async function postJogo(caminho, corpo) {
+      const id = idPersonagem();
+      if (!id) throw new Error('herói não identificado');
+      const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/${caminho}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: corpo ? JSON.stringify(corpo) : undefined });
+      const j = await r.json().catch(() => null);
+      estadoJogo = null; // o estado do herói mudou
+      if (!r.ok) throw new Error(j?.error?.message || j?.message || `o jogo recusou (${r.status})`);
+      return j;
+    }
+    const getJogo = (caminho) => { const id = idPersonagem(); return id ? lerJson(`/api/v1/personagens/${encodeURIComponent(id)}/${caminho}`) : Promise.resolve(null); };
+    // espera a masmorra/luta que o bot começou pelo servidor terminar (naDungeon volta a false)
+    async function esperarDungeonPelaApi() {
+      const fim = Date.now() + CONFIG.lutaMaxMin * 60000;
+      await sleep(4000);
+      for (;;) {
+        const p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+        if (p && !p.naDungeon) return p;
+        if (Date.now() > fim) throw new Error('a luta passou do tempo máximo');
+        await sleep(5000);
+      }
+    }
+    // 📡 caça na área pelo servidor (caca/sair + caca/iniciar, como o botão "Trocar para esta área").
+    // false = não deu para saber o id da área (usa a tela); erro do jogo = exceção com a mensagem dele.
+    async function cacarPelaApi(alvo) {
+      const area = (await lerCatalogo().catch(() => null))?.areas?.find((a) => a.nome === alvo);
+      if (!area) return false;
+      const est = await lerEstadoDoJogo(0);
+      const p = est?.personagem;
+      if (!p) return false;
+      if (p.naDungeon || est.caca?.dungeon) throw new Error('o herói está numa masmorra/luta');
+      if (est.caca && !est.caca.dungeon && est.caca.areaId === area.id) return true;
+      if (est.caca) await postJogo('caca/sair');
+      const j = await postJogo('caca/iniciar', { areaId: area.id });
+      if (j?.caca?.areaId !== area.id) throw new Error(`o jogo não começou a caça em ${alvo}`);
+      return true;
+    }
+
     // põe o herói caçando na área certa (área do contrato ou a sua de sempre)
     async function garantirCaca() {
       const alvo = areaAlvo();
       await fecharResultados();
       if (!alvo) { retomarCaca = false; persistir(); return; }
+      if (await cacarPelaApi(alvo)) {
+        retomarCaca = false; areaDoBot = alvo === areaCaca ? null : alvo; ultimoLugarVisto = alvo; persistir();
+        if (lugarAtual() !== alvo) status(`caçando em ${alvo}`);
+        return;
+      }
       if (estaCacando() && lugarAtual() === alvo) { retomarCaca = false; persistir(); return; }
       g('aba-mapa')?.click();
       await sleep(400);
@@ -1038,6 +1082,9 @@
         const m = masmorrasConhecidas.find((x) => x.nome === nome);
         return `${nome.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '')}: nada para entregar (${m ? `${m.entregues}/${m.total}` : '—'})`;
       }
+      // 📡 entrega pelo servidor (o botão "Entregar" da tela da chave); a tela só quando falta aprender a área de um espólio
+      const did = idApiDaMasmorra(nome) || (await carregarFichaDoJogo().catch(() => null))?.dungeons?.find((d) => d.nome === nome)?.id;
+      if (did && p && faltaChaveSemArea?.masmorra !== nome) return entregarChavePelaApi(nome, did, p);
       status(`indo no Tom (${nome})…`);
       await abrirTelaDaChave(nome);
       try { guardarAreasDaTelaDaChave(nome); } catch (e) { console.error('[bot-calibia]', e); }
@@ -1071,6 +1118,35 @@
       if (feitas) return `${curto}: fez ${feitas} chave${feitas > 1 ? 's' : ''} 🗝️`;
       if (entregas) return `${curto}: entregou ${entregas}x (${info.progresso})`;
       return `${curto}: nada para entregar (${info.progresso})`;
+    }
+
+    async function entregarChavePelaApi(nome, did, p) {
+      const curto = nome.replace(/^(Masmorra d[aoe]s? |Ruínas de |Salões dos |Torre d[oa] |Cidadela d[oa] )/, '');
+      const itemChave = fichaJogo?.dungeons?.find((d) => d.id === did)?.chave?.id || itemDaChave(masmorrasConhecidas.find((m) => m.nome === nome));
+      const antes = +p.bolsa?.[itemChave] || 0;
+      status(`🗝️ entregando ao Tom (${curto})…`);
+      let entregas = 0, ultimo = JSON.stringify([p.dungeons?.[did]?.encomenda, antes]), depois = p, erro = '';
+      for (let i = 0; i < 20; i++) {
+        let j;
+        try { j = await postJogo(`dungeons/${encodeURIComponent(did)}/encomenda`); } catch (e) { erro = e.message; break; }
+        depois = j?.personagem || j || depois;
+        const agora = JSON.stringify([depois?.dungeons?.[did]?.encomenda, +depois?.bolsa?.[itemChave] || 0]);
+        if (agora === ultimo) break; // nada mudou: não há mais o que entregar
+        ultimo = agora; entregas++;
+        if (chaveTemEntrega(nome, depois) === false) break;
+        await sleep(600);
+      }
+      const pAtual = (await lerEstadoDoJogo(0).catch(() => null))?.personagem || depois;
+      sincronizarChaves(pAtual);
+      const qtd = +pAtual?.bolsa?.[itemChave] || 0, feitas = Math.max(0, qtd - antes);
+      stats.chaves += feitas;
+      const m = masmorrasConhecidas.find((x) => x.nome === nome);
+      if (nome === CONFIG.masmorra) { stats.chavesNaMochila = qtd; if (m) stats.progresso = `${m.entregues}/${m.total}`; }
+      persistir();
+      const prog = m ? `${m.entregues}/${m.total}` : '—';
+      if (feitas) return `${curto}: fez ${feitas} chave${feitas > 1 ? 's' : ''} 🗝️`;
+      if (entregas) return `${curto}: entregou (${prog})`;
+      return `${curto}: nada para entregar (${erro || prog})`;
     }
 
     // ---------- VENDA ----------
@@ -1399,7 +1475,42 @@
       await entrarNaMasmorra(id);
     }
 
+    // 📡 masmorra pelo servidor: GET dungeons/{id}?modo= diz o motivo quando não dá (sem chave, sem Marcas, modo travado,
+    // Domínio completo…); POST dungeons/{id}/entrar entra. A vitória vem do contador do próprio jogo (dungeons[id].vitorias).
     async function entrarNaMasmorra(id) {
+      const did = String(id).replace(/^masmorra-/, '');
+      const nomeM = dungeonsConhecidas.find((d) => d.id === id)?.nome || fichaJogo?.dungeons?.find((d) => d.id === did)?.nome || 'masmorra';
+      const MODOS = ['normal', 'dificil', 'pesadelo'];
+      const pref = MODOS.includes(modoDe(id)) ? modoDe(id) : 'normal', ip = MODOS.indexOf(pref);
+      const ordem = [pref, ...MODOS.slice(ip + 1), ...MODOS.slice(0, ip).reverse()]; // o escolhido; se completo/travado, sobe; senão desce
+      let modo = null, primeiroMotivo = '';
+      for (const m of ordem) {
+        const info = await getJogo(`dungeons/${encodeURIComponent(did)}${m === 'normal' ? '' : `?modo=${m}`}`).catch(() => null);
+        if (!info) throw new Error('o jogo não respondeu sobre a masmorra');
+        if (!info.motivo) { modo = m; break; }
+        primeiroMotivo = primeiroMotivo || info.motivo;
+        if (!/dom[ií]nio|modo|dif[ií]cil|pesadelo|libera|desbloque|complet/i.test(info.motivo)) break; // sem chave, sem Marcas, nível…: vale para todos os modos
+      }
+      if (!modo) { status(`masmorra (${nomeM}): ${primeiroMotivo || 'não dá para entrar agora'}`); return; }
+      const p0 = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+      const itemChave = fichaJogo?.dungeons?.find((d) => d.id === did)?.chave?.id;
+      const chaves = itemChave && p0?.bolsa ? +p0.bolsa[itemChave] || 0 : chavesDe(id);
+      if (chaves !== undefined) { stats.chavesMasmorra = chaves; render(); }
+      if (chaves !== undefined && chaves <= CONFIG.chavesDeReserva) { status(`masmorra: sem chaves (${chaves})`); return; }
+      const vitAntes = +p0?.dungeons?.[did]?.vitorias || 0;
+      retomarCaca = true; persistir();
+      await postJogo(`dungeons/${encodeURIComponent(did)}/entrar${modo === 'normal' ? '' : `?modo=${modo}`}`);
+      status(`na ${nomeM} (${modo})…`); render();
+      const p = await esperarDungeonPelaApi();
+      stats.masmorras++;
+      if (chaves !== undefined) stats.chavesMasmorra = Math.max(0, chaves - 1);
+      sincronizarChaves(p);
+      if ((+p.dungeons?.[did]?.vitorias || 0) > vitAntes) { stats.vitorias++; status(`masmorra: vitória na ${nomeM}! 🏆`); }
+      else { stats.derrotas++; aposDerrota(id, modo); }
+      persistir();
+      await sleep(1500); await fecharResultados();
+    }
+    async function entrarNaMasmorraPelaTela(id) {
       g('aba-mapa')?.click();
       await sleep(400);
       await sairDeSubtelas();
@@ -1503,8 +1614,82 @@
 
     const acaoLivre = (a) => clicavel(a) && !a.classList.contains('botao--falta');
 
+    // 📡 contratos pelo servidor: a lista de chefes vem do próprio jogo; aceitar, entregar e lutar são as chamadas
+    // dos botões do Tom (chefes/{id}/aceitar, chefes/{id}/entregar) e a luta é a "masmorra" chefe-{id}.
+    async function cuidarContratoPelaApi() {
+      const lista = (await carregarFichaDoJogo().catch(() => null))?.chefes;
+      let p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+      if (!lista?.length || !p?.chefes) return false; // sem os dados do jogo: usa a tela
+      if (p.naDungeon) return true;
+      const cat = await lerCatalogo().catch(() => null);
+      const nomeArea = (a) => cat?.areas?.find((x) => x.id === a)?.nome || a;
+      // prêmio de chefe/masmorra esperando espaço na mochila
+      if (Object.values(p.chefes).some((c) => Object.keys(c?.pendentes || {}).length) || Object.values(p.dungeons || {}).some((d) => Object.keys(d?.pendentes || {}).length)) {
+        try { await postJogo('dungeons/premio'); status('contrato: pegou o prêmio que esperava espaço'); p = (await lerEstadoDoJogo(0))?.personagem || p; } catch (e) { status(`contrato: prêmio esperando (${e.message})`); }
+      }
+      const nv = +p.nivel || meuNivel();
+      const situacao = (c) => {
+        const k = p.chefes[c.id]?.contrato;
+        if (!k) return 'Sem contrato';
+        const ped = k.pedido || c.contrato || {};
+        if ((k.abates || 0) < (ped.abates || 0)) return `${fmt(k.abates || 0)}/${fmt(ped.abates)} abates`;
+        const falta = (ped.espolios || []).reduce((t, e) => t + Math.max(0, e.quantidade - (k.entregues?.[e.item] || 0)), 0);
+        return falta ? `faltam ${falta} espólios` : 'Pronto para lutar';
+      };
+      guardarChefes(lista.map((c) => ({ nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: situacao(c), img: `/assets/monstros/${c.arte}.webp`, bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!p.chefes[c.id]?.contrato })));
+      let alvo = lista.find((c) => p.chefes[c.id]?.contrato);
+      if (!alvo) {
+        const podeFazer = (c) => p.chefes[c.id] && c.nivelMinimo <= nv;
+        const doDia = CONFIG.chefeDoDia ? lista.find((c) => c.id === p.doDia?.chefe && podeFazer(c)) : null;
+        const marcados = lista.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.nivelMinimo - a.nivelMinimo);
+        const i = marcados.findIndex((c) => c.nome === ultimoChefe);
+        alvo = doDia || (marcados.length ? marcados[(i + 1) % marcados.length] : null);
+        if (!alvo) {
+          contrato = null; persistir();
+          stats.contratoTxt = chefesMarcados.length ? 'nenhum marcado disponível' : CONFIG.chefeDoDia ? 'chefe do dia acima do nível' : 'nenhum chefe marcado';
+          status(`contrato: nada para fazer${chefesMarcados.length ? '' : ' (marque chefes no painel)'}`);
+          return true;
+        }
+        try { await postJogo(`chefes/${encodeURIComponent(alvo.id)}/aceitar`); status(`contrato aceito: ${alvo.nome}`); }
+        catch (e) { status(`contrato: não deu para aceitar ${alvo.nome} (${e.message})`); ultimoChefe = alvo.nome; persistir(); return true; }
+        p = (await lerEstadoDoJogo(0))?.personagem || p;
+      }
+      // entrega o que der (espólios da mochila; os abates o jogo conta sozinho)
+      for (let i = 0; i < 5; i++) {
+        const antes = JSON.stringify(p.chefes[alvo.id]?.contrato?.entregues || {});
+        try { await postJogo(`chefes/${encodeURIComponent(alvo.id)}/entregar`); } catch { break; }
+        p = (await lerEstadoDoJogo(0))?.personagem || p;
+        if (JSON.stringify(p.chefes[alvo.id]?.contrato?.entregues || {}) === antes) break;
+      }
+      const k = p.chefes[alvo.id]?.contrato, ped = k?.pedido || alvo.contrato || {};
+      const faltam = (ped.espolios || []).filter((e) => (k?.entregues?.[e.item] || 0) < e.quantidade).map((e) => nomeDoEspolio(e.item));
+      const info = await getJogo(`dungeons/chefe-${encodeURIComponent(alvo.id)}`).catch(() => null);
+      const lutaPronta = !!(k && info && !info.motivo);
+      contrato = { chefe: alvo.nome, area: nomeArea(alvo.area), abatesOk: (k?.abates || 0) >= (ped.abates || 0), espolios: faltam, lutaPronta };
+      stats.contratoTxt = ped.abates ? `${alvo.nome} ${fmt(k?.abates || 0)}/${fmt(ped.abates)}` : alvo.nome;
+      persistir(); render();
+      if (!lutaPronta) {
+        status(`contrato ${alvo.nome}: ${ped.abates ? `${fmt(k?.abates || 0)}/${fmt(ped.abates)} abates` : ''}${faltam.length ? ` · faltam ${faltam.join(', ')}` : ''}${info?.motivo && !faltam.length && contrato.abatesOk ? ` · ${info.motivo}` : ''}`);
+        return true;
+      }
+      // tudo pronto: luta com o chefe
+      status(`lutando com ${alvo.nome}…`);
+      const vitAntes = +p.chefes[alvo.id]?.vitorias || 0;
+      retomarCaca = true; persistir();
+      await postJogo(`dungeons/chefe-${encodeURIComponent(alvo.id)}/entrar`);
+      const pf = await esperarDungeonPelaApi();
+      if ((+pf.chefes?.[alvo.id]?.vitorias || 0) > vitAntes) { stats.chefes++; status(`venceu ${alvo.nome}! 👹🏆`); avisar('👹 Chefe vencido', `Você venceu ${alvo.nome}!`); }
+      else { status(`perdeu para ${alvo.nome}`); avisar('👹 Derrota para o chefe', `Perdeu para ${alvo.nome}`); }
+      ultimoChefe = alvo.nome; contrato = null; stats.contratoTxt = '—';
+      tarefas.contrato.logo = true; // já pega o próximo contrato
+      persistir();
+      await sleep(1500); await fecharResultados();
+      return true;
+    }
+
     async function cuidarContrato() {
       if (emLuta()) return;
+      if (await cuidarContratoPelaApi()) return;
       status('contrato: indo no Tom…');
       await abrirContratos();
       const chefes = $$('.chefe-linha').filter(visivel).map(lerLinhaChefe);
@@ -1993,6 +2178,12 @@
       }
     }
     async function lerChefes() {
+      const lista = (await carregarFichaDoJogo().catch(() => null))?.chefes, p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+      if (lista?.length && p?.chefes) {
+        const cat = await lerCatalogo().catch(() => null), nomeArea = (a) => cat?.areas?.find((x) => x.id === a)?.nome || a;
+        guardarChefes(lista.map((c) => { const k = p.chefes[c.id]?.contrato, ped = k?.pedido || c.contrato || {}; return { nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: !k ? 'Sem contrato' : (k.abates || 0) < (ped.abates || 0) ? `${fmt(k.abates || 0)}/${fmt(ped.abates)} abates` : 'contrato ativo', img: `/assets/monstros/${c.arte}.webp`, bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!k }; }));
+        status('contratos: atualizados pelo servidor'); return;
+      }
       status('contratos: lendo…');
       await abrirContratos();
       guardarChefes($$('.chefe-linha').filter(visivel).map(lerLinhaChefe));
@@ -2309,6 +2500,15 @@
       return faltam.some((r) => (p.bolsa[r.item] || 0) > 0);
     }
     async function lerChaves() {
+      const ds = (await carregarFichaDoJogo().catch(() => null))?.dungeons, p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+      if (ds?.length && p?.dungeons && p.bolsa) {
+        guardarMasmorras(ds.filter((d) => d.chave?.id).map((d) => {
+          const e = p.dungeons[d.id], rec = e?.receita || d.chave.receita || [];
+          return { nome: d.nome, chave: d.chave.nome, img: `/assets/itens/${d.chave.id}.webp`, qtd: +p.bolsa[d.chave.id] || 0, entregues: rec.reduce((s, r) => s + Math.min(r.quantidade, e?.encomenda?.[r.item] || 0), 0), total: rec.reduce((s, r) => s + r.quantidade, 0) };
+        }));
+        if (!dungeonsConhecidas.length) { dungeonsConhecidas = ds.map((d) => ({ id: 'masmorra-' + d.id, nome: d.nome, img: '', nivel: d.nivelMinimo, linha: '', vitorias: +p.dungeons[d.id]?.vitorias || 0, selos: [], fechada: false, chega: '' })); persistir(); }
+        status('chaves: atualizadas pelo servidor'); return;
+      }
       status('chaves: lendo…');
       await abrirListaDeChaves();
       guardarMasmorras($$('.linha-encomenda').filter(visivel).map(lerLinhaEncomenda));
@@ -4363,7 +4563,10 @@
           const M = await import(url);
           const R = M[mapa[nR]], tz = M[mapa[nTz]], especialDoTom = nTom && typeof M[mapa[nTom]] === 'function' ? M[mapa[nTom]] : null;
           if (!R || typeof tz !== 'function') throw new Error('formato mudou');
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu };
+          const lista = (ok) => Object.values(M).find((v) => Array.isArray(v) && v.length > 3 && v[0] && typeof v[0] === 'object' && ok(v[0])) || null;
+          const chefes = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.contrato && x.premio && x.area); // chefes do Tom
+          const dungeons = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.chave?.receita);          // masmorras e as chaves delas
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
