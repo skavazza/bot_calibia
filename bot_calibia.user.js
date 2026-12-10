@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.30
+// @version      2.31
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1413,6 +1413,8 @@
       return { linha, nome, raridade, qtd, travado };
     }
 
+    // o que o bot nunca vende nem doa sozinho: os protegidos, os do contrato, as entregas do Grupo e os espólios das chaves
+    const protegidosDoBot = () => new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => String(n).toLowerCase()));
     // 📡 vende ao Tom pelo servidor, a mesma chamada que a tela dele faz (POST /tom/vender {itens:[{item, quantidade}]}).
     // A raridade vem da lista de itens do jogo; os protegidos são comparados pelo id e pelo nome do jogo.
     // Devolve null se não deu para usar a API (aí vende pela tela, como antes).
@@ -1424,7 +1426,7 @@
       if (!p?.bolsa) return null;
       if (p.naDungeon) { status('espólios: na masmorra não dá — vendo quando sair'); return []; }
       const R = F.R, travados = new Set(p.itensTravados || []), presos = p.mercado?.travados || {};
-      const protegidos = new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => String(n).toLowerCase()));
+      const protegidos = protegidosDoBot();
       const alvos = [];
       for (const [item, q0] of Object.entries(p.bolsa)) {
         const d = R[item], qtd = (+q0 || 0) - (+presos[item] || 0);
@@ -2056,6 +2058,7 @@
       <style>
         .jt{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
         .jt .tela__conteudo{height:auto;min-height:0;overflow:visible}
+        .jt .painel--conteudo{overflow:visible;max-height:none}
         .jt .titulo-tela{cursor:move;user-select:none}
         .jt .jt-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}
         .jt .jt-x:hover{color:#ffd36b}
@@ -2068,6 +2071,9 @@
         .jt .jt-chaves{display:flex;flex-direction:column;gap:calc(4 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}
         .jt .jt-ch{display:flex;align-items:center;gap:calc(10 * var(--px));font-size:calc(26 * var(--px));padding:calc(4 * var(--px)) calc(12 * var(--px));background:#0005;border-radius:calc(10 * var(--px))}
         .jt .jt-ch img{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated}
+        .jt .jt-filtros{display:flex;gap:calc(6 * var(--px));margin:calc(6 * var(--px)) 0}.jt .jt-filtros .botao{flex:1}.jt .jt-filtros .botao.on{filter:brightness(1.35);outline:2px solid #ffd36b}
+        .jt .jt-bancada{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;gap:calc(6 * var(--px));margin-top:calc(8 * var(--px))}.jt .jt-bancada .bancada__acao{width:100%}.jt .jt-conf{display:flex;gap:calc(8 * var(--px))}.jt .jt-conf .botao{flex:1}
+        .jt .jt-aviso{font-size:calc(24 * var(--px));line-height:1.2}.jt .jt-tag{color:#ffb347}.jt .jt-proc{color:#7dff9a}.jt .linha-espolio:disabled{opacity:.45;cursor:default}
         .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
       </style>
       <div class="jt"><main class="tela__conteudo tela__conteudo--paineis">
@@ -2075,9 +2081,10 @@
         <div class="npc-faixa"><img class="npc-faixa__retrato" alt="Tom" src="${IMG_TOM}"><div class="npc-faixa__balao texto-contornado"><span class="npc-faixa__nome">Bot Calibia</span><span class="npc-faixa__fala" data-jt="status">—</span><span class="npc-faixa__ver-mais" data-jt="lido"></span></div></div>
         <section class="painel painel--conteudo servicos">
           <div class="procurados procurados--balao texto-contornado"><div class="procurados__texto"><span class="procurados__titulo">Procurados da semana</span><span class="procurados__sub" data-jt="procTroca">valem ×2</span></div><div class="procurados__lista" data-jt="procurados"></div></div>
-          <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Espólios</h3>
-            ${cartaoTom('espolios', location.origin + '/assets/itens/pele-de-lobo.webp', 'Vender espólios', 'O bot vende agora as raridades marcadas no painel')}
-            ${cartaoTom('colecao', location.origin + '/assets/itens/garra-de-urso.webp', 'Doar à coleção', 'O bot doa os espólios que a coleção ainda aceita')}
+          <div data-jt="escolha" style="display:none"></div>
+          <div data-jt="servicos"><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Espólios</h3>
+            ${cartaoTom('espolios', location.origin + '/assets/itens/pele-de-lobo.webp', 'Vender espólios', 'Escolha o que vender ao Tom por Marcas')}
+            ${cartaoTom('colecao', location.origin + '/assets/itens/garra-de-urso.webp', 'Doar à coleção', 'Escolha o que doar: cada um dá troféus')}
           </div>
           <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Encomendas</h3>
             ${cartaoTom('contrato', location.origin + '/assets/monstros/orc-berserker.webp', 'Contrato de chefe', 'sem contrato')}
@@ -2087,7 +2094,7 @@
           </div>
           <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>
             ${cartaoTom('abrir', IMG_TOM, 'Abrir o Tom no jogo', 'Vai para a tela do Tom, com a Loja das Marcas e as Recompensas')}
-          </div>
+          </div></div>
         </section>
       </main></div>`;
 
@@ -2176,6 +2183,8 @@
         if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
       }
       for (const b of raiz.querySelectorAll('button[data-jt]')) b.addEventListener('click', () => acaoJanelaTom(b.dataset.jt));
+      raiz.addEventListener('click', cliqueEscolhaTom);
+      escolhaTom = null;
       lerTomPelaApi(0);
     }
     function fecharJanelaTom() {
@@ -2186,7 +2195,8 @@
     async function acaoJanelaTom(acao) {
       if (acao === 'fechar') return fecharJanelaTom();
       if (acao === 'abrir') return abrirTomNoJogo();
-      if (acao === 'atualizar') return lerTomPelaApi(0); // lê da API, sem abrir telas
+      if (acao === 'atualizar') { if (escolhaTom) carregarEscolhaTom(); return lerTomPelaApi(0); } // lê da API, sem abrir telas
+      if (acao === 'espolios' || acao === 'colecao') return abrirEscolhaTom(acao === 'espolios' ? 'vender' : 'doar');
       if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
       const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, contrato: api.contratoAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
       await fns[acao]?.();
@@ -2257,7 +2267,129 @@
       if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
       troca('[data-jt="lido"]', t ? `lido do jogo às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : 'lendo do jogo…');
       troca('[data-jt="status"]', el('.bc-status')?.textContent || '—');
-      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && b.dataset.jt !== 'abrir';
+      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && !['abrir', 'espolios', 'colecao'].includes(b.dataset.jt);
+      renderEscolhaTom();
+    }
+    // 🦴 escolher o que vender ao Tom ou doar à coleção, na própria janela do Tom, como a tela do jogo:
+    // a lista dos espólios da mochila (imagem, raridade, quantos, Marcas de cada um ou quanto a coleção aceita),
+    // filtros por raridade, Marcar os comuns / todos / como o bot, e a confirmação. Vende por POST tom/vender e doa por POST tom/doar.
+    let escolhaTom = null; // { modo: 'vender'|'doar', lista, marcados:Set, filtro, confirmar, msg, carregando, enviando }
+    const RARIDADES_TOM = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro' };
+    function abrirEscolhaTom(modo) {
+      escolhaTom = { modo, lista: null, marcados: new Set(), filtro: '', confirmar: false, msg: '', carregando: false, enviando: false };
+      const R = janelaTom?.raiz; if (R) (R.querySelector('[data-jt="escolha"]') || {}).scrollTop = 0;
+      renderJanelaTom(); carregarEscolhaTom();
+    }
+    async function carregarEscolhaTom() {
+      const E = escolhaTom; if (!E) return;
+      E.carregando = true; renderEscolhaTom();
+      try {
+        const F = await carregarFichaDoJogo(), p = (await lerEstadoDoJogo(0))?.personagem;
+        if (!F?.R || !p?.bolsa) throw new Error('não deu para ler a mochila');
+        if (E.modo === 'doar' && !F.bronzeColecao) throw new Error('não consegui ler a lista da coleção do jogo');
+        const R = F.R, travados = new Set(p.itensTravados || []), presos = p.mercado?.travados || {}, proc = p.procurados?.itens || [], prot = protegidosDoBot(), ouro = F.etapasTrofeu?.ouro || 2.5;
+        const lista = [];
+        for (const [item, q0] of Object.entries(p.bolsa)) {
+          const d = R[item], qtd = (+q0 || 0) - (+presos[item] || 0);
+          if (!d || d.tipo !== 'colecionavel' || qtd <= 0) continue;
+          let especial = false; try { especial = !!F.especialDoTom?.(item); } catch {}
+          const raridade = d.raridade === 'raro' || d.raridade === 'incomum' ? d.raridade : 'comum';
+          const e = { item, nome: d.nome || nomeDoEspolio(item), raridade, qtd, travado: travados.has(item), protegido: prot.has(item) || prot.has(String(d.nome || '').toLowerCase()), procurado: proc.includes(item) };
+          if (E.modo === 'vender') {
+            if (especial) continue; // o jogo não deixa vender esses ao Tom
+            e.marcas = (d.marcas ?? Math.max(1, Math.round((d.precoVenda ?? 1) / 10))) * (e.procurado ? 2 : 1);
+            e.leva = qtd;
+          } else {
+            const bronze = F.bronzeColecao[item]; if (!bronze) continue;
+            const aceita = Math.ceil(bronze * ouro) - (+p.colecao?.[item] || 0); if (aceita <= 0) continue;
+            e.aceita = aceita; e.leva = Math.min(qtd, aceita);
+          }
+          lista.push(e);
+        }
+        const ordemR = { raro: 0, incomum: 1, comum: 2 };
+        lista.sort((a, b) => (a.travado - b.travado) || (b.procurado - a.procurado) || ordemR[a.raridade] - ordemR[b.raridade] || (b.marcas || 0) - (a.marcas || 0) || a.nome.localeCompare(b.nome, 'pt'));
+        E.lista = lista; E.marcas = +p.marcas || 0;
+        for (const id of [...E.marcados]) if (!lista.some((x) => x.item === id && !x.travado)) E.marcados.delete(id);
+      } catch (e) { E.lista = E.lista || []; E.msg = '❌ ' + e.message; }
+      E.carregando = false; renderEscolhaTom();
+    }
+    function renderEscolhaTom() {
+      const R = janelaTom?.raiz; if (!R) return;
+      const box = R.querySelector('[data-jt="escolha"]'), serv = R.querySelector('[data-jt="servicos"]'), procBox = R.querySelector('.procurados');
+      const E = escolhaTom;
+      if (box) box.style.display = E ? '' : 'none';
+      if (serv) serv.style.display = E ? 'none' : '';
+      if (procBox) procBox.style.display = E?.modo === 'doar' ? 'none' : '';
+      const tit = R.querySelector('.titulo-tela__texto'); if (tit) tit.textContent = E ? (E.modo === 'vender' ? 'Vender espólios' : 'Coleção de espólios') : 'Tom';
+      if (!E || !box) return;
+      const vender = E.modo === 'vender', marca = `<img alt="marcas" src="${location.origin}/assets/ui/marca.webp">`;
+      const vis = (E.lista || []).filter((x) => !E.filtro || x.raridade === E.filtro);
+      const sel = (E.lista || []).filter((x) => E.marcados.has(x.item));
+      const qtd = sel.reduce((t, x) => t + x.leva, 0), marcas = sel.reduce((t, x) => t + x.leva * (x.marcas || 0), 0);
+      const nRaras = sel.filter((x) => x.raridade !== 'comum').length, nProt = sel.filter((x) => x.protegido).length;
+      let h = `<div class="oficina__topo oficina__topo--linha"><button type="button" class="botao botao--secundario botao--pequeno" data-jte="voltar">‹ Voltar</button><span class="oficina__rotulo">${vender ? 'Toque no que quer vender' : 'Toque no que quer doar'}</span></div>`;
+      h += `<div class="jt-filtros">${[['', 'Todos'], ['comum', 'Comuns'], ['incomum', 'Incomuns'], ['raro', 'Raros']].map(([k, n]) => `<button type="button" class="botao botao--secundario botao--pequeno${E.filtro === k ? ' on' : ''}" data-jte-f="${k}">${n} (${(E.lista || []).filter((x) => !k || x.raridade === k).length})</button>`).join('')}</div>`;
+      h += `<div class="oficina__topo"><span class="oficina__rotulo">Seus espólios</span></div><div class="jt-filtros jt-marcar">${sel.length ? '<button type="button" class="botao botao--secundario botao--pequeno oficina__marcar" data-jte="desmarcar">Desmarcar</button>' : ''}<button type="button" class="botao botao--secundario botao--pequeno oficina__marcar" data-jte="comuns">Marcar os comuns</button><button type="button" class="botao botao--secundario botao--pequeno oficina__marcar" data-jte="todos">Marcar todos</button><button type="button" class="botao botao--secundario botao--pequeno oficina__marcar" data-jte="bot" title="${vender ? 'Marca o que o bot venderia: as raridades marcadas no painel, sem os protegidos' : 'Marca o que o bot doaria: tudo o que a coleção aceita, sem os protegidos'}">🤖 Como o bot</button></div>`;
+      if (E.carregando && !E.lista) h += '<div class="procurados__sub">lendo a mochila…</div>';
+      else if (!vis.length) h += `<div class="procurados__sub">${E.lista?.length ? 'nenhum espólio desta raridade' : vender ? 'nenhum espólio para vender na mochila' : 'nenhum espólio da mochila que a coleção ainda aceita'}</div>`;
+      else h += `<div class="lista-espolios" role="listbox">${vis.map((x) => {
+        const on = E.marcados.has(x.item);
+        const sub = `<span class="linha-espolio__raridade--${x.raridade}">${RARIDADES_TOM[x.raridade]} · </span>${x.travado ? 'Travado · destrave na Mochila' : `${fmt(x.qtd)} na mochila`}${x.procurado && vender ? ' · <span class="jt-proc">procurado ×2</span>' : ''}${x.protegido ? ' · <span class="jt-tag" title="O bot guarda este espólio (protegido, contrato, Grupo ou chave)">🛡️ o bot guarda</span>' : ''}`;
+        const preco = vender ? `<span class="em-marcas">${fmt(x.marcas)} ${marca}</span><span class="linha-espolio__cada">cada</span>` : `<span class="linha-espolio__cada">aceita ${fmt(x.aceita)}</span>`;
+        return `<button type="button" role="option" aria-selected="${on}" class="linha-espolio${on ? ' linha-espolio--marcada' : ''}" data-jte-item="${esc(x.item)}"${x.travado ? ' disabled' : ''}><span class="slot slot--${x.raridade} slot--mini" title="${esc(x.nome)}"><img alt="" src="${esc(imgItemJogo(x.item))}"><span class="slot__raridade" aria-hidden="true"></span></span><span class="linha-espolio__texto"><span class="linha-espolio__nome">${esc(x.nome)}</span><span class="linha-espolio__sub">${sub}</span></span><span class="linha-espolio__preco">${preco}</span><span class="linha-espolio__caixa" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
+      }).join('')}</div>`;
+      const aviso = [nRaras ? `${nRaras === 1 ? '1 marcado é incomum ou raro' : `${nRaras} marcados são incomuns ou raros`}: servem para chaves e contratos.` : '', nProt ? `${nProt === 1 ? '1 marcado' : `${nProt} marcados`} o bot guarda (🛡️).` : ''].filter(Boolean).join(' ');
+      h += '<div class="painel bancada mesa texto-contornado jt-bancada">';
+      if (E.msg) h += `<div class="jt-aviso">${esc(E.msg)}</div>`;
+      if (E.confirmar && sel.length) {
+        h += `<div class="jt-aviso">${vender ? `Vender ${fmt(qtd)} espólios (${sel.length} tipos) ao Tom por cerca de ${fmt(marcas)} Marcas?` : `Doar ${fmt(qtd)} espólios (${sel.length} tipos) à coleção? Espólio doado não vale Marcas.`}${aviso ? ' ' + aviso : ''}</div><div class="jt-conf"><button type="button" class="botao botao--secundario" data-jte="cancelar">Cancelar</button><button type="button" class="botao" data-jte="confirmar"${E.enviando ? ' disabled' : ''}>${E.enviando ? (vender ? 'Vendendo…' : 'Doando…') : vender ? 'Vender' : 'Doar'}</button></div>`;
+      } else {
+        if (aviso) h += `<div class="jt-aviso">⚠️ ${esc(aviso)}</div>`;
+        h += `<button type="button" class="botao bancada__acao${sel.length ? '' : ' botao--falta'}" data-jte="acao"${sel.length ? '' : ' disabled'}>${sel.length ? (vender ? `Vender ${fmt(qtd)} · ${fmt(marcas)} ${marca}` : `Doar ${fmt(qtd)}`) : vender ? 'Marque o que vender' : 'Marque o que doar'}</button>`;
+      }
+      h += '</div>';
+      if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+    }
+    function cliqueEscolhaTom(ev) {
+      const E = escolhaTom; if (!E) return;
+      const b = ev.target.closest('[data-jte],[data-jte-f],[data-jte-item]'); if (!b || b.disabled) return;
+      const livres = () => (E.lista || []).filter((x) => !x.travado && (!E.filtro || x.raridade === E.filtro));
+      const mudou = () => { E.confirmar = false; E.msg = ''; renderEscolhaTom(); };
+      if (b.dataset.jteItem) { const id = b.dataset.jteItem; E.marcados.has(id) ? E.marcados.delete(id) : E.marcados.add(id); return mudou(); }
+      if (b.dataset.jteF != null) { E.filtro = b.dataset.jteF; return mudou(); }
+      const a = b.dataset.jte;
+      if (a === 'voltar') { escolhaTom = null; return renderJanelaTom(); }
+      if (a === 'desmarcar') { E.marcados.clear(); return mudou(); }
+      if (a === 'comuns') { livres().filter((x) => x.raridade === 'comum').forEach((x) => E.marcados.add(x.item)); return mudou(); }
+      if (a === 'todos') { livres().forEach((x) => E.marcados.add(x.item)); return mudou(); }
+      if (a === 'bot') { E.marcados.clear(); (E.lista || []).filter((x) => !x.travado && !x.protegido && (E.modo === 'doar' || raridades[x.raridade])).forEach((x) => E.marcados.add(x.item)); return mudou(); }
+      if (a === 'acao') { E.confirmar = true; E.msg = ''; return renderEscolhaTom(); }
+      if (a === 'cancelar') { E.confirmar = false; return renderEscolhaTom(); }
+      if (a === 'confirmar') return enviarEscolhaTom();
+    }
+    async function enviarEscolhaTom() {
+      const E = escolhaTom; if (!E || E.enviando) return;
+      const sel = (E.lista || []).filter((x) => E.marcados.has(x.item) && !x.travado);
+      if (!sel.length) return;
+      const id = idPersonagem(); if (!id) return;
+      E.enviando = true; renderEscolhaTom();
+      const vender = E.modo === 'vender', itens = sel.map((x) => ({ item: x.item, quantidade: x.leva })), qtd = itens.reduce((t, x) => t + x.quantidade, 0);
+      try {
+        const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/tom/${vender ? 'vender' : 'doar'}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ itens }) });
+        const j = await r.json().catch(() => null);
+        estadoJogo = null;
+        if (!r.ok) throw new Error(`o Tom recusou${j?.error?.message ? `: ${j.error.message}` : ` (${r.status})`}`);
+        const depois = j?.personagem || j;
+        if (vender) {
+          const ganhou = Number.isFinite(+depois?.marcas) ? Math.max(0, +depois.marcas - (E.marcas || 0)) : 0;
+          stats.espolios += qtd; stats.marcas += ganhou;
+          E.msg = `✅ Vendeu ${fmt(qtd)} espólios (${sel.length} tipos) por ${fmt(ganhou)} Marcas.`;
+        } else { stats.doados += qtd; colecaoVista = null; E.msg = `✅ Doou ${fmt(qtd)} espólios (${sel.length} tipos) à coleção 🏆`; }
+        persistir(); status((vender ? '🦴 ' : '🏆 ') + E.msg.slice(2));
+        E.marcados.clear();
+      } catch (e) { E.msg = '❌ ' + e.message; }
+      E.enviando = false; E.confirmar = false;
+      await carregarEscolhaTom(); lerTomPelaApi(0);
     }
 
     // cria uma janela "picture-in-picture" (fica por cima de tudo); se não der, flutua dentro da página.
@@ -4746,13 +4878,15 @@
           const nTom = t.match(/([\w$]+)=([\w$]+)\(e\),[\w$]+=Object\.keys\(\1\)\.filter\(e=>([\w$]+)\(e\)&&!([\w$]+)\(e\)\)\.map\(e=>[\w$]+\[e\]\)\.sort/)?.[4]; // venda do Tom: espólio && !especial(e)
           const et = t.match(/=\[`bronze`,`prata`,`ouro`\],[\w$]+=\{[^}]*\},[\w$]+=\{bronze:([\d.]+),prata:([\d.]+),ouro:([\d.]+)\}/); // pesos das metas dos troféus
           etapasTrofeu = et ? { bronze: +et[1], prata: +et[2], ouro: +et[3] } : null;
+          const objNum = (k) => { const i = t.indexOf(`={"${k}":`); if (i < 0) return null; const m = t.slice(i + 1, i + 20000).match(/^\{[^}]*\}/); return m ? Object.fromEntries([...m[0].matchAll(/"?([\w-]+)"?:(\d+(?:\.\d+)?)/g)].map((x) => [x[1], +x[2]])) : null; }; // chaves com e sem aspas
+          const bronzeColecao = { ...(objNum('rabo-de-rato') || {}), ...(objNum('rabo-do-munster') || {}) }; // espólios das áreas + prêmios dos chefes
           const M = await import(url);
           const R = M[mapa[nR]], tz = M[mapa[nTz]], especialDoTom = nTom && typeof M[mapa[nTom]] === 'function' ? M[mapa[nTom]] : null;
           if (!R || typeof tz !== 'function') throw new Error('formato mudou');
           const lista = (ok) => Object.values(M).find((v) => Array.isArray(v) && v.length > 3 && v[0] && typeof v[0] === 'object' && ok(v[0])) || null;
           const chefes = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.contrato && x.premio && x.area); // chefes do Tom
           const dungeons = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.chave?.receita);          // masmorras e as chaves delas
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons };
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
