@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.31
+// @version      2.32
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -3283,12 +3283,17 @@
       if (atalhoConq.dataset.html !== html) { atalhoConq.dataset.html = html; atalhoConq.innerHTML = html; }
     }
     let janelaConq = null;
-    const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}</style>
-      <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div class="st" data-jc="quando"></div></div>`;
+    const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}.jc .abas{display:flex;gap:4px;margin-top:6px}.jc .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:12px;padding:5px 2px;cursor:pointer}.jc .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}.jc .fl{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0 2px}.jc .fl button{flex:1 0 auto;border:1px solid #8a6a2f66;border-radius:5px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11px;padding:3px 5px;cursor:pointer}.jc .fl button.on{border-color:#ffb347;color:#ffd36b;background:#3a2c1a}.jc input.bu{width:100%;box-sizing:border-box;margin-top:6px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 8px}.jc .cs{margin-top:6px;font-size:12px;text-align:center}.jc .bar{display:flex}.jc .bar i.mo{background:#7fe08a88}.jc .moTx{color:#7fe08a}.jc .ir{cursor:pointer;color:#ffb347;opacity:1}.jc .ir:hover{text-decoration:underline}.jc .ic.r-comum{box-shadow:inset 0 0 0 1px #8a8a8a88}.jc .ic.r-incomum{box-shadow:inset 0 0 0 1px #5fbf5f}.jc .ic.r-raro{box-shadow:inset 0 0 0 1px #5f8fff}.jc .rr-comum{color:#cfcfcf}.jc .rr-incomum{color:#7fe08a}.jc .rr-raro{color:#8fb0ff}</style>
+      <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div class="abas"><button data-jc-aba="resumo" class="on">✨ Resumo</button><button data-jc-aba="bestiario">🐾 Bestiário</button><button data-jc-aba="colecao">🧺 Coleção</button></div><input class="bu" data-jc="busca" placeholder="🔎 buscar pelo nome ou pela área…" autocomplete="off" style="display:none"><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div data-jc="bestiario" style="display:none"></div><div data-jc="colecao" style="display:none"></div><div class="st" data-jc="quando"></div></div>`;
     async function abrirJanelaConquistas() {
       if (janelaConq) { janelaConq.win?.focus(); return; }
-      janelaConq = await criarJanela('bot-calibia-janela-conq', 340, 560, HTML_JANELA_CONQ, () => { janelaConq = null; });
+      janelaConq = await criarJanela('bot-calibia-janela-conq', 400, 640, HTML_JANELA_CONQ, () => { janelaConq = null; });
+      const bu = janelaConq.raiz.querySelector('[data-jc="busca"]'); bu.value = buscaConq;
+      bu.addEventListener('input', () => { buscaConq = bu.value; renderJanelaConquistas(); });
       janelaConq.raiz.addEventListener('click', (e) => {
+        const ab = e.target.closest('[data-jc-aba],[data-jc-ir]'); if (ab) { abaConq = ab.dataset.jcAba || ab.dataset.jcIr; filtroConq = 'andamento'; if (abaConq === 'colecao') atualizarColecaoConq(0); return renderJanelaConquistas(); }
+        const f = e.target.closest('[data-jc-f]'); if (f) { filtroConq = f.dataset.jcF; return renderJanelaConquistas(); }
+        if (e.target.closest('[data-jc="doar"]')) return (async () => { if (!janelaTom) await abrirJanelaTom(); abrirEscolhaTom('doar'); })();
         const b = e.target.closest('[data-jc]'), linha = e.target.closest('[data-guia-conq]');
         if (b?.dataset.jc === 'fechar') return fecharJanelaConquistas();
         if (b?.dataset.jc === 'atualizar') return acaoConquistas(null, true);
@@ -3307,34 +3312,69 @@
       try { await abrirConquistasNoJogo(guia); } catch (e) { status('conquistas: ' + e.message); }
     }
     let desenhouConq = '';
+    // 🧺 Coleção de espólios calculada com os dados do próprio jogo, sem abrir telas: a lista de espólios de cada área
+    // (e o prêmio de cada chefe), a meta do bronze de cada um (× 1 / 1,5 / 2,5 para bronze, prata e ouro), o que você
+    // já doou (personagem.colecao) e o que tem na mochila.
+    let abaConq = 'resumo', filtroConq = 'andamento', buscaConq = '', colecaoJogo = null, lendoColecaoJogo = false;
+    function colecaoDoJogo(p) {
+      const F = fichaJogo; if (!F?.bronzeColecao || !F.areasEspolios?.length || !p) return null;
+      const peso = F.etapasTrofeu || { bronze: 1, prata: 1.5, ouro: 2.5 }, col = p.colecao || {}, bolsa = p.bolsa || {}, lista = [], visto = new Set();
+      const add = (id, area, chefe) => {
+        const b = F.bronzeColecao[id]; if (!b || visto.has(id)) return; visto.add(id);
+        const d = F.R?.[id] || {}, doado = +col[id] || 0, metas = ETAPAS_TROFEU.map((e) => Math.ceil(b * peso[e]));
+        const n = metas.filter((m) => doado >= m).length;
+        lista.push({ id, nome: d.nome || nomeDoEspolio(id), areaId: area, area: nomeDaArea(area) || area, raridade: chefe ? 'raro' : d.raridade === 'raro' || d.raridade === 'incomum' ? d.raridade : 'comum', chefe: chefe || null, doado, naMochila: +bolsa[id] || 0, tier: n ? ETAPAS_TROFEU[n - 1] : 'bloqueado', meta: metas[Math.min(n, 2)], metaOuro: metas[2] });
+      };
+      for (const a of F.areasEspolios) { for (const id of a.itens) add(id, a.area); for (const c of F.chefes || []) if (c.area === a.area && c.premio?.espolio) add(c.premio.espolio, a.area, c.nome); }
+      return lista;
+    }
+    async function atualizarColecaoConq(idade = 30000) {
+      if (lendoColecaoJogo) return;
+      lendoColecaoJogo = true;
+      try {
+        await Promise.all([carregarFichaDoJogo(), lerCatalogo().catch(() => null), nomesDoJogo().catch(() => null)]);
+        const p = (await lerEstadoDoJogo(idade))?.personagem, lista = colecaoDoJogo(p);
+        colecaoJogo = lista ? { lista, em: Date.now() } : { lista: null, em: Date.now(), erro: fichaJogo?.erro || 'não consegui ler a coleção do jogo' };
+      } catch (e) { colecaoJogo = { lista: null, em: Date.now(), erro: e.message }; }
+      lendoColecaoJogo = false;
+      renderJanelaConquistas();
+    }
     function renderJanelaConquistas() {
       if (!janelaConq) return;
       const q = (k) => janelaConq.raiz.querySelector(`[data-jc="${k}"]`); if (!q('lista')) return;
       const on = tarefas.conquistas.ligada; q('ligar').textContent = `ATUALIZAR SOZINHO: ${on ? 'LIGADO' : 'DESLIGADO'}`; q('ligar').classList.toggle('on', on);
-      const c = stats.conquistas, b = stats.bestiario, aqui = lugarAtual();
-      const quando = Math.max(c?.quando || 0, b?.quando || 0);
+      const c = stats.conquistas, b0 = stats.bestiario, aqui = lugarAtual();
+      const quando = Math.max(c?.quando || 0, b0?.quando || 0);
       q('quando').textContent = (quando ? `lido às ${new Date(quando).toLocaleTimeString().slice(0, 5)}` : '') + (on ? ` · próxima leitura ${relogio(tarefas.conquistas, 'conquistas', 'lendo…')}` : '') + ` · ${el('.bc-status').textContent}`;
-      const ct = CONFIG.cacarColecao ? stats.colecaoTrofeus : null;
-      const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, ct?.itens, aqui]); if (chave === desenhouConq) return; desenhouConq = chave;
+      const b = b0 && { ...b0, monstros: (b0.monstros || []).map((m) => ({ ...m, area: String(m.area || '').replace(/\s*\d+\s*de\s*\d+\s*no ouro\s*$/i, '') })) }; // a tela junta "0 de 12 no ouro" ao nome da área
+      if (!lendoColecaoJogo && (!colecaoJogo || Date.now() - colecaoJogo.em > 30000)) atualizarColecaoConq(); // a cada 30 s com a janela aberta
+      const CL = colecaoJogo?.lista || null;
+      for (const bt of janelaConq.raiz.querySelectorAll('[data-jc-aba]')) bt.classList.toggle('on', bt.dataset.jcAba === abaConq);
+      for (const [k, sel] of [['resumo', ['enc', 'best', 'lista']], ['bestiario', ['bestiario']], ['colecao', ['colecao']]]) for (const s of sel) q(s).style.display = abaConq === k ? '' : 'none';
+      q('busca').style.display = abaConq === 'resumo' ? 'none' : '';
+      const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, colecaoJogo?.em, CL?.length, aqui, abaConq, filtroConq, buscaConq]); if (chave === desenhouConq) return; desenhouConq = chave;
       const pct = (tem, total) => (total ? Math.min(100, Math.round((tem / total) * 100)) : 0);
-      const barra = (tem, total) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i></div>` : '');
+      const barra = (tem, total, extra = 0) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i>${extra ? `<i class="mo" style="width:${Math.max(0, pct(tem + extra, total) - pct(tem, total))}%"></i>` : ''}</div>` : '');
+      const tierTx = (t) => `<span class="tier t-${t}">${t === 'bloqueado' ? 'sem troféu' : t}</span>`;
+      const proxTx = (t) => (PROX_TIER[t] ? ` → <span class="tier t-${PROX_TIER[t].toLowerCase()}">${PROX_TIER[t]}</span>` : ' ✓');
+      const linhaMonstro = (m) => `<div class="it${m.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-bestiario" title="Clique para abrir o Bestiário no jogo"><span class="ic"><img src="${esc(urlJogo(m.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(m.nome)}</b><b>${m.tier === 'ouro' ? `${fmt(m.tem)} ✓` : `${fmt(m.tem)}/${fmt(m.meta)}`}</b></span><small>${esc(m.area)} · ${tierTx(m.tier)}${m.tier === 'ouro' ? '' : proxTx(m.tier)}${m.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}</small>${m.tier === 'ouro' ? '' : barra(m.tem, m.meta)}</span></div>`;
+      const linhaEspolio = (i) => { const da = Math.min(i.naMochila, Math.max(0, i.metaOuro - i.doado)); return `<div class="it${i.areaId === aqui || i.area === aqui ? ' aqui' : ''}" data-guia-conq="servico-colecao" title="Clique para abrir a Coleção no jogo"><span class="ic r-${i.raridade}"><img src="${esc(imgItemJogo(i.id))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.tier === 'ouro' ? `${fmt(i.doado)} ✓` : `${fmt(i.doado)}${da ? `<span class="moTx"> +${fmt(da)}</span>` : ''}/${fmt(i.meta)}`}</b></span><small>${i.chefe ? `👹 ${esc(i.chefe)} · ` : ''}<span class="rr-${i.raridade}">${{ comum: 'Comum', incomum: 'Incomum', raro: 'Raro' }[i.raridade]}</span> · ${tierTx(i.tier)}${i.tier === 'ouro' ? '' : proxTx(i.tier)}${da ? ` · <span class="moTx">${fmt(i.naMochila)} na mochila</span>` : ''}</small>${i.tier === 'ouro' ? '' : barra(i.doado, i.meta, da)}</span></div>`; };
+      const contaTiers = (l, campo = 'tier') => ['ouro', 'prata', 'bronze', 'bloqueado'].map((t) => l.filter((x) => x[campo] === t).length);
+      const resumoTiers = (l) => { const [o, p, br, s] = contaTiers(l); return `<span class="t-ouro">🥇 ${o}</span> · <span class="t-prata">🥈 ${p}</span> · <span class="t-bronze">🥉 ${br}</span> · ${s} sem troféu · ${l.length} no total`; };
+      const filtros = (temMochila) => `<div class="fl">${[['andamento', 'Em andamento'], ...(temMochila ? [['mochila', 'Na mochila']] : []), ['sem', 'Sem troféu'], ['ouro', 'Completos'], ['todos', 'Todos']].map(([k, n]) => `<button data-jc-f="${k}" class="${filtroConq === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      const busca = buscaConq.trim().toLowerCase(), casa = (x) => !busca || x.nome.toLowerCase().includes(busca) || String(x.area || '').toLowerCase().includes(busca);
+      const porArea = (l, linha, aberto) => { const g = new Map(); for (const x of l) { const a = g.get(x.area) || []; a.push(x); g.set(x.area, a); } let h = ''; for (const [area, xs] of g) h += `<h4>${esc(area)}${area === aqui ? ' · 🎯' : ''} <span>${xs.filter((x) => x.tier === 'ouro').length}/${xs.length} ouro</span></h4>` + xs.map(linha).join(''); return h || '<div class="st">nada com esse filtro</div>'; };
+
+      // ✨ resumo: Encanto, próximos troféus (Bestiário e Coleção) e os grupos de conquistas
       q('enc').innerHTML = c?.encanto ? `<div class="enc" title="Os troféus do bestiário, da coleção e dos chefes enchem a barra dos Encantos, no Ancião"><div class="top"><span>✨ Pontos de Encanto</span><b>${fmt(c.encanto.pontos)}</b></div><div class="top" style="font-size:11px;opacity:.8"><span>próximo ponto</span><span>${fmt(c.encanto.prox)}/${fmt(c.encanto.meta)}</span></div>${barra(c.encanto.prox, c.encanto.meta)}</div>` : '';
       let hb = '';
       if (b?.monstros?.length) {
-        const conta = (t) => b.monstros.filter((m) => m.tier === t).length;
-        const andando = b.monstros.filter((m) => m.tier !== 'ouro' && m.meta && (m.tem > 0 || m.area === aqui))
-          .sort((x, y) => (y.area === aqui) - (x.area === aqui) || y.tem / y.meta - x.tem / x.meta).slice(0, 8);
-        hb += `<h4>🐾 Bestiário · próximos troféus <span>${conta('ouro')} ouro · ${conta('prata')} prata · ${conta('bronze')} bronze / ${b.monstros.length}</span></h4>`;
-        for (const m of andando) hb += `<div class="it${m.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-bestiario" title="Clique para abrir o Bestiário no jogo"><span class="ic"><img src="${esc(urlJogo(m.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(m.nome)}</b><b>${fmt(m.tem)}/${fmt(m.meta)}</b></span><small>${esc(m.area)} · <span class="tier t-${m.tier}">${m.tier === 'bloqueado' ? 'sem troféu' : m.tier}</span> → <span class="tier t-${PROX_TIER[m.tier].toLowerCase()}">${PROX_TIER[m.tier]}</span>${m.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}</small>${barra(m.tem, m.meta)}</span></div>`;
-        if (!andando.length) hb += '<div class="st">nenhum troféu em andamento</div>';
+        const andando = b.monstros.filter((m) => m.tier !== 'ouro' && m.meta && (m.tem > 0 || m.area === aqui)).sort((x, y) => (y.area === aqui) - (x.area === aqui) || y.tem / y.meta - x.tem / x.meta).slice(0, 5);
+        hb += `<h4>🐾 Bestiário · próximos troféus <span data-jc-ir="bestiario" class="ir">ver todos ›</span></h4>` + (andando.length ? andando.map(linhaMonstro).join('') : '<div class="st">nenhum troféu em andamento</div>');
       }
-      if (ct?.itens?.length) {
-        const conta = (t) => ct.itens.filter((i) => i.tier === t).length, soma = (i) => (i.tem || 0) + (i.naMochila || 0);
-        const andando = ct.itens.filter((i) => i.tier !== 'ouro' && i.meta && soma(i) > 0)
-          .sort((x, y) => (y.area === aqui) - (x.area === aqui) || soma(y) / y.meta - soma(x) / x.meta).slice(0, 8);
-        hb += `<h4>🧺 Coleção · próximos troféus <span>${conta('ouro')} ouro · ${conta('prata')} prata · ${conta('bronze')} bronze / ${ct.itens.length}</span></h4>`;
-        for (const i of andando) hb += `<div class="it${i.area === aqui ? ' aqui' : ''}" data-guia-conq="servico-colecao" title="Clique para abrir a Coleção no jogo"><span class="ic"><img src="${esc(urlJogo(i.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${fmt(i.tem)}${i.naMochila ? ` +${fmt(i.naMochila)}` : ''}/${fmt(i.meta)}</b></span><small>${esc(i.area)} · <span class="tier t-${i.tier}">${i.tier === 'bloqueado' ? 'sem troféu' : i.tier}</span> → <span class="tier t-${PROX_TIER[i.tier].toLowerCase()}">${PROX_TIER[i.tier]}</span>${i.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}${i.naMochila ? ' · +na mochila' : ''}</small>${barra(soma(i), i.meta)}</span></div>`;
-        if (!andando.length) hb += '<div class="st">nenhum troféu em andamento</div>';
+      if (CL) {
+        const andando = CL.filter((i) => i.tier !== 'ouro' && (i.doado > 0 || i.naMochila > 0)).sort((x, y) => (y.naMochila > 0) - (x.naMochila > 0) || (y.doado + y.naMochila) / y.meta - (x.doado + x.naMochila) / x.meta).slice(0, 5);
+        hb += `<h4>🧺 Coleção · próximos troféus <span data-jc-ir="colecao" class="ir">ver todos ›</span></h4>` + (andando.length ? andando.map(linhaEspolio).join('') : '<div class="st">nenhum troféu em andamento</div>');
       }
       q('best').innerHTML = hb;
       const grupos = c?.grupos || (c?.itens ? [{ titulo: '', itens: c.itens }] : []);
@@ -3344,6 +3384,22 @@
         for (const i of gr.itens) html += `<div class="it" data-guia-conq="${esc(i.guia)}" title="${esc(i.dica)} — clique para abrir no jogo"><span class="ic">${i.img ? `<img src="${esc(urlJogo(i.img))}" alt="">` : '🏅'}</span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.total ? `${fmt(i.tem)}/${fmt(i.total)}` : fmt(i.tem)}</b></span><small>${esc(i.dica)}</small>${barra(i.tem, i.total)}</span></div>`;
       }
       q('lista').innerHTML = html || '<div class="st">nada lido ainda — toque em ↻</div>';
+
+      // 🐾 Bestiário completo (lido da tela do jogo e atualizado pelo servidor)
+      if (abaConq === 'bestiario') {
+        const ms = b?.monstros || [];
+        const fl = ms.filter(casa).filter((m) => filtroConq === 'todos' || (filtroConq === 'ouro' ? m.tier === 'ouro' : filtroConq === 'sem' ? m.tier === 'bloqueado' : m.tier !== 'ouro' && (m.tem > 0 || m.area === aqui)));
+        q('bestiario').innerHTML = ms.length ? `<div class="cs">${resumoTiers(ms)}</div>${filtros(false)}${porArea(fl, linhaMonstro)}` : '<div class="st">o Bestiário ainda não foi lido — toque em ↻ (o bot abre a tela do jogo uma vez)</div>';
+      }
+      // 🧺 Coleção completa, calculada com os dados do jogo
+      if (abaConq === 'colecao') {
+        if (!CL) { q('colecao').innerHTML = `<div class="st">${colecaoJogo?.erro ? '❌ ' + esc(colecaoJogo.erro) : 'lendo a coleção do jogo…'}</div>`; return; }
+        const doaveis = CL.filter((i) => i.naMochila > 0 && i.doado < i.metaOuro), qtdDoar = doaveis.reduce((t, i) => t + Math.min(i.naMochila, i.metaOuro - i.doado), 0);
+        const fl = CL.filter(casa).filter((i) => filtroConq === 'todos' || (filtroConq === 'ouro' ? i.tier === 'ouro' : filtroConq === 'sem' ? i.tier === 'bloqueado' : filtroConq === 'mochila' ? i.naMochila > 0 && i.tier !== 'ouro' : i.tier !== 'ouro' && (i.doado > 0 || i.naMochila > 0)));
+        q('colecao').innerHTML = `<div class="cs">${resumoTiers(CL)}</div>`
+          + `<div class="enc"><div class="top"><span>🎒 Dá para doar agora</span><b>${qtdDoar ? `${fmt(qtdDoar)} espólios · ${doaveis.length} tipos` : 'nada'}</b></div>${qtdDoar ? '<button class="tg on" data-jc="doar" style="margin-top:5px">🏆 Escolher o que doar (janela do Tom)</button>' : '<div class="st" style="margin-top:2px">os espólios vêm dos baús de madeira e das vitórias contra chefes</div>'}</div>`
+          + filtros(true) + porArea(fl, linhaEspolio);
+      }
     }
 
     // ---------- pausar, horário, derrotas, avisos, estatísticas e backup ----------
@@ -4886,7 +4942,18 @@
           const lista = (ok) => Object.values(M).find((v) => Array.isArray(v) && v.length > 3 && v[0] && typeof v[0] === 'object' && ok(v[0])) || null;
           const chefes = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.contrato && x.premio && x.area); // chefes do Tom
           const dungeons = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.chave?.receita);          // masmorras e as chaves delas
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null };
+          // espólios de cada área, na ordem do jogo ({bueiros:{comunsPorBau:…,espolios:[vp(`rabo-de-rato`,…),…]},…})
+          const areasEspolios = [];
+          const ia = t.indexOf('={bueiros:{comunsPorBau:');
+          if (ia >= 0) {
+            const bloco = t.slice(ia, ia + 400000), marcas = [...bloco.matchAll(/[{,]"?([\w-]+)"?:\{comunsPorBau:/g)];
+            marcas.forEach((m, k) => {
+              const trecho = bloco.slice(m.index, k + 1 < marcas.length ? marcas[k + 1].index : m.index + 6000), e = trecho.match(/espolios:\[([^\]]*)\]/);
+              const itens = e ? [...e[1].matchAll(/[\w$]+\(`([\w-]+)`/g)].map((x) => x[1]) : [];
+              if (itens.length) areasEspolios.push({ area: m[1], itens });
+            });
+          }
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
