@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.29
+// @version      2.30
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2049,38 +2049,47 @@
     // Usa uma janela "picture-in-picture" do Chrome (fica por cima de tudo). Se o navegador
     // não tiver, abre como janela flutuante dentro da página.
     let janelaTom = null; // { raiz, win }
+    // 🦊 janela do Tom no visual da tela do Tom do jogo: usa as próprias classes do jogo (título, faixa do Tom, Procurados,
+    // cartões de serviço); na janela separada (picture-in-picture) o bot copia as folhas de estilo do jogo para ela.
+    const cartaoTom = (acao, img, nome, curto, chip = '') => `<button type="button" class="card servico texto-contornado" data-jt="${acao}"><span class="servico__icone"><img alt="" src="${img}" data-jt-img="${acao}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">${nome}</span><span class="servico__chip" data-jt-chip="${acao}"${chip ? '' : ' style="display:none"'}>${chip}</span></span><span class="servico__curto" data-jt-curto="${acao}">${curto}</span></span></button>`;
     const HTML_JANELA_TOM = `
       <style>
-        .jt{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}
-        .jt h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}
-        .jt .l{display:flex;justify-content:space-between;gap:8px;margin-top:3px}
-        .jt .l b{color:#ffd36b;text-align:right}
-        .jt .bts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-        .jt button{padding:7px 4px;border:1px solid #8a6a2f;border-radius:6px;background:#3a2c1a;color:inherit;font:inherit;font-size:12px;cursor:pointer}
-        .jt button:hover{background:#4a3822}
-        .jt .st{margin-top:8px;font-size:11px;opacity:.85;min-height:15px}
-        .jt .x{background:none;border:0;font-size:15px;padding:0 4px}
-        .jt .sec{margin-top:8px;font-weight:700;color:#ffd36b;font-size:12px;display:flex;justify-content:space-between}.jt .sec small{font-weight:400;opacity:.7;color:#f3e9d2}
-        .jt .lst .l{font-size:12px;margin-top:2px}.jt .lst .ok b{color:#7dff9a}.jt .d{font-size:10px;opacity:.6;margin-top:6px}
+        .jt{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
+        .jt .tela__conteudo{height:auto;min-height:0;overflow:visible}
+        .jt .titulo-tela{cursor:move;user-select:none}
+        .jt .jt-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}
+        .jt .jt-x:hover{color:#ffd36b}
+        .jt .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
+        .jt .npc-faixa__balao{cursor:default;text-align:left}
+        .jt .npc-faixa__fala{min-height:2.4em}
+        .jt .servico:disabled{opacity:.5;cursor:default}
+        .jt .servico__icone img[data-jt-img="masmorra"]{width:100%;height:100%;object-fit:cover;border-radius:calc(8 * var(--px))}
+        .jt .slot{position:relative}.jt .jt-q{position:absolute;right:-2px;bottom:-2px;font-size:calc(22 * var(--px));line-height:1;padding:0 3px;border-radius:4px;background:#000c;color:#7dff9a}
+        .jt .jt-chaves{display:flex;flex-direction:column;gap:calc(4 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}
+        .jt .jt-ch{display:flex;align-items:center;gap:calc(10 * var(--px));font-size:calc(26 * var(--px));padding:calc(4 * var(--px)) calc(12 * var(--px));background:#0005;border-radius:calc(10 * var(--px))}
+        .jt .jt-ch img{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated}
+        .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
       </style>
-      <div class="jt">
-        <h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_TOM}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;border:1px solid #8a6a2f">Tom</span><span><button class="x" data-jt="atualizar" title="Atualizar os dados">↻</button><button class="x" data-jt="fechar" title="Fechar">✕</button></span></h3>
-        <div class="l"><span>Marcas</span><b data-jt="marcasTom">—</b></div>
-        <div class="l"><span>Espólios na mochila</span><b data-jt="espoliosTom">—</b></div>
-        <div class="l"><span>Contrato</span><b data-jt="contratoTxt">—</b></div>
-        <div class="sec">🎯 Procurados pelo Tom <small data-jt="procTroca"></small></div><div data-jt="procurados" class="lst">—</div>
-        <div class="sec">🗝️ Chaves das masmorras</div><div data-jt="chaves" class="lst">—</div>
-        <div class="d" data-jt="lido"></div>
-        <div class="bts">
-          <button data-jt="espolios">🦴 Vender espólios</button>
-          <button data-jt="chave">🗝️ Entregar chave</button>
-          <button data-jt="contrato">👹 Contrato</button>
-          <button data-jt="masmorra">⚔️ Masmorra</button>
-          <button data-jt="colecao">🏆 Doar à coleção</button>
-          <button data-jt="abrir">Abrir o Tom no jogo</button>
-        </div>
-        <div class="st" data-jt="status">—</div>
-      </div>`;
+      <div class="jt"><main class="tela__conteudo tela__conteudo--paineis">
+        <header class="painel titulo-tela titulo-tela--ouro" data-jt-arrastar><button type="button" class="jt-x" data-jt="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">Tom</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Suas Marcas"><span data-jt="marcasTom">—</span><img alt="" src="${location.origin}/assets/ui/marca.webp"><button type="button" class="jt-x" data-jt="atualizar" title="Ler de novo">↻</button></span></header>
+        <div class="npc-faixa"><img class="npc-faixa__retrato" alt="Tom" src="${IMG_TOM}"><div class="npc-faixa__balao texto-contornado"><span class="npc-faixa__nome">Bot Calibia</span><span class="npc-faixa__fala" data-jt="status">—</span><span class="npc-faixa__ver-mais" data-jt="lido"></span></div></div>
+        <section class="painel painel--conteudo servicos">
+          <div class="procurados procurados--balao texto-contornado"><div class="procurados__texto"><span class="procurados__titulo">Procurados da semana</span><span class="procurados__sub" data-jt="procTroca">valem ×2</span></div><div class="procurados__lista" data-jt="procurados"></div></div>
+          <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Espólios</h3>
+            ${cartaoTom('espolios', location.origin + '/assets/itens/pele-de-lobo.webp', 'Vender espólios', 'O bot vende agora as raridades marcadas no painel')}
+            ${cartaoTom('colecao', location.origin + '/assets/itens/garra-de-urso.webp', 'Doar à coleção', 'O bot doa os espólios que a coleção ainda aceita')}
+          </div>
+          <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Encomendas</h3>
+            ${cartaoTom('contrato', location.origin + '/assets/monstros/orc-berserker.webp', 'Contrato de chefe', 'sem contrato')}
+            ${cartaoTom('masmorra', location.origin + '/assets/dungeon/deserto-tumba.webp', 'Entrar na masmorra', 'O bot entra agora na masmorra marcada no painel')}
+            ${cartaoTom('chave', location.origin + '/assets/itens/chave-do-deserto.webp', 'Entregar chave', 'O bot entrega ao Tom os espólios da chave')}
+            <div class="jt-chaves" data-jt="chaves"></div>
+          </div>
+          <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>
+            ${cartaoTom('abrir', IMG_TOM, 'Abrir o Tom no jogo', 'Vai para a tela do Tom, com a Loja das Marcas e as Recompensas')}
+          </div>
+        </section>
+      </main></div>`;
 
     // Marcas e espólios são lidos da tela do Tom sempre que ela aparece (sua ou do bot)
     function lerTelaTom() {
@@ -2137,9 +2146,10 @@
       let win = null, raiz;
       if (window.documentPictureInPicture && !documentPictureInPicture.window) { // só uma por vez
         try {
-          win = await documentPictureInPicture.requestWindow({ width: 300, height: 520 });
+          win = await documentPictureInPicture.requestWindow({ width: 400, height: 660 });
           win.document.title = 'Tom';
-          win.document.body.style.cssText = 'margin:0;background:#2a2118';
+          for (const s of document.querySelectorAll('link[rel="stylesheet"], style')) { const n = s.cloneNode(true); if (s.href) n.href = s.href; win.document.head.appendChild(n); } // o visual do jogo (endereços completos)
+          win.document.body.style.cssText = 'margin:0;background:#1b130d;container-type:inline-size';
           raiz = win.document.body;
           win.addEventListener('pagehide', () => { janelaTom = null; });
         } catch (e) { win = null; }
@@ -2147,19 +2157,23 @@
       if (!win) {
         raiz = document.createElement('div');
         raiz.id = 'bot-calibia-janela-tom';
-        raiz.style.cssText = `position:fixed;z-index:2147483647;width:260px;border:2px solid #8a6a2f;border-radius:10px;overflow:hidden;box-shadow:0 6px 20px #0008;left:${Math.max(0, innerWidth - 600)}px;top:80px`;
+        const p = stats.posJanelas?.['bot-calibia-janela-tom'];
+        raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 700)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
         document.body.appendChild(raiz);
       }
       raiz.innerHTML = HTML_JANELA_TOM;
       janelaTom = { raiz, win };
-      if (!win) { // arrastar pela barra de título
-        raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
+      if (!win) { // arrastar pelo título (e lembrar a posição e a largura)
+        const guardar = () => { (stats.posJanelas ||= {})['bot-calibia-janela-tom'] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
+        raiz.querySelector('[data-jt-arrastar]').addEventListener('pointerdown', (e) => {
           if (e.target.closest('button')) return;
           const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
-          const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 260)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); };
+          const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
           addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
         });
+        let t = 0, w0 = raiz.offsetWidth;
+        if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
       }
       for (const b of raiz.querySelectorAll('button[data-jt]')) b.addEventListener('click', () => acaoJanelaTom(b.dataset.jt));
       lerTomPelaApi(0);
@@ -2219,22 +2233,31 @@
     }
     function renderJanelaTom() {
       if (!janelaTom) return;
-      const q = (k) => janelaTom.raiz.querySelector(`[data-jt="${k}"]`);
+      const R = janelaTom.raiz, q = (k) => R.querySelector(`[data-jt="${k}"]`);
       if (!q('status')) return;
       if (!lendoTomApi && (!tomApi || Date.now() - tomApi.em > 30000)) lerTomPelaApi(30000); // a cada 30 s com a janela aberta
-      const t = tomApi;
-      q('marcasTom').textContent = fmt(t ? t.marcas : stats.marcasTom);
-      q('espoliosTom').textContent = t?.espolios != null ? `${fmt(t.espolios)} (${t.tipos} tipos)` : fmt(stats.espoliosTom);
-      q('contratoTxt').textContent = t ? (t.contrato || 'sem contrato') : stats.contratoTxt;
-      const htmlProc = t ? (t.procurados.length ? t.procurados.map((x) => `<div class="l${x.tem ? ' ok' : ''}"><span>${esc(x.nome)}</span><b>${x.tem ? `${fmt(x.tem)} na mochila` : '—'}</b></div>`).join('') : '<div class="l"><span>nenhum agora</span></div>') : '—';
+      const t = tomApi, troca = (sel, v) => { const e = R.querySelector(sel); if (e && e.textContent !== v) e.textContent = v; };
+      const chip = (acao, v) => { const e = R.querySelector(`[data-jt-chip="${acao}"]`); if (!e) return; e.style.display = v ? '' : 'none'; if (e.textContent !== v) e.textContent = v; };
+      troca('[data-jt="marcasTom"]', String(fmt(t ? t.marcas : stats.marcasTom)));
+      chip('espolios', t?.espolios != null ? `${fmt(t.espolios)} espólios` : stats.espoliosTom != null ? `${fmt(stats.espoliosTom)} espólios` : '');
+      const ctr = t ? t.contrato : (stats.contratoTxt && stats.contratoTxt !== 'sem contrato' ? stats.contratoTxt : null);
+      chip('contrato', ctr ? 'ativo' : '');
+      troca('[data-jt-curto="contrato"]', ctr || 'Sem contrato agora · o bot aceita e faz o contrato do dia');
+      const chefe = chefesConhecidos.find((c) => c.ativa) || chefesConhecidos.find((c) => c.doDia), ic = R.querySelector('[data-jt-img="contrato"]');
+      if (chefe?.img && ic && ic.getAttribute('src') !== urlJogo(chefe.img)) ic.src = urlJogo(chefe.img);
+      const minha = t?.chaves.find((c) => c.nome === CONFIG.masmorra);
+      chip('chave', minha ? `${minha.qtd != null ? fmt(minha.qtd) : '?'} na mochila · ${minha.feito}/${minha.total}` : '');
+      troca('[data-jt-curto="masmorra"]', `O bot entra agora na ${CONFIG.masmorra}`);
+      troca('[data-jt-curto="chave"]', `O bot entrega ao Tom os espólios da ${minha?.chave || 'chave'}`);
+      const htmlProc = t ? (t.procurados.length ? t.procurados.map((x) => `<span class="do-dia__botao" title="${esc(x.nome)}${x.tem ? ` · ${fmt(x.tem)} na mochila` : ''}"><span class="slot slot--mini"><img alt="${esc(x.nome)}" src="${esc(imgItemJogo(x.id))}">${x.tem ? `<span class="jt-q">${fmt(x.tem)}</span>` : ''}</span></span>`).join('') : '<span class="procurados__sub">nenhum agora</span>') : '';
       if (q('procurados').dataset.h !== htmlProc) { q('procurados').dataset.h = htmlProc; q('procurados').innerHTML = htmlProc; }
       const falta = t?.procTroca ? t.procTroca - Date.now() : 0;
-      q('procTroca').textContent = falta > 0 ? `trocam em ${falta >= 172800000 ? Math.floor(falta / 86400000) + ' dias' : falta >= 3600000 ? Math.ceil(falta / 3600000) + ' h' : Math.ceil(falta / 60000) + ' min'}` : '';
-      const htmlCh = t ? (t.chaves.length ? t.chaves.map((c) => `<div class="l${c.qtd ? ' ok' : ''}" title="${esc(c.nome)}"><span>${esc(c.chave)}</span><b>${c.qtd != null ? fmt(c.qtd) : '?'} · ${c.feito}/${c.total}</b></div>`).join('') : '<div class="l"><span>abra a tela das chaves no Tom uma vez</span></div>') : '—';
+      troca('[data-jt="procTroca"]', 'valem ×2' + (falta > 0 ? ` · trocam em ${falta >= 172800000 ? Math.floor(falta / 86400000) + ' dias' : falta >= 3600000 ? Math.ceil(falta / 3600000) + ' h' : Math.ceil(falta / 60000) + ' min'}` : ''));
+      const htmlCh = t ? (t.chaves.length ? t.chaves.map((c) => `<div class="jt-ch texto-contornado${c.qtd ? ' ok' : ''}" title="${esc(c.nome)}"><img alt="" src="${esc(imgItemJogo(itemDaChave(masmorrasConhecidas.find((m) => m.nome === c.nome) || {}) || 'chave-do-deserto'))}" onerror="this.src='${location.origin}/assets/itens/chave-do-deserto.webp'"><span>${esc(c.chave)}</span><b>${c.qtd != null ? `${fmt(c.qtd)} na mochila` : '?'} · ${c.feito}/${c.total}</b></div>`).join('') : '<div class="jt-ch"><span>abra a tela das chaves no Tom uma vez</span></div>') : '';
       if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
-      q('lido').textContent = t ? `lido da API às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)} · chave: na mochila · itens entregues` : 'lendo da API…';
-      q('status').textContent = el('.bc-status').textContent;
-      for (const b of janelaTom.raiz.querySelectorAll('.bts button')) b.disabled = ocupado && b.dataset.jt !== 'abrir';
+      troca('[data-jt="lido"]', t ? `lido do jogo às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : 'lendo do jogo…');
+      troca('[data-jt="status"]', el('.bc-status')?.textContent || '—');
+      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && b.dataset.jt !== 'abrir';
     }
 
     // cria uma janela "picture-in-picture" (fica por cima de tudo); se não der, flutua dentro da página.
