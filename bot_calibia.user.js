@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.45
+// @version      2.46
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -211,7 +211,7 @@
       mercadoBaixarPct: 10,          // quanto baixa por vez (%)
       desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
       equiparMelhor: false,          // equipa sozinho o que o jogo marca como "Melhor que o seu"
-      equiparJoias: true,            // 💍 equipa sozinho os anéis (recompensas do Tom) e amuletos (masmorras): o de nível mais alto que der
+      equiparJoias: true,            // 💍 equipa sozinho anel, amuleto, brincos, talismã, bracelete e cinto: o de nível mais alto que der
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       janelasNaPagina: false,        // 🪟 nenhuma janela do bot abre separada (picture-in-picture): todas flutuam dentro da página
@@ -521,7 +521,7 @@
           <div class="bc-cf"><span>Pular a masmorra por <small>min (0 = não pula)</small></span><input type="number" min="0" max="1440" data-cfg="pausaAposDerrotaMin"></div>
           <h5>🛡️ Equipamento</h5>
           <div class="bc-cf"><span title="Equipa o que o jogo marca como Melhor que o seu: na hora, quando sai de um baú, e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda.">Equipar sozinho itens melhores</span><input type="checkbox" data-cfg="equiparMelhor"></div>
-          <div class="bc-cf"><span title="O jogo não compara anéis e amuletos (cada um tem um efeito próprio), então nunca os marca como Melhor que o seu. Com isto ligado, o bot põe no lugar vazio, ou no lugar de um de nível menor, o anel ou amuleto da mochila de nível mais alto que o herói já pode usar. O que sai volta para a mochila; o bot nunca vende anel nem amuleto.">💍 Equipar anéis e amuletos</span><input type="checkbox" data-cfg="equiparJoias"></div>
+          <div class="bc-cf"><span title="O jogo não compara anéis, amuletos, brincos, talismãs, braceletes e cintos (cada um tem um efeito próprio), então nunca os marca como Melhor que o seu. Com isto ligado, o bot põe no lugar vazio, ou no lugar de um de nível menor, a peça da mochila de nível mais alto que o herói já pode usar. O que sai volta para a mochila; o bot nunca vende essas peças.">💍 Equipar anéis, amuletos e acessórios</span><input type="checkbox" data-cfg="equiparJoias"></div>
           <h5>🏷️ Mercado</h5>
           <div class="bc-cf"><span title="Equipamentos com + ou ★ que o jogo marca como piores ou de outra classe. Nunca selados, travados ou guardados para a Chave. O item anunciado sai da mochila e não volta; taxa de 2% ao anunciar.">Anunciar itens com + e ★ no Mercado</span><input type="checkbox" data-cfg="anunciarMercado"></div>
           <div class="bc-cf"><span>Só se pagar pelo menos <small>× o Comerciante</small></span><input type="number" min="1" max="100" data-cfg="mercadoFator"></div>
@@ -3760,7 +3760,7 @@
       await carregarFichaDoJogo().catch(() => null);
       const R = fichaJogo?.R; if (!R) return 0;
       const nomes = [];
-      for (const lugar of ['anel', 'amuleto']) {
+      for (const lugar of ['anel', 'amuleto', 'brincos', 'talisma', 'bracelete', 'cinto']) {
         const podeUsar = (d) => d?.slot === lugar && (d.nivel ?? 1) <= (p.nivel || 0) && (!d.classes || d.classes.includes(p.classe));
         const melhor = Object.entries(p.bolsa).filter(([k, q]) => q > 0 && podeUsar(R[k])).map(([k]) => R[k]).sort((a, b) => (b.nivel ?? 1) - (a.nivel ?? 1))[0];
         if (!melhor) continue;
