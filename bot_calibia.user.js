@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.40
+// @version      2.41
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -333,6 +333,8 @@
     let venderChave = !!salvo.venderChave;
     // equipamentos com + (aprimorado) ou ★ (grau) só são vendidos se marcado no painel
     const venderQualidade = Object.assign({ mais: false, grau: false, classe: false }, salvo.venderQualidade);
+    // 👘 coleções do guarda-roupa marcadas na janela: as cópias que iriam ao Comerciante vão para a coleção da conta
+    let colecoesAuto = salvo.colecoesAuto || [];
     // dificuldade da masmorra escolhida no painel (sobe sozinho se o jogo disser "Domínio completo")
     let masmorraModo = salvo.masmorraModo || CONFIG.masmorraDificuldade;
     // chefes do Tom marcados no painel (além do Chefe do dia) e o último feito (rodízio)
@@ -375,7 +377,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
         }));
       } catch {}
     };
@@ -1378,9 +1380,14 @@
         try { if (await cuidarDaOficina(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
         catch (e) { console.error('[bot-calibia]', e); status('ferreiro: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
       }
+      let txtGuarda = '';
+      if (colecoesAuto.length) {
+        try { const r = await entregarNasColecoes(itens); if (r.qtd) { txtGuarda = r.msg + ' · '; await abrirMochila(); itens = await lerEquipamentos(); } }
+        catch (e) { console.error('[bot-calibia]', e); txtGuarda = 'guarda-roupa: ' + e.message + ' · '; }
+      }
       const { vender: lista, reservados } = decidirVenda(itens);
       const naOficina = itens.filter((i) => guardarParaOficina(i) && !reservados.includes(i.nome)).reduce((s, i) => s + i.copias, 0);
-      if (!lista.length) { status(`nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
+      if (!lista.length) { status(`${txtGuarda}nada para vender${reservados.length ? ` (${reservados.length} guardado(s) p/ chave)` : ''}${naOficina ? ` · ${naOficina} sobra(s) guardada(s) p/ o Ferreiro` : ''}`); return; }
 
       // 📡 vende pelo servidor, a mesma chamada que a tela do Comerciante faz (POST /comercio/vender {itens:[{item, quantidade}]}).
       // Vende só os ids da lista, na quantidade que a mochila tem de verdade (lida da API), e nunca os travados.
@@ -1391,7 +1398,7 @@
       const travados = new Set(p.itensTravados || []);
       const pedido = lista.map((n) => ({ item: n, quantidade: Math.min(itens.find((x) => x.nome === n)?.copias || 1, +p.bolsa[n] || 0) }))
         .filter((x) => x.quantidade > 0 && !travados.has(x.item));
-      if (!pedido.length) { status('nada para vender (a mochila mudou)'); return; }
+      if (!pedido.length) { status(txtGuarda + 'nada para vender (a mochila mudou)'); return; }
       const ouroAntes = +p.ouro || 0;
       const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/comercio/vender`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ itens: pedido }) });
       const j = await r.json().catch(() => null);
@@ -1401,7 +1408,7 @@
       const qtdItens = pedido.reduce((t, x) => t + x.quantidade, 0);
       const totalOuro = Number.isFinite(+depois?.ouro) ? Math.max(0, +depois.ouro - ouroAntes) : 0;
       stats.vendidos += qtdItens; stats.ouro += totalOuro; persistir();
-      status(`vendeu ${qtdItens} ite${qtdItens > 1 ? 'ns' : 'm'} por ${fmt(totalOuro)} de ouro`);
+      status(`${txtGuarda}vendeu ${qtdItens} ite${qtdItens > 1 ? 'ns' : 'm'} por ${fmt(totalOuro)} de ouro`);
     }
 
     // ---------- ESPÓLIOS PRO TOM ----------
@@ -5678,6 +5685,8 @@
         .jg .jg-t .barra-progresso{height:calc(24 * var(--px))}
         .jg .jg-bt{display:flex;flex-direction:column;gap:calc(4 * var(--px))}
         .jg .jg-bt .botao{font-size:calc(22 * var(--px));padding:calc(6 * var(--px)) calc(12 * var(--px));white-space:nowrap}
+        .jg .jg-auto{display:flex;align-items:center;gap:calc(4 * var(--px));font-size:calc(20 * var(--px));cursor:pointer;white-space:nowrap}
+        .jg .jg-auto input{width:calc(22 * var(--px));height:calc(22 * var(--px));margin:0;accent-color:#ffd36b}
         .jg .jg-vazio{opacity:.7;text-align:center;padding:calc(20 * var(--px)) 0;font-size:calc(24 * var(--px))}
         .jg .jg-sub{font-size:calc(26 * var(--px));color:#ffd36b;margin:calc(12 * var(--px)) 0 calc(6 * var(--px))}
         .jg .jg-nota{font-size:calc(22 * var(--px));opacity:.7;margin-top:calc(8 * var(--px))}
@@ -5714,6 +5723,7 @@
       });
       let t = 0, w0 = raiz.offsetWidth;
       if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
+      raiz.addEventListener('change', (e) => { const cx = e.target.closest('[data-jg-auto]'); if (cx) marcarColecaoAuto(cx.dataset.jgAuto, cx.checked); });
       raiz.addEventListener('click', (e) => {
         const b = e.target.closest('[data-jg],[data-jg-aba],[data-jg-mesa]');
         if (!b || b.disabled) return;
@@ -5794,17 +5804,21 @@
       q('fala').textContent = msgGuarda || falas[abaGuarda];
       let h = '<div class="jg-abas" role="tablist">' + ABAS_GUARDA.map(([k, n]) => `<button type="button" role="tab" class="jg-aba texto-contornado" aria-selected="${abaGuarda === k}" data-jg-aba="${k}">${n} (${fmt(cont[k])})</button>`).join('') + '</div>';
       const ocupado = mexendoGuarda ? ' disabled' : '';
+      const caixaAuto = (peca, pede) => (pede && pede < 999 && p.nivel >= 30 ? `<label class="jg-auto texto-contornado" title="Na hora de vender, as cópias desta peça que iriam ao Comerciante vêm para esta coleção, até completar. Peças com + ou ★ e as que o bot guarda não entram."><input type="checkbox" data-jg-auto="${esc(peca)}"${colecoesAuto.includes(peca) ? ' checked' : ''}>entregar sozinho</label>` : '');
       if (abaGuarda === 'mochila') {
         h += mochila.length ? mochila.map((x) => {
           const pede = copiasDaColecao(x.peca), feitas = entregues(x.peca), ap = 'ap-' + x.peca, max = pede && pede < 999 ? Math.max(1, Math.min(x.tem, pede - feitas)) : 0;
           return `<div class="jg-l">${imgGuarda(ap, x.tem)}<div class="jg-t"><span>${esc(nomeGuarda(x.peca))}</span>${barraGuarda(feitas, pede)}<small>Na mochila: ${fmt(x.tem)} · ${esc(classesDaAparencia(ap))}${x.mexida ? ' · tem peça com + ou grau' : ''}</small></div>`
-            + `<div class="jg-bt"><button type="button" class="botao" data-jg-mesa="entregar|${esc(x.peca)}|${max}"${!max || p.nivel < 30 ? ' disabled' : ''}${ocupado}>Entregar</button></div></div>`;
+            + `<div class="jg-bt"><button type="button" class="botao" data-jg-mesa="entregar|${esc(x.peca)}|${max}"${!max || p.nivel < 30 ? ' disabled' : ''}${ocupado}>Entregar</button>${caixaAuto(x.peca, pede)}</div></div>`;
         }).join('') : `<div class="jg-vazio">${esc(falas.mochila)}</div>`;
       } else if (abaGuarda === 'andamento') {
         h += andamento.length ? andamento.map((c) => {
           const tem = mochila.find((x) => x.peca === c.peca)?.tem || 0;
-          return `<div class="jg-l">${imgGuarda('ap-' + c.peca)}<div class="jg-t"><span>${esc(nomeGuarda(c.peca))}</span>${barraGuarda(c.entregues, c.pede)}<small>${tem ? `Na mochila: ${fmt(tem)} · ` : ''}faltam ${fmt(Math.max(0, c.pede - c.entregues))} · ${esc(classesDaAparencia('ap-' + c.peca))}</small></div><span></span></div>`;
+          return `<div class="jg-l">${imgGuarda('ap-' + c.peca)}<div class="jg-t"><span>${esc(nomeGuarda(c.peca))}</span>${barraGuarda(c.entregues, c.pede)}<small>${tem ? `Na mochila: ${fmt(tem)} · ` : ''}faltam ${fmt(Math.max(0, c.pede - c.entregues))} · ${esc(classesDaAparencia('ap-' + c.peca))}</small></div><div class="jg-bt">${caixaAuto(c.peca, c.pede)}</div></div>`;
         }).join('') : `<div class="jg-vazio">${esc(falas.andamento)}</div>`;
+        const soMarcadas = colecoesAuto.filter((b) => !andamento.some((c) => c.peca === b));
+        if (soMarcadas.length) h += '<div class="jg-sub texto-contornado">Marcadas, ainda sem cópias entregues</div>' + soMarcadas.map((b) => `<div class="jg-l">${imgGuarda('ap-' + b)}<div class="jg-t"><span>${esc(nomeGuarda(b))}</span>${barraGuarda(0, copiasDaColecao(b))}</div><div class="jg-bt">${caixaAuto(b, 1)}</div></div>`).join('');
+        h += '<div class="jg-nota">“Entregar sozinho”: na hora de vender, o bot leva para a coleção as cópias que iriam ao Comerciante. As com + ou ★ e as que ele guarda não entram.</div>';
       } else if (abaGuarda === 'decidir') {
         const agora = Date.now(), ja = new Set(gr.guardadas || []);
         h += decidir.length ? decidir.map((x) => {
@@ -5878,6 +5892,55 @@
         if (!per || !j?.guardaRoupa) setTimeout(() => lerJanelaGuarda(0), 300);
       } catch (e) { msgGuarda = '⚠️ ' + e.message; }
       mexendoGuarda = false;
+      renderJanelaGuarda();
+    }
+    // 🔁 na hora de vender: as cópias das coleções marcadas que iriam ao Comerciante vão para a coleção da conta
+    // (POST guarda-roupa/{id}/entregar, a mesma chamada do botão Entregar). Só entrega o que o bot já ia vender: se a
+    // mochila tem uma cópia dessa peça que o bot guarda (com + ou ★, travada, na lista "nunca vende", na reserva da
+    // Chave ou do Ferreiro), não mexe nessa peça, porque o jogo pode levar qualquer cópia. Nunca passa do que falta.
+    async function entregarNasColecoes(itens) {
+      const id = idPersonagem();
+      const p = id && (await lerEstadoDoJogo(0))?.personagem;
+      if (!p?.bolsa || p.naDungeon || (p.nivel || 0) < 30) return { qtd: 0 };
+      await carregarFichaDoJogo().catch(() => null);
+      const vende = new Set(decidirVenda(itens).vender), travados = new Set(p.itensTravados || []);
+      const porPeca = new Map(), naoMexe = new Set();
+      for (const [k, q] of Object.entries(p.bolsa)) {
+        const d = defJogo(k);
+        if (!(q > 0) || !d || d.lendario) continue;
+        const b = d.base ?? k;
+        if (!colecoesAuto.includes(b) || !pecaViraAparencia(b)) continue;
+        if (!vende.has(k) || travados.has(k)) { naoMexe.add(b); continue; }
+        porPeca.set(b, (porPeca.get(b) || 0) + Math.min(q, itens.find((x) => x.nome === k)?.copias || 0));
+      }
+      const alvos = [...porPeca].filter(([b, n]) => n > 0 && !naoMexe.has(b));
+      if (!alvos.length) return { qtd: 0 };
+      let gr = await fetch(`/api/v1/guarda-roupa/${encodeURIComponent(id)}`, { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!gr) throw new Error('não deu para ler o guarda-roupa');
+      const cp = await montarCopiasDoGuarda();
+      let qtd = 0; const novas = [], pecas = [];
+      for (const [b, n] of alvos) {
+        const c = gr.colecoes?.find((x) => x.peca === b);
+        let pede = c?.pede; if (!pede && cp) try { pede = cp(defJogo(b)?.nivel ?? 1); } catch {}
+        if (!pede || pede >= 999) continue; // coleção que ainda não abriu (ou sem como saber quantas pede)
+        const leva = Math.min(n, pede - (c?.entregues ?? 0));
+        if (leva <= 0) continue;
+        const r = await fetch(`/api/v1/guarda-roupa/${encodeURIComponent(id)}/entregar`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify({ peca: b, quantidade: leva }) });
+        const j = await r.json().catch(() => null);
+        estadoJogo = null;
+        if (!r.ok) throw new Error(`${nomeGuarda(b)}: ` + (j?.error?.message || j?.message || `o jogo recusou (${r.status})`));
+        if (j?.guardaRoupa) gr = j.guardaRoupa;
+        qtd += leva; pecas.push(nomeGuarda(b)); novas.push(...(j?.novas || []));
+      }
+      if (janelaGuarda && qtd) lerJanelaGuarda(0);
+      const msg = qtd ? `👘 entregou ${qtd} cópia${qtd > 1 ? 's' : ''} (${pecas.join(', ')})${novas.length ? ` · coleção completa: ${novas.map(nomeGuarda).join(', ')} em "Para decidir"` : ''}` : '';
+      return { qtd, msg };
+    }
+    function marcarColecaoAuto(peca, ligar) {
+      colecoesAuto = colecoesAuto.filter((x) => x !== peca);
+      if (ligar) colecoesAuto.push(peca);
+      persistir();
+      msgGuarda = ligar ? `🔁 ${nomeGuarda(peca)}: na hora de vender, as cópias que iriam ao Comerciante vêm para esta coleção.` : `${nomeGuarda(peca)}: o bot volta a vender as cópias ao Comerciante.`;
       renderJanelaGuarda();
     }
     const atalhoGuarda = fazAtalho('bot-calibia-guarda', 'Guarda-roupa: coleções, aparências e o que vestir (arraste para mudar de lugar)', 'posGuarda', [() => innerWidth - 80, () => innerHeight - 810], () => abrirJanelaGuarda());
@@ -6892,7 +6955,7 @@
     }
     timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
-   
+
     // religa o que estava ligado da última vez
     if (ligados.baus) api.iniciarBaus();
     if (ligados.chave) api.iniciarChave();
