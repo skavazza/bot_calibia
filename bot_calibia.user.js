@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.41
+// @version      2.42
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -213,6 +213,7 @@
       equiparMelhor: false,          // equipa sozinho o que o jogo marca como "Melhor que o seu"
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
+      janelasNaPagina: false,        // 🪟 nenhuma janela do bot abre separada (picture-in-picture): todas flutuam dentro da página
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       mostrarBarra: true,            // mostra os ícones do bot (barra ou soltos)
       iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, mercado, guarda, skins, area
@@ -490,7 +491,7 @@
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
           <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião, Mercado) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
-          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
+          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Desmarcado, uma janela por vez (Tom, Chefes, Chaves, Conquistas…) abre separada do navegador, por cima de tudo (picture-in-picture). Marcado, todas abrem dentro da página do jogo.">🪟 Janelas sempre dentro da página</span><input type="checkbox" data-cfg="janelasNaPagina"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
           <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
@@ -2161,7 +2162,7 @@
     async function abrirJanelaTom() {
       if (janelaTom) { janelaTom.win?.focus(); return; }
       let win = null, raiz;
-      if (window.documentPictureInPicture && !documentPictureInPicture.window) { // só uma por vez
+      if (!CONFIG.janelasNaPagina && window.documentPictureInPicture && !documentPictureInPicture.window) { // só uma por vez
         try {
           win = await documentPictureInPicture.requestWindow({ width: 400, height: 660 });
           win.document.title = 'Tom';
@@ -2412,7 +2413,7 @@
     // Só pode haver uma picture-in-picture por vez: se já houver (ex.: a do Tom), esta abre dentro da página.
     async function criarJanela(id, largura, altura, html, aoFechar, opcoes = {}) {
       let win = null, raiz;
-      if (!opcoes.naPagina && window.documentPictureInPicture && !documentPictureInPicture.window) {
+      if (!opcoes.naPagina && !CONFIG.janelasNaPagina && window.documentPictureInPicture && !documentPictureInPicture.window) {
         try {
           win = await documentPictureInPicture.requestWindow({ width: largura, height: altura });
           win.document.body.style.cssText = 'margin:0;background:#2a2118';
@@ -6388,6 +6389,8 @@
       if (!estiloTela.isConnected) document.head.appendChild(estiloTela);
     }
     for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
+    // 🪟 ao marcar "janelas dentro da página", a janela que estiver separada fecha (reabra pelo ícone: volta dentro da página)
+    painel.querySelector('[data-cfg="janelasNaPagina"]').addEventListener('change', () => setTimeout(() => { if (CONFIG.janelasNaPagina) try { window.documentPictureInPicture?.window?.close(); } catch {} }, 0));
     if (window.__botCalibiaResize) removeEventListener('resize', window.__botCalibiaResize); // não deixa um bot antigo reaplicar a tela
     window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
     addEventListener('resize', window.__botCalibiaResize);
@@ -6405,7 +6408,7 @@
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
-      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
+      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
         ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];
