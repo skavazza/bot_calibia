@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.34
+// @version      2.35
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1187,8 +1187,10 @@
     }
 
     // faz as chaves de todas as masmorras marcadas (janela das Chaves)
+    let chaveSo = null; // escolhida na janela do Tom: entrega só essa
     async function fazerChave() {
-      const alvos = masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
+      const alvos = chaveSo ? [chaveSo] : masmorrasChave.length ? masmorrasChave : [CONFIG.masmorra];
+      chaveSo = null;
       const msgs = [];
       for (const nome of alvos) {
         try { msgs.push(await fazerChaveDe(nome)); } catch (e) { msgs.push(`${nome}: ${e.message}`); }
@@ -2074,6 +2076,7 @@
         .jt .jt-filtros{display:flex;gap:calc(6 * var(--px));margin:calc(6 * var(--px)) 0}.jt .jt-filtros .botao{flex:1}.jt .jt-filtros .botao.on{filter:brightness(1.35);outline:2px solid #ffd36b}
         .jt .jt-bancada{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;gap:calc(6 * var(--px));margin-top:calc(8 * var(--px))}.jt .jt-bancada .bancada__acao{width:100%}.jt .jt-conf{display:flex;gap:calc(8 * var(--px))}.jt .jt-conf .botao{flex:1}
         .jt .jt-aviso{font-size:calc(24 * var(--px));line-height:1.2}.jt .jt-tag{color:#ffb347}.jt .jt-proc{color:#7dff9a}.jt .linha-espolio:disabled{opacity:.45;cursor:default}
+        .jt button.jt-ch{width:100%;border:1px solid #0000;color:inherit;font:inherit;font-size:calc(26 * var(--px));text-align:left;cursor:pointer}.jt button.jt-ch:hover:not(:disabled){border-color:#ffd36b;background:#0008}.jt button.jt-ch:disabled{opacity:.5;cursor:default}.jt .jt-ch i{font-style:normal;color:#ffb347}.jt .jt-ch.tem{border-color:#ffb34766}
         .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
       </style>
       <div class="jt"><main class="tela__conteudo tela__conteudo--paineis">
@@ -2184,6 +2187,12 @@
       }
       for (const b of raiz.querySelectorAll('button[data-jt]')) b.addEventListener('click', () => acaoJanelaTom(b.dataset.jt));
       raiz.addEventListener('click', cliqueEscolhaTom);
+      raiz.addEventListener('click', (e) => { // entregar só a chave tocada
+        const b = e.target.closest('[data-jt-chave]'); if (!b || b.disabled) return;
+        if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
+        chaveSo = b.dataset.jtChave; status(`🗝️ ${chaveSo}: entregando…`); renderJanelaTom();
+        executar('chave').then(() => lerTomPelaApi(0));
+      });
       escolhaTom = null;
       lerTomPelaApi(0);
     }
@@ -2218,7 +2227,7 @@
         if (!d && !item) continue;
         let total = 0, feito = 0;
         for (const x of d?.receita || []) { const q = +x.quantidade || 1; total += q; feito += Math.min(q, +d.encomenda?.[x.item] || 0); }
-        r.chaves.push({ nome: m.nome, chave: m.chave || m.nome, qtd: item ? (+bolsa[item] || 0) : null, feito, total });
+        r.chaves.push({ nome: m.nome, chave: m.chave || m.nome, qtd: item ? (+bolsa[item] || 0) : null, feito, total, entrega: chaveTemEntrega(m.nome, p) });
       }
       for (const [id, c] of Object.entries(p.chefes || {})) {
         if (!c?.contrato) continue;
@@ -2258,12 +2267,12 @@
       const minha = t?.chaves.find((c) => c.nome === CONFIG.masmorra);
       chip('chave', minha ? `${minha.qtd != null ? fmt(minha.qtd) : '?'} na mochila · ${minha.feito}/${minha.total}` : '');
       troca('[data-jt-curto="masmorra"]', `O bot entra agora na ${CONFIG.masmorra}`);
-      troca('[data-jt-curto="chave"]', `O bot entrega ao Tom os espólios da ${minha?.chave || 'chave'}`);
+      troca('[data-jt-curto="chave"]', `O bot entrega os espólios das chaves marcadas no painel · ou toque numa chave abaixo`);
       const htmlProc = t ? (t.procurados.length ? t.procurados.map((x) => `<span class="do-dia__botao" title="${esc(x.nome)}${x.tem ? ` · ${fmt(x.tem)} na mochila` : ''}"><span class="slot slot--mini"><img alt="${esc(x.nome)}" src="${esc(imgItemJogo(x.id))}">${x.tem ? `<span class="jt-q">${fmt(x.tem)}</span>` : ''}</span></span>`).join('') : '<span class="procurados__sub">nenhum agora</span>') : '';
       if (q('procurados').dataset.h !== htmlProc) { q('procurados').dataset.h = htmlProc; q('procurados').innerHTML = htmlProc; }
       const falta = t?.procTroca ? t.procTroca - Date.now() : 0;
       troca('[data-jt="procTroca"]', 'valem ×2' + (falta > 0 ? ` · trocam em ${falta >= 172800000 ? Math.floor(falta / 86400000) + ' dias' : falta >= 3600000 ? Math.ceil(falta / 3600000) + ' h' : Math.ceil(falta / 60000) + ' min'}` : ''));
-      const htmlCh = t ? (t.chaves.length ? t.chaves.map((c) => `<div class="jt-ch texto-contornado${c.qtd ? ' ok' : ''}" title="${esc(c.nome)}"><img alt="" src="${esc(imgItemJogo(itemDaChave(masmorrasConhecidas.find((m) => m.nome === c.nome) || {}) || 'chave-do-deserto'))}" onerror="this.src='${location.origin}/assets/itens/chave-do-deserto.webp'"><span>${esc(c.chave)}</span><b>${c.qtd != null ? `${fmt(c.qtd)} na mochila` : '?'} · ${c.feito}/${c.total}</b></div>`).join('') : '<div class="jt-ch"><span>abra a tela das chaves no Tom uma vez</span></div>') : '';
+      const htmlCh = t ? (t.chaves.length ? t.chaves.map((c) => `<button type="button" class="jt-ch texto-contornado${c.qtd ? ' ok' : ''}${c.entrega ? ' tem' : ''}" data-jt-chave="${esc(c.nome)}" title="${esc(c.nome)}: toque para o bot entregar ao Tom os espólios desta chave"${ocupado ? ' disabled' : ''}><img alt="" src="${esc(imgItemJogo(itemDaChave(masmorrasConhecidas.find((m) => m.nome === c.nome) || {}) || 'chave-do-deserto'))}" onerror="this.src='${location.origin}/assets/itens/chave-do-deserto.webp'"><span>${esc(c.chave)}</span><b>${c.qtd != null ? `${fmt(c.qtd)} na mochila` : '?'} · ${c.feito}/${c.total}${c.entrega ? ' · <i>📦 entregar</i>' : ''}</b></button>`).join('') : '<div class="jt-ch"><span>abra a tela das chaves no Tom uma vez</span></div>') : '';
       if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
       troca('[data-jt="lido"]', t ? `lido do jogo às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : 'lendo do jogo…');
       troca('[data-jt="status"]', el('.bc-status')?.textContent || '—');
