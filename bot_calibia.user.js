@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.43
+// @version      2.44
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -223,6 +223,7 @@
       pedirAmizade: true,            // 🤝 uma vez por dia: convite para adicionar Skavazza (criador do bot) como amigo no jogo
       mostrarOnline: true,           // 👥 mostra no painel quantos jogadores estão online (consulta pública da Wiki do jogo, a cada 5 min)
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
+      joiasVisuais: {},              // 💍 { anel: id, amuleto: id } que aparecem nos lugares da tela do Herói — só na sua tela
       comprarPocoes: false,          // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
@@ -1989,7 +1990,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -6287,9 +6288,51 @@
         + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Skins</span>';
       if (atalhoSkins.dataset.html !== html) { atalhoSkins.dataset.html = html; atalhoSkins.innerHTML = html; }
     }
+    // ---------- 💍 Anel e amuleto só na sua tela ----------
+    // Escolhidos na janela Skins, aparecem nos lugares do anel e do amuleto da tela do Herói, como se estivessem
+    // equipados. Não mudam nada no jogo: os outros jogadores e o servidor continuam com o que está equipado de verdade.
+    const LUGARES_JOIA = { anel: 'Anel', amuleto: 'Amuleto' };
+    function joiasDoJogo(lugar) {
+      const R = fichaJogo?.R || {};
+      return Object.entries(R).filter(([k, d]) => d?.slot === lugar && !d.melhoria && !d.base && !/-(selado|tom)$/.test(k)).map(([id, d]) => ({ id, nome: d.nome || id, nivel: d.nivel ?? 1, tom: !!d.exclusivo?.recompensa })).sort((a, b) => a.nivel - b.nivel);
+    }
+    function escolherJoiaVisual(lugar, id) {
+      const v = { ...(CONFIG.joiasVisuais || {}) };
+      if (id) v[lugar] = id; else delete v[lugar];
+      CONFIG.joiasVisuais = v;
+      if (Object.keys(v).length) configSalva.joiasVisuais = v; else delete configSalva.joiasVisuais;
+      persistir(); aplicarJoiasVisuais(); desenhouSkins = ''; renderJanelaSkins();
+      status(id ? `${LUGARES_JOIA[lugar]} na sua tela: ${defJogo(id)?.nome || id}` : `${LUGARES_JOIA[lugar]}: volta a mostrar o equipado de verdade`);
+    }
+    function slotsDeJoia() { // na tela do Herói: o anel é o último lugar da 1ª coluna, o amuleto o primeiro da 2ª
+      const pe = $$('.painel-equipamento').find((x) => !x.closest('[id^="bot-calibia"]'));
+      if (!pe) return {};
+      const col = $$('.painel-equipamento__coluna', pe).map((c) => $$('.slot--equipamento', c));
+      const confere = (sl, lugar) => { if (!sl) return null; const img = $('img', sl); const src = img?.dataset.bcJoia || img?.getAttribute('src') || ''; const arq = (src.match(/\/([^/?]+)\.(?:webp|png)/) || [])[1] || ''; return arq === 'silhueta-' + lugar || defJogo(arq)?.slot === lugar || (lugar === 'amuleto' && /amulet/.test(arq)) ? sl : null; };
+      return { anel: confere(col[0]?.[col[0].length - 1], 'anel'), amuleto: confere(col[1]?.[0], 'amuleto') };
+    }
+    function aplicarJoiasVisuais() {
+      const v = CONFIG.joiasVisuais || {}, slots = slotsDeJoia();
+      for (const lugar of Object.keys(LUGARES_JOIA)) {
+        const sl = slots[lugar]; if (!sl) continue;
+        const img = $('img', sl); if (!img) continue;
+        const id = v[lugar];
+        if (!id) { // volta ao original
+          if (img.dataset.bcJoia) { img.src = img.dataset.bcJoia; delete img.dataset.bcJoia; img.style.objectFit = ''; }
+          if (sl.dataset.bcJoia) { if (sl.dataset.bcJoia === 'vazio') sl.classList.add('slot--vazio'); sl.title = sl.dataset.bcTitulo || ''; delete sl.dataset.bcJoia; delete sl.dataset.bcTitulo; sl.style.boxShadow = ''; }
+          continue;
+        }
+        const nova = imgItemJogo(id), atual = img.getAttribute('src') || '';
+        if (atual !== nova) { img.dataset.bcJoia = atual; img.src = nova; img.style.objectFit = 'contain'; }
+        if (!sl.dataset.bcJoia) { sl.dataset.bcJoia = sl.classList.contains('slot--vazio') ? 'vazio' : 'cheio'; sl.dataset.bcTitulo = sl.title || ''; }
+        sl.classList.remove('slot--vazio');
+        const t = `${defJogo(id)?.nome || id} · só na sua tela`; if (sl.title !== t) sl.title = t;
+        sl.style.boxShadow = 'inset 0 0 0 2px #b974ff88';
+      }
+    }
     let janelaSkins = null, desenhouSkins = '';
-    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}</style>
-    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div class="g" data-js="grade"></div><div class="st" data-js="rodape"></div></div>`;
+    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}.js .jo{position:relative;border:2px solid #8a6a2f55;border-radius:8px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:4px 2px;text-align:center;font-size:10px;line-height:1.15}.js .jo:hover{border-color:#c9a04a}.js .jo.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .jo img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px}.js .jo .nv{display:block;opacity:.6}.js .jo .nada{height:40px;display:flex;align-items:center;justify-content:center;font-size:20px}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}</style>
+    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div class="g" data-js="grade"></div><div data-js="joias"></div><div class="st" data-js="rodape"></div></div>`;
     async function abrirJanelaSkins() {
       if (janelaSkins) { janelaSkins.win?.focus(); return; }
       janelaSkins = await criarJanela('bot-calibia-janela-skins', 440, 520, HTML_JANELA_SKINS, () => { janelaSkins = null; });
@@ -6300,6 +6343,7 @@
         const lupa = e.target.closest('[data-ver]'); if (lupa) { e.stopPropagation(); return previaSkin(lupa.dataset.ver); }
         if (e.target.closest('[data-pv="voltar"]')) { janelaSkins.raiz.querySelector('.pv')?.remove(); return; }
         const usar = e.target.closest('[data-pv-usar]'); if (usar) { janelaSkins.raiz.querySelector('.pv')?.remove(); return escolherSkin(usar.dataset.pvUsar); }
+        const jo = e.target.closest('[data-joia]'); if (jo) { const [lugar, id] = jo.dataset.joia.split('|'); return escolherJoiaVisual(lugar, id || null); }
         const c = e.target.closest('[data-skin]'); if (c) escolherSkin(c.dataset.skin);
       });
       desenhouSkins = ''; renderJanelaSkins();
@@ -6319,7 +6363,17 @@
       if (!janelaSkins) return;
       const g = janelaSkins.raiz.querySelector('[data-js="grade"]'); if (!g) return;
       const atual = skinEscolhida()?.id || 'original';
-      const chave = atual + '|' + CONFIG.skinHeroi + '|' + skins.map((s) => s.id).join(',') + '|' + baseHeroi; if (chave === desenhouSkins) return; desenhouSkins = chave;
+      const chave = atual + '|' + CONFIG.skinHeroi + '|' + skins.map((s) => s.id).join(',') + '|' + baseHeroi + '|' + JSON.stringify(CONFIG.joiasVisuais || {}) + '|' + !!fichaJogo; if (chave === desenhouSkins) return; desenhouSkins = chave;
+      const jz = janelaSkins.raiz.querySelector('[data-js="joias"]');
+      if (jz) {
+        if (!fichaJogo) carregarFichaDoJogo().catch(() => null);
+        const v = CONFIG.joiasVisuais || {};
+        jz.innerHTML = Object.entries(LUGARES_JOIA).map(([lugar, nome]) => {
+          const lista = joiasDoJogo(lugar);
+          const card = (j) => `<div class="jo${v[lugar] === j.id ? ' on' : ''}" data-joia="${lugar}|${esc(j.id)}" title="${esc(j.nome)}${j.tom ? ' · recompensa do Tom' : ''}"><img src="${esc(imgItemJogo(j.id))}" alt="" loading="lazy">${esc(j.nome)}<span class="nv">nível ${fmt(j.nivel)}</span></div>`;
+          return `<div class="tit" style="margin-top:12px">💍 ${nome} · só na sua tela</div><div class="jl"><div class="jo${v[lugar] ? '' : ' on'}" data-joia="${lugar}|"><div class="nada">⚔️</div>O equipado de verdade</div>${lista.length ? lista.map(card).join('') : '<div class="st">carregando a lista do jogo…</div>'}</div>`;
+        }).join('') + '<div class="st">Aparecem nos lugares do anel e do amuleto da tela do Herói. Não mudam nada no jogo: os bônus e o que os outros veem continuam os do equipado de verdade.</div>';
+      }
       const orig = baseHeroi ? `<img src="${esc(location.origin + '/assets/herois/' + baseHeroi + '.webp')}" alt="">` : '<div class="orig">⚔️</div>';
       g.innerHTML = `<div class="sk${atual === 'original' ? ' on' : ''}" data-skin="original">${atual === 'original' ? '<span class="ok">✓</span>' : ''}${orig}<b>Original do jogo</b></div>`
         + (() => { // primeiro as da classe do herói, depois as outras
@@ -6987,7 +7041,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
 
     // religa o que estava ligado da última vez

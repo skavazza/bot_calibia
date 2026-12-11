@@ -189,6 +189,8 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 
 O ícone **Skins** (na barra dos ícones) abre a janela — primeiro as skins da classe do seu herói, com 🔍 para ver grande — para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul, Cavaleiro carmesim, Arqueiro verde e Mago azul e branco. Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
 
+**💍 Anel e amuleto:** embaixo das skins, a janela tem uma seção para o anel e outra para o amuleto, com todos os do jogo (os anéis do Tom, do Caçador ao da Fúria Ancestral, e os amuletos das masmorras). O que você escolher aparece no lugar do anel ou do amuleto na tela do Herói, como se estivesse equipado, **só na sua tela**. Não muda nada no jogo: os bônus e o que os outros jogadores veem continuam os do que está equipado de verdade. **O equipado de verdade** volta ao normal.
+
 **Adicionar uma skin nova:** coloque a imagem (PNG transparente 380×589, como os desenhos do jogo) e um rosto 128×128 em `skins/`, e acrescente uma linha em `skins/skins.json` (`id`, `nome`, `corpo`, `rosto`). O bot lê essa lista do GitHub, então a skin aparece para todos sem atualizar o bot. As imagens originais ficam em `skins/fontes/`.
 
 Para **criar** skins novas (gerar a imagem com a skill, preparar com `skins/publicar_skin.py` e publicar), siga o passo a passo em [skins/README.md](skins/README.md).
