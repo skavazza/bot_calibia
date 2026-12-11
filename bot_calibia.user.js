@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.39
+// @version      2.40
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -215,7 +215,7 @@
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       mostrarBarra: true,            // mostra os ícones do bot (barra ou soltos)
-      iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, skins, area
+      iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, mercado, guarda, skins, area
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
       pedirAmizade: true,            // 🤝 uma vez por dia: convite para adicionar Skavazza (criador do bot) como amigo no jogo
@@ -742,7 +742,7 @@
       }
     }
     // ícones da barra: as caixinhas escrevem no campo escondido data-cfg="iconesOcultos"
-    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', skins: 'Skins', area: 'Área' };
+    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', guarda: 'Guarda-roupa', skins: 'Skins', area: 'Área' };
     function renderIconesBarra() {
       const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [];
       for (const lista of document.querySelectorAll('.bc-icones-lista')) {
@@ -1975,7 +1975,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4908,16 +4908,19 @@
     // 💰 faixa de preço do Mercado (Mínimo / Máximo que o jogo aceita), calculada pela mesma conta do jogo: o bot acha no
     // código do jogo a função que devolve {minimo, referencia, maximo}, junta as funções e valores de que ela depende e
     // a roda à parte. Se o jogo mudar e não der para montar, o diálogo fica só com o Sugerido (o servidor confere o preço).
-    let contaFaixaMercado, montandoFaixa = null;
-    function montarFaixaMercado() {
-      if (contaFaixaMercado !== undefined) return Promise.resolve(contaFaixaMercado);
-      return (montandoFaixa ||= (async () => {
+    // montarContaDoJogo(chave, marca, testar): acha no pacote a função que contém `marca`, monta com o que ela usa e
+    // devolve a função (ou null). testar(fn) roda a função em casos reais, para achar nomes que só aparecem em alguns ramos.
+    const contasDoJogo = {};
+    function montarContaDoJogo(chave, marca, testar) {
+      const c = (contasDoJogo[chave] ||= {});
+      if ('fn' in c) return Promise.resolve(c.fn);
+      return (c.p ||= (async () => {
         try {
           const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
           const T = await (await fetch(url)).text(), M = await import(url);
-          const fim = T.indexOf(',referencia:n,maximo:Math.max(');
+          const fim = T.indexOf(marca);
           const ini = T.lastIndexOf('function ', fim), nome = T.slice(ini + 9, T.indexOf('(', ini));
-          if (fim < 0 || !/^[\w$]+$/.test(nome)) throw new Error('conta do Mercado não achada');
+          if (fim < 0 || !/^[\w$]+$/.test(nome)) throw new Error('conta não achada');
           const ex = {};
           for (const p of T.slice(T.lastIndexOf('export{') + 7, T.lastIndexOf('}')).split(',')) { const [l, , x] = p.trim().split(/\s+/); if (x) ex[l] = x; }
           const pular = (k) => { const q = T[k]; k++; while (k < T.length && T[k] !== q) { if (T[k] === '\\') k++; else if (q === '`' && T[k] === '$' && T[k + 1] === '{') { let d = 0; for (; k < T.length; k++) { if (T[k] === '{') d++; else if (T[k] === '}') { d--; if (!d) break; } else if ('`"\''.includes(T[k])) k = pular(k); } } k++; } return k; };
@@ -4942,18 +4945,21 @@
             return new Function('EX', code + `return ${nome};`)(M);
           };
           precisa(nome, ini);
-          // roda em todos os itens do jogo: nome que faltou entra e monta de novo
-          const defs = fichaJogo?.R || (await carregarFichaDoJogo().catch(() => null))?.R || {}, extras = [];
+          // roda nos casos reais: nome que faltou entra e monta de novo
+          const extras = [];
           let fn = null;
           for (let i = 0; i < 30; i++) {
             let faltou = null;
-            try { fn = montar(extras); for (const id of Object.keys(defs)) fn(id, 100); } catch (e) { faltou = (e.message.match(/^([\w$]+) is not defined/) || [])[1]; fn = null; if (!faltou || extras.includes(faltou)) throw e; extras.push(faltou); }
+            try { fn = montar(extras); await testar(fn); } catch (e) { faltou = (e.message.match(/^([\w$]+) is not defined/) || [])[1]; fn = null; if (!faltou || extras.includes(faltou)) throw e; extras.push(faltou); }
             if (fn) break;
           }
-          contaFaixaMercado = fn;
-        } catch (e) { console.warn('[bot-calibia] faixa de preço do Mercado:', e.message); contaFaixaMercado = null; }
-        return contaFaixaMercado;
+          c.fn = fn;
+        } catch (e) { console.warn(`[bot-calibia] conta do jogo (${chave}):`, e.message); c.fn = null; }
+        return c.fn;
       })());
+    }
+    function montarFaixaMercado() {
+      return montarContaDoJogo('faixa', ',referencia:n,maximo:Math.max(', async (fn) => { const defs = fichaJogo?.R || (await carregarFichaDoJogo().catch(() => null))?.R || {}; for (const id of Object.keys(defs)) fn(id, 100); });
     }
     async function faixaMercado(id) { // {minimo, maximo} ou null
       const fn = await montarFaixaMercado();
@@ -5618,6 +5624,265 @@
     const atalhoAnciao = fazAtalho('bot-calibia-anciao', 'Ancião: magias, talentos, domínio e encantos (arraste para mudar de lugar)', 'posAnciao', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaAnciao());
     atalhoAnciao.innerHTML = `<img src="${IMG_ANCIAO}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
       + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Ancião</span>`;
+    // ---------- 👘 janela do Guarda-roupa (Ferreiro) ----------
+    // As mesmas consultas e ações da tela do jogo (/api/v1/guarda-roupa/{id}…): peças da mochila que viram aparência,
+    // coleções em andamento (da conta), aparências para decidir e guardadas, e vestir. Tudo que gasta peça ou não tem
+    // volta pede confirmação dentro da janela. Quantas cópias uma coleção pede vem da mesma conta do jogo (montarContaDoJogo).
+    const IMG_GUARDA = location.origin + '/assets/itens/manto-aureo.webp';
+    const NOMES_LUGAR = { arma: 'Arma', 'mao-secundaria': 'Mão secundária', cabeca: 'Cabeça', armadura: 'Armadura', pernas: 'Pernas', pes: 'Pés' };
+    const CLASSES_PLURAL = { guerreiro: 'guerreiros', arqueiro: 'arqueiros', mago: 'magos' };
+    const NOME_CLASSE = { guerreiro: 'Guerreiro', arqueiro: 'Arqueiro', mago: 'Mago' };
+    const ABAS_GUARDA = [['mochila', 'Da mochila'], ['andamento', 'Em andamento'], ['decidir', 'Para decidir'], ['guardadas', 'Guardadas']];
+    let janelaGuarda = null, abaGuarda = 'mochila', dadosGuarda = null, msgGuarda = '', mesaGuarda = null, mexendoGuarda = false, timerGuarda = 0;
+    const defJogo = (id) => fichaJogo?.R?.[id];
+    const pecaViraAparencia = (b) => { const d = defJogo(b); return !!(d && d.slot && !d.base && !d.lendario && !d.exclusivo && !d.raroDoBau && !d.enfeite && d.tipo !== 'anel' && d.tipo !== 'amuleto' && defJogo('ap-' + b)); };
+    const ehAparencia = (id) => { const d = defJogo(id); return d?.tipo === 'aparencia' && !!d.aparencia; };
+    const aparenciaDaClasse = (id, cl) => { const d = defJogo(id); return ehAparencia(id) && (!d.classes || d.classes.includes(cl)); };
+    const classesDaAparencia = (id) => { const c = defJogo(id)?.classes; return !c || c.length > 1 ? 'Todas as classes' : NOME_CLASSE[c[0]] || c[0]; };
+    const nomeGuarda = (id) => defJogo(id)?.nome || nomesJogo?.[id] || id;
+    function copiasDaColecao(peca) {
+      const c = dadosGuarda?.gr?.colecoes?.find((x) => x.peca === peca);
+      if (c?.pede) return c.pede;
+      try { return dadosGuarda?.cp ? dadosGuarda.cp(defJogo(peca)?.nivel ?? 1) : null; } catch { return null; }
+    }
+    function pecasQueViramAparencia(p) { // as peças iguais da mochila, juntas pela peça de base (como o Converter do jogo)
+      const m = new Map(), mexida = new Set();
+      for (const [k, q] of Object.entries(p?.bolsa || {})) {
+        const d = defJogo(k);
+        if (!(q > 0) || !d || d.lendario) continue;
+        const b = d.base ?? k;
+        if (!pecaViraAparencia(b)) continue;
+        m.set(b, (m.get(b) || 0) + q);
+        if ((d.melhoria || 0) > 0 || (d.grau || 0) > 0) mexida.add(b);
+      }
+      return [...m].map(([peca, tem]) => ({ peca, tem, mexida: mexida.has(peca) })).sort((a, b) => (defJogo(b.peca).nivel || 0) - (defJogo(a.peca).nivel || 0) || a.peca.localeCompare(b.peca));
+    }
+    const HTML_JANELA_GUARDA = `
+      <style>
+        .jg{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
+        .jg .tela__conteudo{height:auto;min-height:0;overflow:visible}.jg .painel--conteudo{overflow:visible;max-height:none}
+        .jg .titulo-tela{cursor:move;user-select:none}
+        .jg .jg-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}.jg .jg-x:hover{color:#ffd36b}
+        .jg .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
+        .jg .npc-faixa__balao{cursor:default;text-align:left}.jg .npc-faixa__fala{min-height:2.4em}
+        .jg .jg-abas{display:flex;flex-wrap:wrap;gap:calc(6 * var(--px));margin-bottom:calc(10 * var(--px))}
+        .jg .jg-aba{flex:1 1 40%;cursor:pointer;font:inherit;font-size:calc(26 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(8 * var(--px))}
+        .jg .jg-aba[aria-selected=true]{background:#5a4526;border-color:#ffd36b;color:#ffd36b}
+        .jg .jg-l{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10 * var(--px));padding:calc(8 * var(--px));border-radius:calc(10 * var(--px));background:#0004;margin-bottom:calc(6 * var(--px))}
+        .jg .jg-l.jg-uso{outline:2px solid #6fbf5a}
+        .jg .jg-img{width:calc(64 * var(--px));height:calc(64 * var(--px));display:grid;place-items:center;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));position:relative}
+        .jg .jg-img img{max-width:88%;max-height:88%;image-rendering:pixelated}
+        .jg .jg-img b{position:absolute;right:2px;bottom:0;font-size:calc(22 * var(--px));text-shadow:0 1px 2px #000,0 0 3px #000}
+        .jg .jg-t{display:grid;gap:calc(3 * var(--px));min-width:0;font-size:calc(26 * var(--px))}
+        .jg .jg-t small{font-size:calc(22 * var(--px));opacity:.75}
+        .jg .jg-t .barra-progresso{height:calc(24 * var(--px))}
+        .jg .jg-bt{display:flex;flex-direction:column;gap:calc(4 * var(--px))}
+        .jg .jg-bt .botao{font-size:calc(22 * var(--px));padding:calc(6 * var(--px)) calc(12 * var(--px));white-space:nowrap}
+        .jg .jg-vazio{opacity:.7;text-align:center;padding:calc(20 * var(--px)) 0;font-size:calc(24 * var(--px))}
+        .jg .jg-sub{font-size:calc(26 * var(--px));color:#ffd36b;margin:calc(12 * var(--px)) 0 calc(6 * var(--px))}
+        .jg .jg-nota{font-size:calc(22 * var(--px));opacity:.7;margin-top:calc(8 * var(--px))}
+        .jg .jg-mesa{position:sticky;bottom:0;z-index:2;margin-top:calc(8 * var(--px));background:#2a2118;border:2px solid #ffd36b;border-radius:calc(10 * var(--px));padding:calc(10 * var(--px));font-size:calc(24 * var(--px))}
+        .jg .jg-mesa p{margin:0 0 calc(8 * var(--px))}
+        .jg .jg-qtd{display:flex;align-items:center;gap:calc(8 * var(--px));margin-bottom:calc(8 * var(--px))}
+        .jg .jg-qtd b{min-width:3em;text-align:center;font-size:calc(30 * var(--px))}
+        .jg .jg-qtd .botao{padding:calc(4 * var(--px)) calc(14 * var(--px))}
+        .jg .jg-mesa .bancada__botoes{display:flex;gap:calc(8 * var(--px))}.jg .jg-mesa .bancada__botoes .botao{flex:1}
+      </style>
+      <div class="jg"><main class="tela__conteudo tela__conteudo--paineis">
+        <header class="painel titulo-tela titulo-tela--ouro" data-jg-arrastar><button type="button" class="jg-x" data-jg="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">Guarda-roupa</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Seu ouro"><span data-jg="ouro">—</span><img alt="" src="${location.origin}/assets/ui/ouro.png?v=2"><button type="button" class="jg-x" data-jg="ler" title="Ler de novo">↻</button></span></header>
+        <div class="npc-faixa"><img class="npc-faixa__retrato" alt="Guarda-roupa" src="${IMG_GUARDA}" style="image-rendering:pixelated;object-fit:contain"><div class="npc-faixa__balao texto-contornado"><span class="npc-faixa__nome">Bot Calibia</span><span class="npc-faixa__fala" data-jg="fala">lendo…</span><span class="npc-faixa__ver-mais" data-jg="lido"></span></div></div>
+        <section class="painel painel--conteudo" data-jg="slot"></section>
+      </main></div>`;
+    async function abrirJanelaGuarda() {
+      if (janelaGuarda) { fecharJanelaGuarda(); return; } // o ícone abre e fecha
+      msgGuarda = ''; mesaGuarda = null;
+      const id = 'bot-calibia-janela-guarda', p = stats.posJanelas?.[id];
+      document.getElementById(id)?.remove();
+      const raiz = document.createElement('div');
+      raiz.id = id;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+      raiz.innerHTML = HTML_JANELA_GUARDA;
+      document.body.appendChild(raiz);
+      janelaGuarda = { raiz };
+      const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
+      raiz.querySelector('[data-jg-arrastar]').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
+        const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      });
+      let t = 0, w0 = raiz.offsetWidth;
+      if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
+      raiz.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jg],[data-jg-aba],[data-jg-mesa]');
+        if (!b || b.disabled) return;
+        const k = b.dataset.jg;
+        if (k === 'fechar') return fecharJanelaGuarda();
+        if (k === 'ler') return lerJanelaGuarda(0);
+        if (b.dataset.jgAba) { abaGuarda = b.dataset.jgAba; mesaGuarda = null; msgGuarda = ''; raiz.scrollTop = 0; return renderJanelaGuarda(); }
+        if (b.dataset.jgMesa) { // abre a confirmação: tipo|id|extra
+          const [tipo, alvo, extra] = b.dataset.jgMesa.split('|');
+          mesaGuarda = { tipo, alvo, extra, qtd: tipo === 'entregar' ? +extra || 1 : 1 };
+          msgGuarda = ''; return renderJanelaGuarda();
+        }
+        if (k === 'menos' || k === 'mais' || k === 'max') {
+          const m = mesaGuarda; if (!m) return;
+          const lim = +m.extra || 1;
+          m.qtd = k === 'max' ? lim : Math.max(1, Math.min(lim, m.qtd + (k === 'mais' ? 1 : -1)));
+          return renderJanelaGuarda();
+        }
+        if (k === 'cancelar') { mesaGuarda = null; return renderJanelaGuarda(); }
+        if (k === 'confirmar') return confirmarGuarda();
+        if (k === 'vender') return abrirItemNoMercado(b.dataset.item);
+      });
+      renderJanelaGuarda();
+      lerJanelaGuarda(0);
+      clearInterval(timerGuarda); timerGuarda = setInterval(() => { if (!mesaGuarda && !mexendoGuarda) lerJanelaGuarda(60000); }, 60000);
+    }
+    function fecharJanelaGuarda() { clearInterval(timerGuarda); if (!janelaGuarda) return; janelaGuarda.raiz.remove(); janelaGuarda = null; }
+    async function abrirItemNoMercado(id) {
+      if (!janelaMercado) await abrirJanelaMercado();
+      itemAbertoMercado = id; abaMercado = 'itens'; renderJanelaMercado();
+    }
+    async function lerJanelaGuarda(idade = 15000) {
+      if (!janelaGuarda) return;
+      const id = idPersonagem();
+      if (!id) { msgGuarda = 'Não achei o herói. Abra o jogo e tente de novo.'; return renderJanelaGuarda(); }
+      try {
+        await carregarFichaDoJogo().catch(() => null);
+        const [j, gr, cp] = await Promise.all([
+          lerEstadoDoJogo(idade),
+          fetch(`/api/v1/guarda-roupa/${encodeURIComponent(id)}`, { credentials: 'include' }).then(async (r) => { const x = await r.json().catch(() => null); if (!r.ok) throw new Error(x?.error?.message || x?.message || `o jogo recusou (${r.status})`); return x; }),
+          montarCopiasDoGuarda(),
+        ]);
+        if (!j?.personagem) throw new Error('não consegui ler o herói');
+        dadosGuarda = { p: j.personagem, gr: gr || { guardadas: [], daLoja: [], colecoes: [] }, cp, em: Date.now() };
+      } catch (e) { msgGuarda = '⚠️ ' + e.message; }
+      renderJanelaGuarda();
+    }
+    function montarCopiasDoGuarda() { // Bpe(nível) do jogo: quantas cópias a coleção de uma peça pede
+      return montarContaDoJogo('copias', 'Math.max(2,Math.round(150*', (fn) => { for (let n = 1; n <= 500; n += 3) fn(n); });
+    }
+    function barraGuarda(feitas, pede) {
+      if (!pede || pede >= 999) return '<small>Esta coleção abre quando a peça cair numa área.</small>';
+      const pc = Math.max(0, Math.min(100, feitas / pede * 100));
+      return `<span class="barra-progresso barra-progresso--ouro"><span class="barra-progresso__cheio" style="width:${pc}%"></span><span class="barra-progresso__texto texto-contornado">${fmt(feitas)} de ${fmt(pede)}</span></span>`;
+    }
+    const imgGuarda = (id, qtd) => `<span class="jg-img"><img alt="" src="${esc(imgItemJogo(id))}" onerror="this.style.visibility='hidden'">${qtd > 1 ? `<b>${fmt(qtd)}</b>` : ''}</span>`;
+    function renderJanelaGuarda() {
+      if (!janelaGuarda) return;
+      const R = janelaGuarda.raiz, q = (k) => R.querySelector(`[data-jg="${k}"]`), slot = q('slot');
+      const D = dadosGuarda, p = D?.p, gr = D?.gr;
+      q('ouro').textContent = p ? fmt(p.ouro) : '—';
+      q('lido').textContent = D ? `lido às ${new Date(D.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+      if (!D) { q('fala').textContent = msgGuarda || 'Abrindo o guarda-roupa…'; slot.innerHTML = ''; return; }
+      const entregues = (peca) => gr.colecoes?.find((c) => c.peca === peca)?.entregues ?? 0;
+      const mochila = pecasQueViramAparencia(p);
+      const andamento = [...(gr.colecoes || [])].sort((a, b) => b.entregues / b.pede - a.entregues / a.pede || a.peca.localeCompare(b.peca));
+      const naBolsa = Object.entries(p.bolsa || {}).filter(([k, n]) => n > 0 && ehAparencia(k));
+      const decidir = [...(gr.daLoja || []).map((x) => ({ de: 'loja', compra: x.id, aparencia: x.aparencia, vendeEm: x.vendeEm, qtd: 1 })), ...naBolsa.map(([k, n]) => ({ de: 'heroi', aparencia: k, qtd: n }))];
+      const guardadas = (gr.guardadas || []).filter((a) => aparenciaDaClasse(a, p.classe));
+      const cont = { mochila: mochila.length, andamento: andamento.length, decidir: decidir.reduce((t, x) => t + x.qtd, 0), guardadas: guardadas.length };
+      const falas = {
+        mochila: p.nivel < 30 ? 'O Converter abre no nível 30. Peças iguais que sobram viram uma aparência: muda só o visual da peça que você usa.'
+          : mochila.length ? `${mochila.length} ${mochila.length > 1 ? 'peças da mochila viram' : 'peça da mochila vira'} aparência. As cópias vão para a coleção da conta: todos os seus heróis ajudam.` : 'Nenhuma peça da mochila vira aparência agora. O Lendário, os únicos, os anéis e os amuletos não viram.',
+        andamento: andamento.length ? `${andamento.length} ${andamento.length > 1 ? 'coleções começadas' : 'coleção começada'} na conta. Quando uma completa, a aparência vai para "Para decidir".` : 'Nenhuma coleção começada. Entregue cópias de uma peça na aba Da mochila.',
+        decidir: decidir.length ? 'Guarde para usar o visual (para sempre, na conta toda) ou venda no Mercado.' : 'Nada para decidir. As aparências do Converter, do Mercado e da Loja chegam aqui.',
+        guardadas: guardadas.length ? `Aparências guardadas para ${CLASSES_PLURAL[p.classe] || 'esta classe'}. Vale na hora, em qualquer lugar, até caçando.` : 'Nenhuma aparência guardada para esta classe ainda.',
+      };
+      q('fala').textContent = msgGuarda || falas[abaGuarda];
+      let h = '<div class="jg-abas" role="tablist">' + ABAS_GUARDA.map(([k, n]) => `<button type="button" role="tab" class="jg-aba texto-contornado" aria-selected="${abaGuarda === k}" data-jg-aba="${k}">${n} (${fmt(cont[k])})</button>`).join('') + '</div>';
+      const ocupado = mexendoGuarda ? ' disabled' : '';
+      if (abaGuarda === 'mochila') {
+        h += mochila.length ? mochila.map((x) => {
+          const pede = copiasDaColecao(x.peca), feitas = entregues(x.peca), ap = 'ap-' + x.peca, max = pede && pede < 999 ? Math.max(1, Math.min(x.tem, pede - feitas)) : 0;
+          return `<div class="jg-l">${imgGuarda(ap, x.tem)}<div class="jg-t"><span>${esc(nomeGuarda(x.peca))}</span>${barraGuarda(feitas, pede)}<small>Na mochila: ${fmt(x.tem)} · ${esc(classesDaAparencia(ap))}${x.mexida ? ' · tem peça com + ou grau' : ''}</small></div>`
+            + `<div class="jg-bt"><button type="button" class="botao" data-jg-mesa="entregar|${esc(x.peca)}|${max}"${!max || p.nivel < 30 ? ' disabled' : ''}${ocupado}>Entregar</button></div></div>`;
+        }).join('') : `<div class="jg-vazio">${esc(falas.mochila)}</div>`;
+      } else if (abaGuarda === 'andamento') {
+        h += andamento.length ? andamento.map((c) => {
+          const tem = mochila.find((x) => x.peca === c.peca)?.tem || 0;
+          return `<div class="jg-l">${imgGuarda('ap-' + c.peca)}<div class="jg-t"><span>${esc(nomeGuarda(c.peca))}</span>${barraGuarda(c.entregues, c.pede)}<small>${tem ? `Na mochila: ${fmt(tem)} · ` : ''}faltam ${fmt(Math.max(0, c.pede - c.entregues))} · ${esc(classesDaAparencia('ap-' + c.peca))}</small></div><span></span></div>`;
+        }).join('') : `<div class="jg-vazio">${esc(falas.andamento)}</div>`;
+      } else if (abaGuarda === 'decidir') {
+        const agora = Date.now(), ja = new Set(gr.guardadas || []);
+        h += decidir.length ? decidir.map((x) => {
+          const d = defJogo(x.aparencia), daCl = aparenciaDaClasse(x.aparencia, p.classe), tem = ja.has(x.aparencia);
+          const origem = x.de === 'loja' ? (String(x.compra).startsWith('colecao:') ? 'da coleção' : 'da Loja') : 'na mochila';
+          const bGuardar = `<button type="button" class="botao" data-jg-mesa="guardar|${esc(x.de === 'loja' ? x.compra : x.aparencia)}|${x.de}"${tem || !daCl ? ' disabled' : ''}${ocupado}>${tem ? 'Você já tem' : daCl ? 'Guardar' : 'Só o ' + esc(classesDaAparencia(x.aparencia))}</button>`;
+          let bVender;
+          if (x.de === 'loja' && x.vendeEm > agora) bVender = `<button type="button" class="botao botao--secundario" disabled>Vende em ${Math.ceil((x.vendeEm - agora) / 864e5)} d</button>`;
+          else if (p.nivel < 15) bVender = '<button type="button" class="botao botao--secundario" disabled>Mercado no nível 15</button>';
+          else if (x.de === 'loja') bVender = `<button type="button" class="botao botao--secundario" data-jg-mesa="levar|${esc(x.compra)}|"${ocupado}>Levar p/ vender</button>`;
+          else bVender = `<button type="button" class="botao botao--secundario" data-jg="vender" data-item="${esc(x.aparencia)}">Vender no Mercado</button>`;
+          return `<div class="jg-l">${imgGuarda(x.aparencia, x.qtd)}<div class="jg-t"><span>${esc(d?.nome || x.aparencia)}</span><small>${esc(NOMES_LUGAR[d?.aparencia?.lugar] || '')} · ${esc(classesDaAparencia(x.aparencia))} · ${origem}${d?.aparencia?.animada ? ' · animada' : ''}</small></div><div class="jg-bt">${bGuardar}${bVender}</div></div>`;
+        }).join('') : `<div class="jg-vazio">${esc(falas.decidir)}</div>`;
+      } else {
+        const uso = p.aparenciasNosLugares || {};
+        h += guardadas.length ? guardadas.map((a) => {
+          const d = defJogo(a), lugar = d?.aparencia?.lugar, usando = uso[lugar] === a, semPeca = !p.equipamento?.[lugar];
+          const b = usando ? `<button type="button" class="botao botao--secundario" data-jg-mesa="tirar|${esc(lugar)}|"${ocupado}>Tirar</button>` : `<button type="button" class="botao" data-jg-mesa="vestir|${esc(a)}|${esc(lugar)}"${semPeca ? ' disabled' : ''}${ocupado}>${semPeca ? 'Equipe algo em ' + esc(NOMES_LUGAR[lugar] || lugar) : 'Usar'}</button>`;
+          return `<div class="jg-l${usando ? ' jg-uso' : ''}">${imgGuarda(a)}<div class="jg-t"><span>${esc(d?.nome || a)}</span><small>${esc(NOMES_LUGAR[lugar] || lugar || '')}${usando ? ' · em uso' : ''}${d?.aparencia?.animada ? ' · animada' : ''}</small></div><div class="jg-bt">${b}</div></div>`;
+        }).join('') : `<div class="jg-vazio">${esc(falas.guardadas)}</div>`;
+        const vestidas = Object.entries(uso).filter(([, a]) => a && !guardadas.includes(a));
+        if (vestidas.length) {
+          h += '<div class="jg-sub texto-contornado">Usando agora (Loja, Tom e outras)</div>' + vestidas.map(([l, a]) => `<div class="jg-l jg-uso">${imgGuarda(a)}<div class="jg-t"><span>${esc(nomeGuarda(a))}</span><small>${esc(NOMES_LUGAR[l] || l)} · por cima de ${esc(nomeGuarda((p.equipamento?.[l] || '').replace(/\+\d+$/, '')) || 'nada')}</small></div><span></span></div>`).join('') + '<div class="jg-nota">Para trocar ou tirar estas, use o Herói no jogo.</div>';
+        }
+        h += '<div class="jg-nota">Trocar a peça mantém a aparência. Aparece no Herói e no seu perfil.</div>';
+      }
+      if (mesaGuarda) h += mesaHtmlGuarda(p);
+      slot.innerHTML = h;
+    }
+    function mesaHtmlGuarda(p) {
+      const m = mesaGuarda, nome = (id) => esc(nomeGuarda(id));
+      let txt = '', qtd = '';
+      if (m.tipo === 'entregar') {
+        const nova = !dadosGuarda.gr.colecoes?.some((c) => c.peca === m.alvo), mexida = pecasQueViramAparencia(p).find((x) => x.peca === m.alvo)?.mexida;
+        txt = `${nova ? 'Isto começa uma coleção nova desta peça. ' : ''}${fmt(m.qtd)} ${m.qtd > 1 ? `cópias de ${nome(m.alvo)} saem da mochila e vão para a coleção da conta. Elas não voltam.` : `cópia de ${nome(m.alvo)} sai da mochila e vai para a coleção da conta. Ela não volta.`}${mexida ? ' Peças com + ou grau também entram, e o + e o grau se perdem: tire as gemas antes.' : ''}`;
+        qtd = `<div class="jg-qtd"><button type="button" class="botao" data-jg="menos">−</button><b class="texto-contornado">${fmt(m.qtd)}</b><button type="button" class="botao" data-jg="mais">+</button><button type="button" class="botao botao--secundario" data-jg="max">máx. ${fmt(+m.extra)}</button></div>`;
+      } else if (m.tipo === 'guardar') {
+        const ap = m.extra === 'loja' ? dadosGuarda.gr.daLoja?.find((x) => x.id === m.alvo)?.aparencia : m.alvo;
+        txt = `${nome(ap)} vai para o guarda-roupa da conta, para todos os seus ${CLASSES_PLURAL[p.classe] || 'heróis'}. Guardar não tem volta: ela não pode mais ser vendida.`;
+      } else if (m.tipo === 'levar') {
+        const ap = dadosGuarda.gr.daLoja?.find((x) => x.id === m.alvo)?.aparencia;
+        txt = `${nome(ap)} sai do guarda-roupa da conta e vai para a mochila de ${esc(p.nome || 'seu herói')}, para anunciar no Mercado. Ela não volta para a conta.`;
+      } else if (m.tipo === 'vestir') txt = `${esc(NOMES_LUGAR[m.extra] || m.extra)} passa a aparecer como ${nome(m.alvo)}. Só muda o visual, e dá para tirar quando quiser.`;
+      else if (m.tipo === 'tirar') txt = `Tirar a aparência de ${esc(NOMES_LUGAR[m.alvo] || m.alvo)}? A peça equipada volta a aparecer.`;
+      return `<div class="jg-mesa"><p>${txt}</p>${qtd}<div class="bancada__botoes"><button type="button" class="botao botao--secundario" data-jg="cancelar">Cancelar</button><button type="button" class="botao" data-jg="confirmar"${mexendoGuarda ? ' disabled' : ''}>${m.tipo === 'entregar' ? `Entregar ${fmt(m.qtd)}` : m.tipo === 'guardar' ? 'Guardar para sempre' : m.tipo === 'levar' ? 'Levar' : m.tipo === 'tirar' ? 'Tirar' : 'Usar'}</button></div></div>`;
+    }
+    async function confirmarGuarda() {
+      const m = mesaGuarda, id = idPersonagem();
+      if (!m || !id || mexendoGuarda) return;
+      let caminho, corpo;
+      if (m.tipo === 'entregar') { caminho = 'entregar'; corpo = { peca: m.alvo, quantidade: m.qtd }; }
+      else if (m.tipo === 'guardar') { caminho = 'guardar'; corpo = m.extra === 'loja' ? { compra: m.alvo } : { aparencia: m.alvo }; }
+      else if (m.tipo === 'levar') { caminho = 'levar'; corpo = { compra: m.alvo }; }
+      else if (m.tipo === 'vestir') { caminho = 'vestir'; corpo = { lugar: m.extra, aparencia: m.alvo }; }
+      else { caminho = 'vestir'; corpo = { lugar: m.alvo, aparencia: null }; }
+      mexendoGuarda = true; msgGuarda = '⏳ falando com o Ferreiro…'; renderJanelaGuarda();
+      const antes = dadosGuarda.gr.colecoes?.find((c) => c.peca === m.alvo)?.entregues ?? 0;
+      try {
+        const r = await fetch(`/api/v1/guarda-roupa/${encodeURIComponent(id)}/${caminho}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify(corpo) });
+        const j = await r.json().catch(() => null);
+        estadoJogo = null;
+        if (!r.ok) throw new Error(j?.error?.message || j?.message || `o jogo recusou (${r.status})`);
+        const per = j?.personagem || (j?.bolsa ? j : null);
+        if (per) dadosGuarda.p = per;
+        if (j?.guardaRoupa) dadosGuarda.gr = j.guardaRoupa;
+        if (m.tipo === 'entregar') {
+          if (j?.novas?.length) msgGuarda = `✅ Pronto! A coleção completou${j.novas.length > 1 ? ` ${j.novas.length} vezes` : ''}: ${nomeGuarda(j.novas[0])} está em "Para decidir".`;
+          else { const c = dadosGuarda.gr.colecoes?.find((x) => x.peca === m.alvo); msgGuarda = `✅ Entregue! ${fmt(Math.max(m.qtd, (c?.entregues ?? 0) - antes))} ${m.qtd > 1 ? 'cópias' : 'cópia'}. Coleção: ${fmt(c?.entregues ?? 0)} de ${fmt(c?.pede ?? 0)}.`; }
+        } else msgGuarda = { guardar: '✅ Guardada no guarda-roupa da conta.', levar: '✅ Foi para a mochila: já dá para vender no Mercado.', vestir: '✅ Pronto! A aparência já aparece no herói.', tirar: '✅ A peça equipada voltou a aparecer.' }[m.tipo];
+        mesaGuarda = null;
+        if (!per || !j?.guardaRoupa) setTimeout(() => lerJanelaGuarda(0), 300);
+      } catch (e) { msgGuarda = '⚠️ ' + e.message; }
+      mexendoGuarda = false;
+      renderJanelaGuarda();
+    }
+    const atalhoGuarda = fazAtalho('bot-calibia-guarda', 'Guarda-roupa: coleções, aparências e o que vestir (arraste para mudar de lugar)', 'posGuarda', [() => innerWidth - 80, () => innerHeight - 810], () => abrirJanelaGuarda());
+    atalhoGuarda.innerHTML = `<img src="${IMG_GUARDA}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
+      + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Guarda</span>`;
     const atalhoChat = fazAtalho('bot-calibia-chat', 'Chat (arraste para mudar de lugar)', 'posChat', [() => innerWidth - 80, () => innerHeight - 600], () => abrirJanelaChat());
     function atualizarAtalhoChat() {
       const n = chatNaoLidas;
@@ -5988,8 +6253,8 @@
   #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
   #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoSkins, atalhoArea];
-    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'mercado', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
+    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoGuarda, atalhoSkins, atalhoArea];
+    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'mercado', 'guarda', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
     const estiloOcultos = document.createElement('style');
     estiloOcultos.textContent = '.bc-oculto{display:none!important}';
     document.head.appendChild(estiloOcultos);
