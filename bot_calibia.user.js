@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.38
+// @version      2.39
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4884,6 +4884,8 @@
       await esperar(() => !$('.painel.chat .chat__entrada')?.value, 3000);
       return true;
     }
+    const tempoMerc = (ms) => { const m = Math.max(1, Math.round(Math.abs(ms) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'dia' : 'dias'}`; };
+    const idadeMerc = (o) => { const ag = Date.now(), p = []; if (o.criadaEm) p.push(`criado há ${tempoMerc(ag - o.criadaEm)}`); if (o.venceEm) p.push(o.venceEm - ag > 5 * 365 * 864e5 ? 'não vence' : o.venceEm > ag ? `vence em ${tempoMerc(o.venceEm - ag)}` : 'vencido'); return p.length ? `<small class="ta">${p.join(' · ')}</small>` : ''; };
     // ---------- 🏪 janela do Mercado: tudo pela API do jogo (/api/v1/mercado/…) ----------
     // Lista de itens por categoria (Todos, Para você, Equipamentos, Gemas, Fragmentos, Espólios, Mochila). Escolhendo um item,
     // uma tela só mostra as ofertas à venda e os pedidos de compra dele, com Criar anúncio e Criar pedido embaixo.
@@ -5159,7 +5161,7 @@
     .jm .it .pr .v{color:#9dffb4}.jm .it .pr .p{color:#c9d8ff;font-weight:400;font-size:11px;display:block}
     .jm .cab{display:flex;gap:10px;align-items:center;background:#1a140e;border:1px solid #8a6a2f88;border-radius:9px;padding:8px 10px;margin-bottom:6px}.jm .cab img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border:1px solid #8a6a2f66;border-radius:7px;padding:3px}.jm .cab b{display:block;font-size:16px}.jm .cab small{display:block;opacity:.7}.jm .cab .sg{color:#ffb347;font-weight:700;font-size:12px}
     .jm .sec{flex:none;border:1px solid #8a6a2f66;border-radius:9px;overflow:hidden;margin:6px 0;background:#1a140e}.jm .sec .sh{padding:5px 9px;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.jm .sec.venda .sh{background:#2f5a3a;color:#bff5c9}.jm .sec.pedido .sh{background:#5a4320;color:#ffd99a}.jm .sec .sh small{font-weight:400;opacity:.8}
-    .jm .sec .ln{display:flex;align-items:center;gap:8px;padding:5px 9px;border-top:1px solid #8a6a2f33}.jm .sec .ln .q{flex:1;min-width:0}.jm .sec .ln .q b{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#3a2c1a;color:#ffd36b;margin-left:4px}.jm .sec .ln .pr small{display:inline;opacity:.65;font-weight:400}.jm .sec .vz{padding:6px 9px;font-size:11px;opacity:.65}
+    .jm .sec .ln{display:flex;align-items:center;gap:8px;padding:5px 9px;border-top:1px solid #8a6a2f33}.jm .sec .ln .q{flex:1;min-width:0}.jm .sec .ln .q small.ta{display:block;font-size:11px;opacity:.6;font-weight:400}.jm .sec .ln .q b{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#3a2c1a;color:#ffd36b;margin-left:4px}.jm .sec .ln .pr small{display:inline;opacity:.65;font-weight:400}.jm .sec .vz{padding:6px 9px;font-size:11px;opacity:.65}
     .jm button.ac.cp{background:#2f3f6a;border-color:#6f86c9;color:#dfe8ff}.jm button.ac.vd2{background:#2f5a3a;border-color:#6fb37f;color:#dfffe6}
     .jm .rod{display:flex;gap:6px;margin:0 -10px -10px;padding:7px 10px 9px;position:sticky;bottom:0;z-index:2;background:#2a2118;border-top:1px solid #8a6a2f66}.jm .rod:empty{display:none}.jm .rod button{flex:1;border-radius:8px;font:inherit;font-weight:700;font-size:13px;padding:8px 4px;cursor:pointer}.jm .rod .an1{background:#a8741f;border:1px solid #ffcf7a;color:#fff4dc}.jm .rod .pe1{background:#2f4f8a;border:1px solid #8fb0ff;color:#eef3ff}.jm .rod button:disabled{opacity:.4;cursor:default}
     </style><div class="jm"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_MERCADO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Mercado · ${esc(NOME_HEROI || '')}</span><span style="display:flex;align-items:center;gap:2px"><span class="ouro" data-jm="ouro"></span><button class="x" data-jm="ler" title="Ler de novo">↻</button><button class="x" data-jm="fechar" title="Fechar">✕</button></span></h3>
@@ -5347,11 +5349,11 @@
         h += fichaMercado(id, p);
         const qO = e.os.reduce((t, o) => t + o.quantidade, 0), qP = e.ps.reduce((t, o) => t + faltaPedido(o), 0);
         h += `<div class="sec venda"><div class="sh">À VENDA <small>${e.os.length ? `${fmt(rs?.ofertas || e.os.length)} ofertas · ${fmt(rs?.quantidade || qO)} un.` : ''}</small></div>`
-          + (e.os.length ? e.os.slice(0, 15).map((o) => `<div class="ln"><span class="q">${fmt(o.quantidade)} un.${o.minha ? '<b>sua</b>' : o.daConta ? '<b>da sua conta</b>' : ''}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac cp" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')
+          + (e.os.length ? e.os.slice(0, 15).map((o) => `<div class="ln"><span class="q">${fmt(o.quantidade)} un.${o.minha ? '<b>sua</b>' : o.daConta ? '<b>da sua conta</b>' : ''}${idadeMerc(o)}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac cp" data-mc="comprar" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${o.quantidade}"${o.minha || o.daConta || mexendoMercado ? ' disabled' : ''}>Comprar</button></div>`).join('')
             + (e.os.length > 15 ? `<div class="vz">+${e.os.length - 15} ofertas mais caras</div>` : '') + (rs && rs.ofertas > e.os.length ? `<div class="vz">o jogo mandou ${e.os.length} de ${fmt(rs.ofertas)} ofertas deste item</div>` : '')
             : '<div class="vz">ninguém está vendendo agora</div>') + '</div>';
         h += `<div class="sec pedido"><div class="sh">PEDIDOS DE COMPRA <small>${e.ps.length ? `${e.ps.length} pedidos · ${fmt(qP)} un.` : ''}</small></div>`
-          + (e.ps.length ? e.ps.slice(0, 15).map((o) => `<div class="ln"><span class="q">quer ${fmt(faltaPedido(o))} un.${o.meu ? '<b>seu</b>' : o.daConta ? '<b>da sua conta</b>' : ''}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac vd2" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${faltaPedido(o)}"${!tem || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${tem ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')
+          + (e.ps.length ? e.ps.slice(0, 15).map((o) => `<div class="ln"><span class="q">quer ${fmt(faltaPedido(o))} un.${o.meu ? '<b>seu</b>' : o.daConta ? '<b>da sua conta</b>' : ''}${idadeMerc(o)}</span><span class="pr">${fmt(o.preco)} <small>cada</small></span><button class="ac vd2" data-mc="vender" data-item="${esc(id)}" data-preco="${o.preco}" data-qtd="${faltaPedido(o)}"${!tem || o.meu || o.daConta || mexendoMercado ? ' disabled' : ''} title="${tem ? 'Vender para este pedido' : 'Você não tem este item na mochila'}">Vender</button></div>`).join('')
             + (e.ps.length > 15 ? `<div class="vz">+${e.ps.length - 15} pedidos que pagam menos</div>` : '')
             : '<div class="vz">ninguém está pedindo agora</div>') + '</div>';
         lista.innerHTML = h;
