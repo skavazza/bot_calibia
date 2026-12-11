@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.36
+// @version      2.37
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -4903,6 +4903,61 @@
       }
       return true;
     }
+    // 💰 faixa de preço do Mercado (Mínimo / Máximo que o jogo aceita), calculada pela mesma conta do jogo: o bot acha no
+    // código do jogo a função que devolve {minimo, referencia, maximo}, junta as funções e valores de que ela depende e
+    // a roda à parte. Se o jogo mudar e não der para montar, o diálogo fica só com o Sugerido (o servidor confere o preço).
+    let contaFaixaMercado, montandoFaixa = null;
+    function montarFaixaMercado() {
+      if (contaFaixaMercado !== undefined) return Promise.resolve(contaFaixaMercado);
+      return (montandoFaixa ||= (async () => {
+        try {
+          const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
+          const T = await (await fetch(url)).text(), M = await import(url);
+          const fim = T.indexOf(',referencia:n,maximo:Math.max(');
+          const ini = T.lastIndexOf('function ', fim), nome = T.slice(ini + 9, T.indexOf('(', ini));
+          if (fim < 0 || !/^[\w$]+$/.test(nome)) throw new Error('conta do Mercado não achada');
+          const ex = {};
+          for (const p of T.slice(T.lastIndexOf('export{') + 7, T.lastIndexOf('}')).split(',')) { const [l, , x] = p.trim().split(/\s+/); if (x) ex[l] = x; }
+          const pular = (k) => { const q = T[k]; k++; while (k < T.length && T[k] !== q) { if (T[k] === '\\') k++; else if (q === '`' && T[k] === '$' && T[k + 1] === '{') { let d = 0; for (; k < T.length; k++) { if (T[k] === '{') d++; else if (T[k] === '}') { d--; if (!d) break; } else if ('`"\''.includes(T[k])) k = pular(k); } } k++; } return k; };
+          const fimExpr = (k) => { let d = 0; for (; k < T.length; k++) { const c = T[k]; if ('`"\''.includes(c)) { k = pular(k); continue; } if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) { if (!d) break; d--; } else if ((c === ',' || c === ';') && !d) break; } return k; };
+          const fimBloco = (k) => { let d = 0; for (; k < T.length; k++) { const c = T[k]; if ('`"\''.includes(c)) { k = pular(k); continue; } if (c === '{') d++; else if (c === '}') { d--; if (!d) return k; } } return -1; };
+          const definicao = (n, perto) => { // a definição mais próxima de quem usa (o pacote tem nomes repetidos em escopos diferentes)
+            const e = n.replace(/\$/g, '\\$'), ds = []; let m;
+            const rf = new RegExp(`(?<![\\w$.])function ${e}\\(`, 'g');
+            while ((m = rf.exec(T))) { const b = T.indexOf('{', T.indexOf(')', m.index)); ds.push({ pos: m.index, src: T.slice(m.index, fimBloco(b) + 1), f: 1 }); }
+            const rv = new RegExp(`(?:[,;{]|var |let |const )${e}=(?![=>])`, 'g');
+            while ((m = rv.exec(T))) { const st = m.index + m[0].length; ds.push({ pos: m.index, src: T.slice(st, fimExpr(st)), f: 0 }); }
+            return ds.sort((a, b) => Math.abs(a.pos - perto) - Math.abs(b.pos - perto))[0] || null;
+          };
+          const RES = new Set('let var const function return if else for while do new typeof instanceof in of void null undefined true false this Math Number String Object Array Infinity NaN Date JSON Set Map WeakSet WeakMap isFinite parseInt parseFloat break continue switch case default throw try catch finally delete await async class extends super yield'.split(' '));
+          const nomes = (src) => { let s = ''; for (let k = 0; k < src.length; k++) { const c = src[k]; if ('`"\''.includes(c)) { k++; while (k < src.length && src[k] !== c) { if (src[k] === '\\') k++; k++; } s += ' 0 '; continue; } s += c; } return [...new Set([...s.replace(/\.\.\./g, ' ').matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])(?!\s*:(?!:))/g)].map((x) => x[1]))].filter((x) => !RES.has(x)); };
+          const tem = {}, ordem = [];
+          const precisa = (n, perto) => { if (n in tem) return; if (ex[n]) { tem[n] = { ex: ex[n] }; return; } const d = definicao(n, perto); tem[n] = d; if (!d) return; for (const i of nomes(d.src)) if (i.length > 1 || i === 'z') precisa(i, d.pos); ordem.push(n); };
+          const montar = (extras) => {
+            for (const x of extras) precisa(x, ini);
+            let code = 'var l=(a)=>a;\n' + Object.keys(tem).filter((k) => tem[k]?.ex).map((k) => `const ${k}=EX[${JSON.stringify(tem[k].ex)}];`).join('\n') + '\n';
+            for (const n of ordem) code += tem[n].f ? tem[n].src + '\n' : `var ${n}=${tem[n].src};\n`;
+            return new Function('EX', code + `return ${nome};`)(M);
+          };
+          precisa(nome, ini);
+          // roda em todos os itens do jogo: nome que faltou entra e monta de novo
+          const defs = fichaJogo?.R || (await carregarFichaDoJogo().catch(() => null))?.R || {}, extras = [];
+          let fn = null;
+          for (let i = 0; i < 30; i++) {
+            let faltou = null;
+            try { fn = montar(extras); for (const id of Object.keys(defs)) fn(id, 100); } catch (e) { faltou = (e.message.match(/^([\w$]+) is not defined/) || [])[1]; fn = null; if (!faltou || extras.includes(faltou)) throw e; extras.push(faltou); }
+            if (fn) break;
+          }
+          contaFaixaMercado = fn;
+        } catch (e) { console.warn('[bot-calibia] faixa de preço do Mercado:', e.message); contaFaixaMercado = null; }
+        return contaFaixaMercado;
+      })());
+    }
+    async function faixaMercado(id) { // {minimo, maximo} ou null
+      const fn = await montarFaixaMercado();
+      if (!fn) return null;
+      try { const f = fn(id, dadosMercado?.medianas?.[id] ?? null); return f && f.maximo >= f.minimo && f.minimo > 0 ? f : null; } catch { return null; }
+    }
     function infoItemMercado(id) { // "botas-de-aco*5+7-selado-tom" → nome, imagem
       const m = String(id || '').match(/^(.+?)(\*\d+)?(\+\d+)?(-selado)?(-tom)?$/) || [];
       const base = m[1] || String(id || '');
@@ -5046,7 +5101,7 @@
         const q = encodeURIComponent(id);
         const [of, pe, su, ol, est] = await Promise.all([lerJson(`/api/v1/mercado/ofertas?personagem=${q}`), lerJson(`/api/v1/mercado/pedidos?personagem=${q}`), lerJson('/api/v1/mercado/sugeridos'), lerJson(`/api/v1/mercado/ouro-livre?personagem=${q}`), lerEstadoDoJogo(forcar ? 0 : 15000), nomesDoJogo()]);
         const cats = await lerCategoriasMercado(id, est?.personagem);
-        dadosMercado = { em: Date.now(), cats, ofertas: of?.ofertas || [], resumo: of?.resumo || {}, medias: of?.medias || {}, pedidos: pe?.pedidos || [], sugeridos: su?.sugeridos || {}, ouroNoMercado: ol?.ouroNoMercado ?? null, p: est?.personagem || null };
+        dadosMercado = { em: Date.now(), cats, ofertas: of?.ofertas || [], resumo: of?.resumo || {}, medias: of?.medias || {}, pedidos: pe?.pedidos || [], sugeridos: su?.sugeridos || {}, medianas: su?.medianas || {}, ouroNoMercado: ol?.ouroNoMercado ?? null, p: est?.personagem || null };
       } catch (e) { msgMercado = '❌ não deu para ler o Mercado: ' + e.message; }
       finally { lendoMercado = false; }
       renderJanelaMercado();
@@ -5071,7 +5126,7 @@
     .jm{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:0 10px 10px;box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;position:relative}
     .jm .jp{--px:.55px;position:absolute;inset:0;z-index:5;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:"Jersey 15",system-ui,sans-serif;font-size:15px}.jm .jp .painel{padding:calc(18 * var(--px)) calc(22 * var(--px));display:flex;flex-direction:column}.jm .jp .bancada__confirmar{font-size:15px}.jm .jp .venda__aviso-especial{font-size:15px;line-height:1.25}.jm .jp .botao{font-family:inherit;color:#f4efe6}.jm .jp .botao:disabled{opacity:.45;cursor:default}.jm .jp .jp-q .botao{width:auto;min-height:0;padding:3px 9px;font-size:15px}
     .jm .jp-c{width:100%;max-width:400px;margin:0;box-sizing:border-box}.jm .jp-t{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:15px}.jm .jp-t img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}.jm .jp-t small{display:block;font-size:11px;opacity:.75}
-    .jm .jp-l{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.jm .jp-l input{width:90px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 6px;text-align:right}.jm .jp-q{display:flex;align-items:center;gap:4px}.jm .jp-q input{width:64px}
+    .jm .jp-fx{font-size:11.5px;color:#c9b48a;margin:4px 0 2px}.jm .jp-pb{display:flex;gap:5px;margin:4px 0}.jm .jp-pb .botao{flex:1}.jm .jp-pb .comerciante__preco--marcado{outline:2px solid #ffd36b;color:#ffd36b}.jm .jp-l{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.jm .jp-l input{width:90px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 6px;text-align:right}.jm .jp-q{display:flex;align-items:center;gap:4px}.jm .jp-q input{width:64px}
     .jm h3{margin:0 -10px 6px;padding:10px 10px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move;border-bottom:1px solid #8a6a2f55}
     .jm .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}
     .jm .abas{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px}.jm .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11.5px;padding:4px 2px;cursor:pointer;white-space:nowrap}.jm .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}
@@ -5135,7 +5190,7 @@
     }
     function fecharJanelaMercado() { if (!janelaMercado) return; janelaMercado.raiz.remove(); janelaMercado = null; }
     // ❓ confirmação dentro da janela do Mercado, com as classes do próprio jogo (a mesma caixa "Cancelar / Comprar" das telas dele)
-    function perguntarMercado({ item, titulo, texto, acao, qtdMax = 1, qtdIni = 1, precoIni = null }) {
+    function perguntarMercado({ item, titulo, texto, acao, qtdMax = 1, qtdIni = 1, precoIni = null, faixa = null, sugerido = 0 }) {
       return new Promise((ok) => {
         const jm = janelaMercado?.raiz.querySelector('.jm'); if (!jm) return ok(null);
         jm.querySelector('.jp')?.remove();
@@ -5143,13 +5198,19 @@
         d.className = 'jp';
         d.innerHTML = `<section class="painel bancada mesa texto-contornado jp-c">`
           + `<div class="jp-t">${info ? `<img src="${esc(info.img)}" alt="" onerror="this.style.visibility='hidden'">` : ''}<span><b>${esc(titulo)}</b>${info?.extra ? `<small>${esc(info.extra)}</small>` : ''}</span></div>`
-          + (precoIni != null ? `<label class="jp-l"><span>Preço por unidade</span><input type="number" min="1" step="1" data-jp="preco" value="${precoIni || ''}"></label>` : '')
+          + (precoIni != null && (faixa || sugerido) ? `<div class="jp-fx">${faixa ? `De ${fmt(faixa.minimo)} a ${fmt(faixa.maximo)} de ouro cada` : 'O jogo confere o preço'}${sugerido ? ` · sugerido: ${fmt(sugerido)}` : ''}</div><div class="jp-pb">${[faixa && ['Mínimo', faixa.minimo], sugerido && ['Sugerido', sugerido], faixa && ['Máximo', faixa.maximo]].filter(Boolean).map(([n, v]) => `<button type="button" class="botao botao--secundario botao--pequeno" data-jp="pr" data-v="${v}">${n}</button>`).join('')}</div>` : '')
+          + (precoIni != null ? `<label class="jp-l"><span>Preço por unidade</span><input type="number" min="${faixa?.minimo || 1}"${faixa ? ` max="${faixa.maximo}"` : ''} step="1" data-jp="preco" value="${precoIni || ''}"></label>` : '')
           + (qtdMax > 1 ? `<label class="jp-l"><span>Quantidade</span><span class="jp-q"><button type="button" class="botao botao--secundario botao--pequeno" data-jp="menos">−</button><input type="number" min="1" max="${qtdMax}" step="1" data-jp="qtd" value="${qtdIni}"><button type="button" class="botao botao--secundario botao--pequeno" data-jp="mais">+</button><button type="button" class="botao botao--secundario botao--pequeno" data-jp="max">máx. ${fmt(qtdMax)}</button></span></label>` : '')
           + `<div class="ajustes__confirmar bancada__confirmar"><span class="venda__aviso-especial" data-jp="texto"></span><div class="bancada__botoes"><button type="button" class="botao botao--secundario" data-jp="nao">Cancelar</button><button type="button" class="botao" data-jp="sim">${esc(acao)}</button></div></div></section>`;
         jm.appendChild(d);
         const q = d.querySelector('[data-jp="qtd"]'), pr = d.querySelector('[data-jp="preco"]'), sim = d.querySelector('[data-jp="sim"]');
         const valores = () => ({ q: q ? Math.max(1, Math.min(qtdMax, Math.floor(+q.value) || 0)) : 1, preco: pr ? Math.floor(+pr.value) || 0 : null });
-        const atualizar = () => { const v = valores(); const t = texto(v.q, v.preco); d.querySelector('[data-jp="texto"]').textContent = t || ''; sim.disabled = !t || (pr && !(v.preco > 0)) || (q && !(+q.value >= 1)); };
+        const foraDaFaixa = (preco) => faixa && preco > 0 && (preco < faixa.minimo || preco > faixa.maximo);
+        const atualizar = () => {
+          const v = valores(), fora = pr && foraDaFaixa(v.preco), t = fora ? `O jogo só aceita de ${fmt(faixa.minimo)} a ${fmt(faixa.maximo)} de ouro cada.` : texto(v.q, v.preco);
+          d.querySelector('[data-jp="texto"]').textContent = t || ''; sim.disabled = !t || fora || (pr && !(v.preco > 0)) || (q && !(+q.value >= 1));
+          for (const b of d.querySelectorAll('[data-jp="pr"]')) b.classList.toggle('comerciante__preco--marcado', +b.dataset.v === v.preco);
+        };
         const fim = (v) => { d.remove(); document.removeEventListener('keydown', tecla, true); ok(v); };
         const tecla = (e) => { if (!d.isConnected) return document.removeEventListener('keydown', tecla, true); if (e.key === 'Escape') { e.stopPropagation(); fim(null); } else if (e.key === 'Enter' && !sim.disabled) { e.preventDefault(); e.stopPropagation(); fim(valores()); } };
         document.addEventListener('keydown', tecla, true);
@@ -5162,6 +5223,7 @@
           if (q && b.dataset.jp === 'menos') q.value = Math.max(1, valores().q - 1);
           if (q && b.dataset.jp === 'mais') q.value = Math.min(qtdMax, valores().q + 1);
           if (q && b.dataset.jp === 'max') q.value = qtdMax;
+          if (pr && b.dataset.jp === 'pr') pr.value = b.dataset.v;
           atualizar();
         });
         atualizar();
@@ -5189,7 +5251,8 @@
         const tem = +(p?.bolsa?.[d.item] || 0), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0);
         if (tem < 1) return;
         const pedem = (q, preco) => { const ps = dadosMercado?.pedidos?.filter((o) => o.item === d.item && o.preco >= preco && !o.meu && !o.daConta) || []; return Math.min(q, ps.reduce((t, o) => t + o.quantidade, 0)); };
-        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Anunciar', qtdMax: tem, qtdIni: tem, precoIni: sug || '', texto: (q, preco) => preco > 0 ? `Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado (total ${fmt(preco * q)} ouro)?${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}${pedem(q, preco) ? ` ${fmt(pedem(q, preco))} vendem na hora para os pedidos que pagam isso ou mais.` : ''} O item anunciado não volta para a mochila; dá para mudar o preço depois.` : 'Escolha o preço por unidade.' });
+        const faixa = await faixaMercado(d.item);
+        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Anunciar', qtdMax: tem, qtdIni: tem, precoIni: sug || '', faixa, sugerido: sug, texto: (q, preco) => preco > 0 ? `Anunciar ${q} × ${info.nome} a ${fmt(preco)} ouro cada no Mercado (total ${fmt(preco * q)} ouro)?${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}${pedem(q, preco) ? ` ${fmt(pedem(q, preco))} vendem na hora para os pedidos que pagam isso ou mais.` : ''} O item anunciado não volta para a mochila; dá para mudar o preço depois.` : 'Escolha o preço por unidade.' });
         if (!r || !(r.preco > 0)) return;
         return acaoMercado('anunciar', { personagem: id, item: d.item, preco: r.preco, quantidade: r.q }, `anunciou ${r.q} × ${info.nome} a ${fmt(r.preco)}`);
       }
@@ -5197,7 +5260,8 @@
         const def = defDoItem(d.item), sug = +(dadosMercado?.sugeridos?.[d.item] || dadosMercado?.medias?.[d.item] || 0), ouro = +(p?.ouro || 0);
         const max = def?.slot ? 1 : Math.max(1, Math.min(999, sug && p ? Math.floor(ouro / sug) : 999)); // equipamento se pede um por vez; o resto, até o que o ouro paga no preço sugerido
         const naHora = (q, preco) => { const os = (dadosMercado?.idx?.get(d.item)?.os || []).filter((o) => o.preco <= preco && !o.minha && !o.daConta); return Math.min(q, os.reduce((t, o) => t + o.quantidade, 0)); };
-        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Criar pedido', qtdMax: max, qtdIni: 1, precoIni: sug || '', texto: (q, preco) => !(preco > 0) ? 'Escolha quanto paga por cada um.' : p && ouro < preco * q ? `Ouro insuficiente: ${q} × ${fmt(preco)} = ${fmt(preco * q)} ouro, e você tem ${fmt(ouro)}.` : `Pedir ${q} × ${info.nome} pagando até ${fmt(preco)} ouro cada? Sai agora ${fmt(preco * q)} ouro, que fica guardado no pedido.${naHora(q, preco) ? ` ${fmt(naHora(q, preco))} chegam na hora (pelo preço da oferta; a diferença volta).` : ''}${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}` });
+        const faixa = await faixaMercado(d.item);
+        const r = await perguntarMercado({ item: d.item, titulo: info.nome, acao: 'Criar pedido', qtdMax: max, qtdIni: 1, precoIni: sug || '', faixa, sugerido: sug, texto: (q, preco) => !(preco > 0) ? 'Escolha quanto paga por cada um.' : p && ouro < preco * q ? `Ouro insuficiente: ${q} × ${fmt(preco)} = ${fmt(preco * q)} ouro, e você tem ${fmt(ouro)}.` : `Pedir ${q} × ${info.nome} pagando até ${fmt(preco)} ouro cada? Sai agora ${fmt(preco * q)} ouro, que fica guardado no pedido.${naHora(q, preco) ? ` ${fmt(naHora(q, preco))} chegam na hora (pelo preço da oferta; a diferença volta).` : ''}${sug ? ` O jogo sugere ${fmt(sug)}.` : ''}` });
         if (!r || !(r.preco > 0)) return;
         if (p && ouro < r.preco * r.q) { msgMercado = `❌ ouro insuficiente: precisa de ${fmt(r.preco * r.q)}, tem ${fmt(ouro)}`; return renderJanelaMercado(); }
         return acaoMercado('pedir', { personagem: id, item: d.item, preco: r.preco, quantidade: r.q }, `pediu ${r.q} × ${info.nome} a ${fmt(r.preco)}`);
