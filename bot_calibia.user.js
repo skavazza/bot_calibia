@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.37
+// @version      2.38
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2074,7 +2074,7 @@
         .jt .jt-ch{display:flex;align-items:center;gap:calc(10 * var(--px));font-size:calc(26 * var(--px));padding:calc(4 * var(--px)) calc(12 * var(--px));background:#0005;border-radius:calc(10 * var(--px))}
         .jt .jt-ch img{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated}
         .jt .jt-filtros{display:flex;gap:calc(6 * var(--px));margin:calc(6 * var(--px)) 0}.jt .jt-filtros .botao{flex:1}.jt .jt-filtros .botao.on{filter:brightness(1.35);outline:2px solid #ffd36b}
-        .jt .jt-bancada{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;gap:calc(6 * var(--px));margin-top:calc(8 * var(--px))}.jt .jt-bancada .bancada__acao{width:100%}.jt .jt-conf{display:flex;gap:calc(8 * var(--px))}.jt .jt-conf .botao{flex:1}
+        .jt .jt-bancada{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;gap:calc(6 * var(--px));margin-top:calc(8 * var(--px))}.jt .jt-bancada .bancada__acao{width:100%;display:flex;align-items:center;justify-content:center;gap:.3em}.jt .jt-m img{height:1.1em;width:auto;vertical-align:middle;image-rendering:pixelated}.jt .jt-conf{display:flex;gap:calc(8 * var(--px))}.jt .jt-conf .botao{flex:1}
         .jt .jt-aviso{font-size:calc(24 * var(--px));line-height:1.2}.jt .jt-tag{color:#ffb347}.jt .jt-proc{color:#7dff9a}.jt .linha-espolio:disabled{opacity:.45;cursor:default}
         .jt button.jt-ch{width:100%;border:1px solid #0000;color:inherit;font:inherit;font-size:calc(26 * var(--px));text-align:left;cursor:pointer}.jt button.jt-ch:hover:not(:disabled){border-color:#ffd36b;background:#0008}.jt button.jt-ch:disabled{opacity:.5;cursor:default}.jt .jt-ch i{font-style:normal;color:#ffb347}.jt .jt-ch.tem{border-color:#ffb34766}
         .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
@@ -2354,7 +2354,7 @@
         h += `<div class="jt-aviso">${vender ? `Vender ${fmt(qtd)} espólios (${sel.length} tipos) ao Tom por cerca de ${fmt(marcas)} Marcas?` : `Doar ${fmt(qtd)} espólios (${sel.length} tipos) à coleção? Espólio doado não vale Marcas.`}${aviso ? ' ' + aviso : ''}</div><div class="jt-conf"><button type="button" class="botao botao--secundario" data-jte="cancelar">Cancelar</button><button type="button" class="botao" data-jte="confirmar"${E.enviando ? ' disabled' : ''}>${E.enviando ? (vender ? 'Vendendo…' : 'Doando…') : vender ? 'Vender' : 'Doar'}</button></div>`;
       } else {
         if (aviso) h += `<div class="jt-aviso">⚠️ ${esc(aviso)}</div>`;
-        h += `<button type="button" class="botao bancada__acao${sel.length ? '' : ' botao--falta'}" data-jte="acao"${sel.length ? '' : ' disabled'}>${sel.length ? (vender ? `Vender ${fmt(qtd)} · ${fmt(marcas)} ${marca}` : `Doar ${fmt(qtd)}`) : vender ? 'Marque o que vender' : 'Marque o que doar'}</button>`;
+        h += `<button type="button" class="botao bancada__acao${sel.length ? '' : ' botao--falta'}" data-jte="acao"${sel.length ? '' : ' disabled'}>${sel.length ? (vender ? `Vender ${fmt(qtd)} · ${fmt(marcas)} <span class="jt-m">${marca}</span>` : `Doar ${fmt(qtd)}`) : vender ? 'Marque o que vender' : 'Marque o que doar'}</button>`;
       }
       h += '</div>';
       if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
