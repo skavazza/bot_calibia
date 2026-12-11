@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.42
+// @version      2.43
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -211,6 +211,7 @@
       mercadoBaixarPct: 10,          // quanto baixa por vez (%)
       desmancharSobras: false,       // Ferreiro: sobras de nível 30+ viram fragmentos (em vez de ir ao Comerciante)
       equiparMelhor: false,          // equipa sozinho o que o jogo marca como "Melhor que o seu"
+      equiparJoias: true,            // 💍 equipa sozinho os anéis (recompensas do Tom) e amuletos (masmorras): o de nível mais alto que der
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       janelasNaPagina: false,        // 🪟 nenhuma janela do bot abre separada (picture-in-picture): todas flutuam dentro da página
@@ -519,6 +520,7 @@
           <div class="bc-cf"><span>Pular a masmorra por <small>min (0 = não pula)</small></span><input type="number" min="0" max="1440" data-cfg="pausaAposDerrotaMin"></div>
           <h5>🛡️ Equipamento</h5>
           <div class="bc-cf"><span title="Equipa o que o jogo marca como Melhor que o seu: na hora, quando sai de um baú, e na rodada de venda. O item trocado volta para a mochila e segue as regras de venda.">Equipar sozinho itens melhores</span><input type="checkbox" data-cfg="equiparMelhor"></div>
+          <div class="bc-cf"><span title="O jogo não compara anéis e amuletos (cada um tem um efeito próprio), então nunca os marca como Melhor que o seu. Com isto ligado, o bot põe no lugar vazio, ou no lugar de um de nível menor, o anel ou amuleto da mochila de nível mais alto que o herói já pode usar. O que sai volta para a mochila; o bot nunca vende anel nem amuleto.">💍 Equipar anéis e amuletos</span><input type="checkbox" data-cfg="equiparJoias"></div>
           <h5>🏷️ Mercado</h5>
           <div class="bc-cf"><span title="Equipamentos com + ou ★ que o jogo marca como piores ou de outra classe. Nunca selados, travados ou guardados para a Chave. O item anunciado sai da mochila e não volta; taxa de 2% ao anunciar.">Anunciar itens com + e ★ no Mercado</span><input type="checkbox" data-cfg="anunciarMercado"></div>
           <div class="bc-cf"><span>Só se pagar pelo menos <small>× o Comerciante</small></span><input type="number" min="1" max="100" data-cfg="mercadoFator"></div>
@@ -1367,6 +1369,10 @@
       if (CONFIG.equiparMelhor && itens.some((i) => i.melhor)) {
         try { if (await equiparMelhores(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
         catch (e) { console.error('[bot-calibia]', e); status('equipar: ' + e.message); await sairDeSubtelas(); await abrirMochila(); itens = await lerEquipamentos(); }
+      }
+      if (CONFIG.equiparJoias) {
+        try { if (await equiparJoias()) { await abrirMochila(); itens = await lerEquipamentos(); } }
+        catch (e) { console.error('[bot-calibia]', e); status('anel/amuleto: ' + e.message); }
       }
       if (CONFIG.anunciarMercado) {
         try { if (await anunciarNoMercado(itens)) { await abrirMochila(); itens = await lerEquipamentos(); } }
@@ -3740,6 +3746,31 @@
         await abrirMochila();
       }
       if (nomes.length) { status(`equipou ${nomes.join(', ')} 🛡️`); avisar('🛡️ Equipamento novo', `Equipei ${nomes.join(', ')}.`); }
+      return nomes.length;
+    }
+
+    // 💍 anéis e amuletos: o jogo não os compara (mv() do jogo não dá nota a anel, e a do amuleto só conta vida e mana),
+    // então nunca aparecem como "Melhor que o seu". Para cada lugar (anel, amuleto), pega da mochila o de nível mais alto
+    // que o herói pode usar (nível e classe) e equipa se o lugar estiver vazio ou com um de nível menor. Mesma chamada
+    // do botão Equipar do jogo (POST personagens/{id}/equipar {item}). Na masmorra o jogo não deixa: espera sair.
+    async function equiparJoias() {
+      const p = (await lerEstadoDoJogo(0))?.personagem;
+      if (!p?.bolsa || p.naDungeon) return 0;
+      await carregarFichaDoJogo().catch(() => null);
+      const R = fichaJogo?.R; if (!R) return 0;
+      const nomes = [];
+      for (const lugar of ['anel', 'amuleto']) {
+        const podeUsar = (d) => d?.slot === lugar && (d.nivel ?? 1) <= (p.nivel || 0) && (!d.classes || d.classes.includes(p.classe));
+        const melhor = Object.entries(p.bolsa).filter(([k, q]) => q > 0 && podeUsar(R[k])).map(([k]) => R[k]).sort((a, b) => (b.nivel ?? 1) - (a.nivel ?? 1))[0];
+        if (!melhor) continue;
+        const atual = R[p.equipamento?.[lugar]];
+        if (atual && (atual.nivel ?? 1) >= (melhor.nivel ?? 1)) continue;
+        const id = Object.keys(p.bolsa).find((k) => R[k] === melhor);
+        await postJogo('equipar', { item: id });
+        nomes.push(melhor.nome || id);
+        stats.equipados = (stats.equipados || 0) + 1; persistir();
+      }
+      if (nomes.length) { status(`equipou ${nomes.join(' e ')} 💍`); avisar('💍 Equipamento novo', `Equipei ${nomes.join(' e ')}.`); }
       return nomes.length;
     }
 
@@ -6406,7 +6437,7 @@
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
       ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
-      ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
+      ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
