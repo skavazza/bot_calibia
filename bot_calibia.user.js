@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.35
+// @version      2.36
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -5085,7 +5085,7 @@
     .jm .sub .l{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;font-size:12px}
     .jm button.ac{border:1px solid #8a6a2f;border-radius:5px;background:#3a2c1a;color:#ffd36b;font:inherit;font-size:11.5px;padding:2px 7px;cursor:pointer;white-space:nowrap}.jm button.ac:disabled{opacity:.35;cursor:default}
     .jm .msg{margin:4px 0;padding:5px 8px;border-radius:6px;background:#3a2c1a;font-size:12px}
-    .jm .d{font-size:11px;opacity:.7}.jm .lista{flex:1;overflow-y:auto;min-height:200px;max-height:62vh}
+    .jm .d{font-size:11px;opacity:.7}.jm .lista{flex:1;overflow-y:auto;min-height:200px;max-height:62vh}.jm .lista>*{flex-shrink:0}
     .jm .m{display:flex;gap:7px;margin-top:6px}.jm .m img.r{flex:none;width:30px;height:30px;border-radius:50%;background:#1a140e;object-fit:cover;border:1px solid #8a6a2f66}.jm .c{flex:1;min-width:0}.jm .c .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;font-size:11px}.jm .c .n{font-weight:700;color:#ffd36b;font-size:12px}.jm .c .t{opacity:.6}.jm .c .h{margin-left:auto;opacity:.55}.jm .tx{white-space:pre-wrap;word-break:break-word;background:#3a2c1a66;border-radius:0 8px 8px 8px;padding:3px 7px;margin-top:2px;display:inline-block;max-width:100%}.jm .st{font-size:11px;opacity:.7}
     .jm .an{display:flex;gap:7px;align-items:center;background:#1a140e;border:1px solid #8a6a2f55;border-radius:8px;padding:5px 7px;margin-top:4px}.jm .an img.it{display:block;border-bottom:0;padding:0;cursor:default;width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border-radius:6px}.jm .an .pr{display:inline}
     .jm .cat{display:flex;align-items:center;gap:9px;padding:8px 9px;margin-bottom:5px;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;cursor:pointer}.jm .cat:hover{background:#3a2c1a}
@@ -5103,7 +5103,7 @@
     .jm .chips{display:flex;gap:3px;margin:0 0 6px;overflow-x:auto}.jm .chips button{flex:1 0 auto;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #8a6a2f55;border-radius:7px;background:#1a140e;color:#c9b48a;font:inherit;font-size:10.5px;padding:4px 3px;cursor:pointer;white-space:nowrap}.jm .chips button span{font-size:17px;line-height:1}.jm .chips button img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}.jm .chips button.on{background:#3a2c1a;border-color:#ffb347;color:#ffd36b;font-weight:700}
     .jm .it .pr .v{color:#9dffb4}.jm .it .pr .p{color:#c9d8ff;font-weight:400;font-size:11px;display:block}
     .jm .cab{display:flex;gap:10px;align-items:center;background:#1a140e;border:1px solid #8a6a2f88;border-radius:9px;padding:8px 10px;margin-bottom:6px}.jm .cab img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;flex:none;background:#2a2118;border:1px solid #8a6a2f66;border-radius:7px;padding:3px}.jm .cab b{display:block;font-size:16px}.jm .cab small{display:block;opacity:.7}.jm .cab .sg{color:#ffb347;font-weight:700;font-size:12px}
-    .jm .sec{border:1px solid #8a6a2f66;border-radius:9px;overflow:hidden;margin:6px 0;background:#1a140e}.jm .sec .sh{padding:5px 9px;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.jm .sec.venda .sh{background:#2f5a3a;color:#bff5c9}.jm .sec.pedido .sh{background:#5a4320;color:#ffd99a}.jm .sec .sh small{font-weight:400;opacity:.8}
+    .jm .sec{flex:none;border:1px solid #8a6a2f66;border-radius:9px;overflow:hidden;margin:6px 0;background:#1a140e}.jm .sec .sh{padding:5px 9px;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.jm .sec.venda .sh{background:#2f5a3a;color:#bff5c9}.jm .sec.pedido .sh{background:#5a4320;color:#ffd99a}.jm .sec .sh small{font-weight:400;opacity:.8}
     .jm .sec .ln{display:flex;align-items:center;gap:8px;padding:5px 9px;border-top:1px solid #8a6a2f33}.jm .sec .ln .q{flex:1;min-width:0}.jm .sec .ln .q b{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#3a2c1a;color:#ffd36b;margin-left:4px}.jm .sec .ln .pr small{display:inline;opacity:.65;font-weight:400}.jm .sec .vz{padding:6px 9px;font-size:11px;opacity:.65}
     .jm button.ac.cp{background:#2f3f6a;border-color:#6f86c9;color:#dfe8ff}.jm button.ac.vd2{background:#2f5a3a;border-color:#6fb37f;color:#dfffe6}
     .jm .rod{display:flex;gap:6px;margin:0 -10px -10px;padding:7px 10px 9px;position:sticky;bottom:0;z-index:2;background:#2a2118;border-top:1px solid #8a6a2f66}.jm .rod:empty{display:none}.jm .rod button{flex:1;border-radius:8px;font:inherit;font-weight:700;font-size:13px;padding:8px 4px;cursor:pointer}.jm .rod .an1{background:#a8741f;border:1px solid #ffcf7a;color:#fff4dc}.jm .rod .pe1{background:#2f4f8a;border:1px solid #8fb0ff;color:#eef3ff}.jm .rod button:disabled{opacity:.4;cursor:default}
