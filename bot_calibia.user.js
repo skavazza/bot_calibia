@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.44
+// @version      2.45
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6288,10 +6288,11 @@
         + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Skins</span>';
       if (atalhoSkins.dataset.html !== html) { atalhoSkins.dataset.html = html; atalhoSkins.innerHTML = html; }
     }
-    // ---------- 💍 Anel e amuleto só na sua tela ----------
+    // ---------- 💍 Anel, amuleto, brincos, talismã, bracelete e cinto só na sua tela ----------
     // Escolhidos na janela Skins, aparecem nos lugares do anel e do amuleto da tela do Herói, como se estivessem
     // equipados. Não mudam nada no jogo: os outros jogadores e o servidor continuam com o que está equipado de verdade.
-    const LUGARES_JOIA = { anel: 'Anel', amuleto: 'Amuleto' };
+    const LUGARES_JOIA = { anel: 'Anel', amuleto: 'Amuleto', brincos: 'Brincos', talisma: 'Talismã', bracelete: 'Bracelete', cinto: 'Cinto' };
+    const EXTRAS_JOIA = ['brincos', 'talisma', 'bracelete', 'cinto']; // a ordem dos 4 lugares extras da tela do Herói (painel-equipamento__extra--0…3)
     function joiasDoJogo(lugar) {
       const R = fichaJogo?.R || {};
       return Object.entries(R).filter(([k, d]) => d?.slot === lugar && !d.melhoria && !d.base && !/-(selado|tom)$/.test(k)).map(([id, d]) => ({ id, nome: d.nome || id, nivel: d.nivel ?? 1, tom: !!d.exclusivo?.recompensa })).sort((a, b) => a.nivel - b.nivel);
@@ -6304,12 +6305,19 @@
       persistir(); aplicarJoiasVisuais(); desenhouSkins = ''; renderJanelaSkins();
       status(id ? `${LUGARES_JOIA[lugar]} na sua tela: ${defJogo(id)?.nome || id}` : `${LUGARES_JOIA[lugar]}: volta a mostrar o equipado de verdade`);
     }
-    function slotsDeJoia() { // na tela do Herói: o anel é o último lugar da 1ª coluna, o amuleto o primeiro da 2ª
+    function slotsDeJoia() { // na tela do Herói: o anel é o último lugar da 1ª coluna, o amuleto o primeiro da 2ª, e os 4 extras em volta do boneco
       const pe = $$('.painel-equipamento').find((x) => !x.closest('[id^="bot-calibia"]'));
       if (!pe) return {};
       const col = $$('.painel-equipamento__coluna', pe).map((c) => $$('.slot--equipamento', c));
       const confere = (sl, lugar) => { if (!sl) return null; const img = $('img', sl); const src = img?.dataset.bcJoia || img?.getAttribute('src') || ''; const arq = (src.match(/\/([^/?]+)\.(?:webp|png)/) || [])[1] || ''; return arq === 'silhueta-' + lugar || defJogo(arq)?.slot === lugar || (lugar === 'amuleto' && /amulet/.test(arq)) ? sl : null; };
-      return { anel: confere(col[0]?.[col[0].length - 1], 'anel'), amuleto: confere(col[1]?.[0], 'amuleto') };
+      const r = { anel: confere(col[0]?.[col[0].length - 1], 'anel'), amuleto: confere(col[1]?.[0], 'amuleto') };
+      for (const ex of $$('.painel-equipamento__extra', pe)) {
+        const n = +((ex.className.match(/painel-equipamento__extra--(\d+)/) || [])[1] ?? -1), sl = $('.slot--equipamento', ex);
+        const img = sl && $('img', sl), arq = ((img?.dataset.bcJoia || img?.getAttribute('src') || '').match(/\/([^/?]+)\.(?:webp|png)/) || [])[1] || '';
+        const lugar = EXTRAS_JOIA.includes(defJogo(arq)?.slot) ? defJogo(arq).slot : EXTRAS_JOIA[n]; // pelo item da imagem; senão, pela posição
+        if (lugar && sl) r[lugar] = sl;
+      }
+      return r;
     }
     function aplicarJoiasVisuais() {
       const v = CONFIG.joiasVisuais || {}, slots = slotsDeJoia();
@@ -6372,7 +6380,7 @@
           const lista = joiasDoJogo(lugar);
           const card = (j) => `<div class="jo${v[lugar] === j.id ? ' on' : ''}" data-joia="${lugar}|${esc(j.id)}" title="${esc(j.nome)}${j.tom ? ' · recompensa do Tom' : ''}"><img src="${esc(imgItemJogo(j.id))}" alt="" loading="lazy">${esc(j.nome)}<span class="nv">nível ${fmt(j.nivel)}</span></div>`;
           return `<div class="tit" style="margin-top:12px">💍 ${nome} · só na sua tela</div><div class="jl"><div class="jo${v[lugar] ? '' : ' on'}" data-joia="${lugar}|"><div class="nada">⚔️</div>O equipado de verdade</div>${lista.length ? lista.map(card).join('') : '<div class="st">carregando a lista do jogo…</div>'}</div>`;
-        }).join('') + '<div class="st">Aparecem nos lugares do anel e do amuleto da tela do Herói. Não mudam nada no jogo: os bônus e o que os outros veem continuam os do equipado de verdade.</div>';
+        }).join('') + '<div class="st">Aparecem nos lugares deles na tela do Herói. Não mudam nada no jogo: os bônus e o que os outros veem continuam os do equipado de verdade.</div>';
       }
       const orig = baseHeroi ? `<img src="${esc(location.origin + '/assets/herois/' + baseHeroi + '.webp')}" alt="">` : '<div class="orig">⚔️</div>';
       g.innerHTML = `<div class="sk${atual === 'original' ? ' on' : ''}" data-skin="original">${atual === 'original' ? '<span class="ok">✓</span>' : ''}${orig}<b>Original do jogo</b></div>`
