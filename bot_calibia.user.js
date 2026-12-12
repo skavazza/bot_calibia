@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.52
+// @version      2.53
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6873,6 +6873,50 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
+    // 🗜️ zip simples (sem compressão — as imagens já vêm comprimidas), feito aqui mesmo, sem biblioteca
+    const TAB_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc32 = (u8) => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = TAB_CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    function montarZip(arquivos) { // [{ nome, dados: Uint8Array }]
+      const enc = new TextEncoder(), partes = [], central = []; let pos = 0;
+      const d = new Date(), hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      for (const f of arquivos) {
+        const nome = enc.encode(f.nome), crc = crc32(f.dados), tam = f.dados.length;
+        const h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+        h.setUint16(10, hora, true); h.setUint16(12, dia, true); h.setUint32(14, crc, true); h.setUint32(18, tam, true); h.setUint32(22, tam, true);
+        h.setUint16(26, nome.length, true); h.setUint16(28, 0, true);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+        c.setUint16(12, hora, true); c.setUint16(14, dia, true); c.setUint32(16, crc, true); c.setUint32(20, tam, true); c.setUint32(24, tam, true);
+        c.setUint16(28, nome.length, true); c.setUint32(42, pos, true);
+        partes.push(h, nome, f.dados); central.push(c, nome);
+        pos += 30 + nome.length + tam;
+      }
+      const tamCentral = central.reduce((s, x) => s + x.byteLength, 0), fim = new DataView(new ArrayBuffer(22));
+      fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arquivos.length, true); fim.setUint16(10, arquivos.length, true);
+      fim.setUint32(12, tamCentral, true); fim.setUint32(16, pos, true);
+      return new Blob([...partes, ...central, fim], { type: 'application/zip' });
+    }
+    async function baixarImagensZip(lista, aoAvancar) {
+      const arquivos = [], usados = new Set(); let falhas = 0;
+      for (let k = 0; k < lista.length; k++) {
+        const i = lista[k];
+        try {
+          const dados = new Uint8Array(await (await fetch(i.url)).arrayBuffer());
+          let nome = i.pasta + '/' + i.nome, n = 2;
+          while (usados.has(nome)) nome = i.pasta + '/' + i.nome.replace(/(\.\w+)?$/, `-${n++}$1`);
+          usados.add(nome); arquivos.push({ nome, dados });
+        } catch { falhas++; }
+        aoAvancar?.(k + 1, lista.length);
+      }
+      if (!arquivos.length) throw new Error('nada baixado');
+      const q = filtroImg.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+      const nomeZip = ['calibia', filtroImg.pasta || 'imagens', q].filter(Boolean).join('-') + '.zip';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(montarZip(arquivos)); a.download = nomeZip;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      return { n: arquivos.length, falhas, nomeZip };
+    }
     function renderImagens() {
       const sec = cfgOrganizada.querySelector('section[data-aba="imagens"]'); if (!sec) return;
       const caixa = sec.querySelector('.ji-lista'), info = sec.querySelector('.ji-info'), sel = sec.querySelector('[data-ji="pasta"]');
@@ -6885,6 +6929,7 @@
       const bt = sec.querySelector('[data-ji="todas"]');
       bt.textContent = Date.now() < confirmarImgAte ? `Confirmar: baixar ${lista.length}?` : `📥 Baixar ${lista.length}`;
       bt.disabled = !lista.length;
+      const bz = sec.querySelector('[data-ji="zip"]'); if (bz && !bz.dataset.ocupado) { bz.textContent = `🗜️ Baixar ${lista.length} em .zip`; bz.disabled = !lista.length; }
       info.textContent = lista.length ? `${lista.length} ${lista.length > 1 ? 'imagens' : 'imagem'} · clique numa para ver; ⬇ baixa` : 'Nenhuma imagem com esse filtro.';
       caixa.innerHTML = lista.slice(0, limiteImg).map((i) => `<button type="button" class="ji-it" data-ji-url="${esc(i.url)}" title="${esc((i.rotulo ? i.rotulo + '\n' : '') + i.url)}"><img loading="lazy" src="${esc(i.url)}" alt=""><span>${esc(i.rotulo || i.nome.replace(/\.\w+$/, ''))}</span><i class="ji-dl" title="Baixar">⬇</i></button>`).join('')
         + (lista.length > limiteImg ? `<button type="button" class="bc-link ji-mais" data-ji="mais">mostrar mais ${Math.min(240, lista.length - limiteImg)} de ${lista.length - limiteImg}</button>` : '');
@@ -6910,9 +6955,9 @@
         .jc .ji-it:hover .ji-dl,.jc .ji-it:focus-visible .ji-dl{opacity:1}
         @media (hover:none){.jc .ji-dl{opacity:1}}
       </style><div class="gp"><h5>Imagens do jogo</h5>
-        <div class="bc-dica">As imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface…). Clique numa para ver em tamanho grande (← → passam para a próxima); o ⬇ no canto baixa direto. O botão baixa todas as da lista filtrada, uma por vez (o navegador pode pedir para permitir vários downloads).</div>
+        <div class="bc-dica">As imagens que o jogo usa (itens, monstros, cenários, baús, cidade, interface…). Clique numa para ver em tamanho grande (← → passam para a próxima); o ⬇ no canto baixa direto. 📥 Baixar pega todas as da lista filtrada, uma por vez (o navegador pode pedir para permitir vários downloads); 🗜️ junta todas num único .zip.</div>
         <div class="ji-barra"><input data-ji="busca" placeholder="🔎 nome do item, monstro ou arquivo…" autocomplete="off"><select data-ji="pasta"></select></div>
-        <div class="ji-barra"><button type="button" class="bc-link" data-ji="todas">📥 Baixar</button><button type="button" class="bc-link" data-ji="copiar">📋 Copiar links</button><button type="button" class="bc-link" data-ji="reler" title="Procura de novo (inclui as imagens carregadas desde a última vez)">↻</button></div>
+        <div class="ji-barra"><button type="button" class="bc-link" data-ji="todas">📥 Baixar</button><button type="button" class="bc-link" data-ji="zip" title="Junta todas as da lista filtrada num único arquivo .zip (separadas em pastas)">🗜️ Baixar em .zip</button><button type="button" class="bc-link" data-ji="copiar">📋 Copiar links</button><button type="button" class="bc-link" data-ji="reler" title="Procura de novo (inclui as imagens carregadas desde a última vez)">↻</button></div>
         <p class="ji-info"></p><div class="ji-lista"></div></div>`;
       cfgOrganizada.querySelector('[data-jcfg="nada"]').before(sec);
       const b = document.createElement('button'); b.type = 'button'; b.dataset.tab = 'imagens'; b.textContent = '🖼️ Imagens do jogo';
@@ -6927,6 +6972,16 @@
         if (a === 'mais') { limiteImg += 240; renderImagens(); }
         else if (a === 'reler') { imagensJogo = null; lendoImagens = null; abrirImagens(); }
         else if (a === 'copiar') { const l = imgsFiltradas(); try { await navigator.clipboard.writeText(l.map((i) => location.origin + i.url).join('\n')); status(`imagens: ${l.length} links copiados`); } catch { status('imagens: não deu para copiar'); } }
+        else if (a === 'zip') {
+          const l = imgsFiltradas(); if (!l.length) return;
+          const bt = e.target.closest('[data-ji]'); if (bt.dataset.ocupado) return;
+          bt.dataset.ocupado = '1'; bt.disabled = true;
+          try {
+            const r = await baixarImagensZip(l, (n, t) => { bt.textContent = `juntando ${n}/${t}…`; });
+            status(`imagens: ${r.nomeZip} com ${r.n} imagen${r.n === 1 ? '' : 's'}${r.falhas ? ` (${r.falhas} falharam)` : ''}`);
+          } catch { status('imagens: não deu para montar o .zip'); }
+          delete bt.dataset.ocupado; renderImagens();
+        }
         else if (a === 'todas') {
           const l = imgsFiltradas(); if (!l.length) return;
           if (Date.now() > confirmarImgAte) { confirmarImgAte = Date.now() + 5000; renderImagens(); setTimeout(renderImagens, 5100); return; }
