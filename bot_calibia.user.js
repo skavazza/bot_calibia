@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.49
+// @version      2.50
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -215,6 +215,8 @@
       larguraJogo: 'celular',        // celular | larga | ampla | cheia — jogo mais largo no computador
       separarQuadros: true,          // com o jogo largo: quadros lado a lado
       janelasNaPagina: false,        // 🪟 nenhuma janela do bot abre separada (picture-in-picture): todas flutuam dentro da página
+      semBotaoChatCaca: false,       // 💬 o Botão do chat na Caça (Ajustes do jogo) fica sempre desligado
+      semAmigosCaca: false,          // 👥 os Amigos do grupo na Caça (Ajustes do jogo) ficam sempre desligados
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       mostrarBarra: true,            // mostra os ícones do bot (barra ou soltos)
       iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, mercado, guarda, skins, area
@@ -495,7 +497,7 @@
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
           <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião, Mercado) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
-          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Desmarcado, uma janela por vez (Tom, Chefes, Chaves, Conquistas…) abre separada do navegador, por cima de tudo (picture-in-picture). Marcado, todas abrem dentro da página do jogo.">🪟 Janelas sempre dentro da página</span><input type="checkbox" data-cfg="janelasNaPagina"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
+          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Desmarcado, uma janela por vez (Tom, Chefes, Chaves, Conquistas…) abre separada do navegador, por cima de tudo (picture-in-picture). Marcado, todas abrem dentro da página do jogo.">🪟 Janelas sempre dentro da página</span><input type="checkbox" data-cfg="janelasNaPagina"></div><div class="bc-cf"><span title="O Botão do chat na Caça (no canto de baixo da cena) começa sempre desligado, mesmo que o jogo volte a ligar. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">💬 Botão do chat na Caça sempre desligado</span><input type="checkbox" data-cfg="semBotaoChatCaca"></div><div class="bc-cf"><span title="Os Amigos do grupo na Caça (no canto de cima da cena) começam sempre desligados. Eles continuam na tela do Grupo. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">👥 Amigos do grupo na Caça sempre desligados</span><input type="checkbox" data-cfg="semAmigosCaca"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
           <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
@@ -1992,7 +1994,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -3703,7 +3705,7 @@
       if (trocouHeroi) return;
       naCidadeDesde = estaNaCidade() ? (naCidadeDesde || Date.now()) : 0;
       vigiarSessao();
-      if (++tickExtras % 10 === 0) registrarHistorico();
+      if (++tickExtras % 10 === 0) { registrarHistorico(); aplicarCantosCaca(); }
       const fora = foraDoHorario();
       painel.classList.toggle('bc-pausado', pausado || fora);
       const bp = el('.bc-pausa'), ic = pausado ? '▶️' : '⏸️';
@@ -6596,6 +6598,24 @@
     }
     for (const k of ['larguraJogo', 'separarQuadros']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarTela, 0));
     // 🪟 ao marcar "janelas dentro da página", a janela que estiver separada fecha (reabra pelo ícone: volta dentro da página)
+    // 💬👥 cantos da cena da Caça: o jogo guarda esses ajustes no navegador (calibia:preferencias) e só lê ao abrir.
+    // O bot grava desligado (vale a partir da próxima vez que o jogo abrir) e esconde agora, sem precisar recarregar.
+    const estiloCaca = document.createElement('style'); estiloCaca.id = 'bot-calibia-caca-estilo';
+    function aplicarCantosCaca() {
+      const css = (CONFIG.semBotaoChatCaca ? '.chat-na-caca__botao{display:none!important}' : '') + (CONFIG.semAmigosCaca ? '.amigos-na-caca{display:none!important}' : '');
+      if (estiloCaca.textContent !== css) estiloCaca.textContent = css;
+      if (css && !estiloCaca.isConnected) document.head.appendChild(estiloCaca); else if (!css) estiloCaca.remove();
+      if (!css) return;
+      try {
+        const k = 'calibia:preferencias', pr = JSON.parse(localStorage.getItem(k) || '{}') || {};
+        let mudou = false;
+        if (CONFIG.semBotaoChatCaca && pr.botaoDoChat !== false) { pr.botaoDoChat = false; mudou = true; }
+        if (CONFIG.semAmigosCaca && pr.amigosDoGrupoNaCaca !== false) { pr.amigosDoGrupoNaCaca = false; mudou = true; }
+        if (mudou) localStorage.setItem(k, JSON.stringify(pr));
+      } catch {}
+    }
+    aplicarCantosCaca();
+    for (const k of ['semBotaoChatCaca', 'semAmigosCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarCantosCaca, 0));
     painel.querySelector('[data-cfg="janelasNaPagina"]').addEventListener('change', () => setTimeout(() => { if (CONFIG.janelasNaPagina) try { window.documentPictureInPicture?.window?.close(); } catch {} }, 0));
     if (window.__botCalibiaResize) removeEventListener('resize', window.__botCalibiaResize); // não deixa um bot antigo reaplicar a tela
     window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
@@ -6614,7 +6634,7 @@
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
-      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
+      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Na Caça', ['semBotaoChatCaca', 'semAmigosCaca']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
         ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];
