@@ -39,7 +39,7 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 - **⏸️ / ▶️ Pausar tudo**: nenhuma tarefa nova começa até você retomar (a que estiver em andamento termina). O topo do painel fica vermelho enquanto está pausado.
 - **📜 Histórico**: o ícone 📜 no topo do painel (ou um clique na linha de status) abre as últimas 50 mensagens do bot, com a hora, a mais nova em cima. Mensagens repetidas aparecem uma vez só, com ×N. Ficam guardadas neste navegador por herói, mesmo depois de recarregar, e o 📋 copia tudo (bom para mandar quando algo travar).
 - **ℹ️ Informações**: o ícone ℹ️ no topo do painel abre uma janela com o ouro do herói, as coroas da conta, quanto tempo de VIP ainda resta (lidos pelas consultas do jogo, a cada 30 s com a janela aberta), a área de caça, para que o bot está caçando, o evento, o Chefe do Mundo e os jogadores online.
-- **📊 Estatísticas**: uma tabela com o que o bot fez em cada dia (baús, itens e ouro, espólios e Marcas, masmorras vencidas/perdidas, chefes, chaves) e o XP/h e ouro/h da caça atual, lidos do jogo. Guarda até 30 dias.
+- **📊 Estatísticas**: em cima, o resumo **⏱️ Esta sessão**: desde quando o bot está rodando, quanto o herói ganhou de ouro e XP (no total e por hora, lidos do servidor), os níveis que subiu, e o que o bot fez nesse tempo (baús, itens vendidos e ouro das vendas, o que equipou, entregou no guarda-roupa, anunciou no Mercado, masmorras e chefes). O ↺ recomeça a contagem. Embaixo, uma tabela com o que o bot fez em cada dia (baús, itens e ouro, espólios e Marcas, masmorras vencidas/perdidas, chefes, chaves) e o XP/h e ouro/h da caça atual, lidos do jogo. Guarda até 30 dias.
 - **⚙️ Configurações**: intervalos, limites, horário de funcionamento, reação a derrotas, notificações e backup (veja abaixo).
 
 ## Ícones e janelas dedicadas
@@ -188,6 +188,8 @@ botCalibia.destruir()           // desliga e remove o painel e os ícones
 ### 🧙 Skins do herói
 
 O ícone **Skins** (na barra dos ícones) abre a janela — primeiro as skins da classe do seu herói, com 🔍 para ver grande — para escolher como o seu herói aparece **na sua tela**: Original do jogo, Mago roxo (ataque), Mago vermelho e preto, Mago dourado e azul, Cavaleiro carmesim, Arqueiro verde e Mago azul e branco. Cada personagem guarda a sua escolha; o padrão é o desenho original do jogo.
+
+**🎭 Conjuntos:** no topo da janela, salve o visual inteiro (a skin e o anel, amuleto e acessórios escolhidos) com um nome e troque tudo de uma vez com um clique. O conjunto em uso fica destacado, o ✕ apaga. Cada personagem guarda os seus (até 12), e também vale **só na sua tela**.
 
 **💍 Anel, amuleto, brincos, talismã, bracelete e cinto:** embaixo das skins, a janela tem uma seção para cada um, com todos os do jogo (os anéis do Tom, do Caçador ao da Fúria Ancestral, os amuletos das masmorras, e os brincos, talismãs, braceletes e cintos). O que você escolher aparece no lugar dele na tela do Herói, como se estivesse equipado, **só na sua tela**. Não muda nada no jogo: os bônus e o que os outros jogadores veem continuam os do que está equipado de verdade. **O equipado de verdade** volta ao normal.
 

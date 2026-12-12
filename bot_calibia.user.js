@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.46
+// @version      2.47
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -224,6 +224,7 @@
       mostrarOnline: true,           // 👥 mostra no painel quantos jogadores estão online (consulta pública da Wiki do jogo, a cada 5 min)
       skinHeroi: 'original',         // original | id de uma skin de skins/skins.json — só muda na sua tela
       joiasVisuais: {},              // 💍 { anel: id, amuleto: id } que aparecem nos lugares da tela do Herói — só na sua tela
+      conjuntosVisuais: [],          // 🎭 visuais salvos com nome: [{ nome, skin, joias }] — trocam tudo de uma vez, só na sua tela
       comprarPocoes: false,          // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
@@ -319,6 +320,7 @@
       posArea: salvo.posArea || null,
       posJanelas: salvo.posJanelas || {},
       equipados: salvo.equipados || 0,
+      guardados: salvo.guardados || 0, // 👘 cópias entregues nas coleções do guarda-roupa
       bestiario: salvo.bestiario || null,
       colecaoTrofeus: salvo.colecaoTrofeus || null, // troféus da Coleção de espólios: { itens: [{ nome, area, id, tier, tem, meta, naMochila }], quando, tela }
       posConq: salvo.posConq || null,
@@ -380,7 +382,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, guardados: stats.guardados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
         }));
       } catch {}
     };
@@ -3467,7 +3469,7 @@
       if (!avisouSemJogo && Date.now() - semJogoDesde > 60000) { avisouSemJogo = true; avisar('Calibia', 'O jogo saiu da tela: a sessão pode ter sido encerrada ou a conexão caiu.'); }
     }
     // estatísticas por dia (o que o bot fez) + taxas da caça lidas do jogo
-    const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'oficina', 'equipados', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
+    const CAMPOS_HIST = ['baus', 'vendidos', 'ouro', 'anunciados', 'oficina', 'equipados', 'guardados', 'espolios', 'marcas', 'doados', 'masmorras', 'vitorias', 'derrotas', 'chefes', 'chaves'];
     const fotoHist = Object.fromEntries(CAMPOS_HIST.map((k) => [k, stats[k]]));
     const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     let taxasCaca = null;
@@ -3487,14 +3489,45 @@
       const dias = Object.keys(historico).sort(); while (dias.length > 30) delete historico[dias.shift()];
       if (mudou) persistir();
     }
+    // ⏱️ Esta sessão: desde que o bot carregou (ou desde o ↺). Ouro, XP, nível e marcas do herói pelo servidor + o que o bot fez.
+    let sessao = { desde: Date.now(), bot: Object.fromEntries(CAMPOS_HIST.map((k) => [k, stats[k] || 0])), heroi: null, agora: null };
+    async function lerHeroiDaSessao() {
+      const p = (await lerEstadoDoJogo(60000).catch(() => null))?.personagem; if (!p) return;
+      const h = { ouro: +p.ouro || 0, xp: +p.xp || 0, nivel: +p.nivel || 0, marcas: +p.marcas || 0, quando: Date.now() };
+      if (!sessao.heroi) sessao.heroi = h;
+      sessao.agora = h;
+    }
+    function zerarSessao() { sessao = { desde: Date.now(), bot: Object.fromEntries(CAMPOS_HIST.map((k) => [k, stats[k] || 0])), heroi: null, agora: null }; lerHeroiDaSessao().then(() => { desenhouEst = ''; renderJanelaEst(); }); status('⏱️ sessão recomeçada'); }
+    const duracao = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
+    function htmlSessao() {
+      const ms = Date.now() - sessao.desde, horas = ms / 3600000, h0 = sessao.heroi, h1 = sessao.agora;
+      const porHora = (v) => (horas >= 0.1 ? ` <small>(${v >= 0 ? '+' : ''}${fmt(Math.round(v / horas))}/h)</small>` : '');
+      const sinal = (v) => (v > 0 ? '+' : '') + fmt(v);
+      const lin = [];
+      if (h0 && h1) {
+        const dx = h1.xp - h0.xp, dOuro = h1.ouro - h0.ouro, dNv = h1.nivel - h0.nivel, dMarcas = h1.marcas - h0.marcas;
+        lin.push(['💰 Ouro do herói', sinal(dOuro) + porHora(dOuro), 'Diferença no ouro do herói: o que entrou (caça, vendas) menos o que saiu (poções, encantos…).']);
+        if (dx >= 0) lin.push(['✨ XP', sinal(dx) + porHora(dx), '']);
+        lin.push(['⭐ Nível', dNv ? `${h0.nivel} → ${h1.nivel} (+${dNv})` : `${h1.nivel} (igual)`, '']);
+        if (dMarcas) lin.push(['🏅 Marcas', sinal(dMarcas), '']);
+      }
+      const d = (k) => (stats[k] || 0) - (sessao.bot[k] || 0);
+      const BOT = [['baus', '🎁 Baús abertos'], ['vendidos', '🛒 Itens vendidos'], ['ouro', '🪙 Ouro das vendas'], ['espolios', '🐾 Espólios vendidos'], ['anunciados', '📢 Anunciados no Mercado'], ['equipados', '🛡️ Equipou'], ['guardados', '👘 Entregues no guarda-roupa'], ['oficina', '🔨 Ferreiro'], ['chefes', '👹 Chefes vencidos'], ['chaves', '🔑 Chaves'], ['doados', '🎗️ Doados']];
+      for (const [k, n] of BOT) if (d(k)) lin.push([n, fmt(d(k)) + (k === 'ouro' ? porHora(d(k)) : ''), '']);
+      if (d('vitorias') || d('derrotas')) lin.push(['🏰 Masmorras', `${fmt(d('vitorias'))} vitória${d('vitorias') === 1 ? '' : 's'} · ${fmt(d('derrotas'))} derrota${d('derrotas') === 1 ? '' : 's'}`, '']);
+      const quando = new Date(sessao.desde).toLocaleTimeString('pt-BR').slice(0, 5);
+      return `<div class="ses"><div class="lin" style="margin:0 0 4px"><span>⏱️ <b style="color:#f3e9d2">Esta sessão</b> · desde ${quando} (${duracao(ms)})</span><button class="x" data-je="zerar" title="Recomeçar a contagem agora">↺</button></div>`
+        + (lin.length ? lin.map(([n, v, t]) => `<div class="sl"${t ? ` title="${esc(t)}"` : ''}><span>${n}</span><b>${v}</b></div>`).join('') : '<div class="st" style="margin:0">lendo o herói…</div>')
+        + `${h0 ? '' : '<div class="st" style="margin:2px 0 0">O ouro e a XP aparecem assim que o servidor responder.</div>'}</div>`;
+    }
     let janelaEst = null, desenhouEst = '', estMetrica = 'xph', estDias = 7;
-    const HTML_JANELA_EST = `<style>.je{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.je h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.je .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.je .lin{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:12px}.je .lin b{color:#ffd36b}.je table{width:100%;border-collapse:collapse;font-size:11px}.je th,.je td{padding:3px 4px;text-align:right;border-bottom:1px solid #8a6a2f44;white-space:nowrap}.je th:first-child,.je td:first-child{text-align:left}.je th{color:#c9b48a;font-weight:600}.je tr.tot td{color:#ffd36b;font-weight:700;border-top:1px solid #8a6a2f}.je .st{margin-top:6px;font-size:11px;opacity:.7}.je .ctl{display:flex;gap:6px;margin:2px 0 6px}.je select{background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:3px 6px}.je .gr{display:flex;align-items:flex-end;gap:3px;height:130px;margin:4px 0 4px;padding:6px 6px 2px;background:#1a140e;border-radius:8px}.je .gr .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}.je .gr .b i{display:block;width:100%;max-width:34px;background:linear-gradient(#ffd36b,#c9a04a);border-radius:3px 3px 0 0;min-height:1px}.je .gr .b.hj i{background:linear-gradient(#9fe3a5,#4fa35a)}.je .gr .b em{font-size:9px;font-style:normal;color:#ffd36b;white-space:nowrap}.je .gr .b span{font-size:9px;opacity:.65;margin-top:2px;white-space:nowrap}.je .med{font-size:11px;color:#c9b48a;margin-bottom:8px}</style>
-      <div class="je"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated">📊 Estatísticas</span><button class="x" data-je="fechar" title="Fechar">✕</button></h3><div class="lin"><span>Caça agora (do jogo)</span><b data-je="agora">—</b></div><div class="ctl"><select data-je="metrica"><option value="xph">XP/h (máx. do dia)</option><option value="ouro">Ouro das vendas</option><option value="vendidos">Itens vendidos</option><option value="baus">Baús abertos</option><option value="espolios">Espólios vendidos</option><option value="marcas">Marcas</option><option value="chefes">Chefes vencidos</option><option value="vitorias">Masmorras vencidas</option></select><select data-je="periodo"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select></div><div class="gr" data-je="grafico"></div><div class="med" data-je="media"></div><div data-je="tabela"></div><div class="st">O que o bot fez em cada dia. Guarda até 30 dias.</div></div>`;
+    const HTML_JANELA_EST = `<style>.je{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.je h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.je .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.je .lin{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:12px}.je .lin b{color:#ffd36b}.je table{width:100%;border-collapse:collapse;font-size:11px}.je th,.je td{padding:3px 4px;text-align:right;border-bottom:1px solid #8a6a2f44;white-space:nowrap}.je th:first-child,.je td:first-child{text-align:left}.je th{color:#c9b48a;font-weight:600}.je tr.tot td{color:#ffd36b;font-weight:700;border-top:1px solid #8a6a2f}.je .st{margin-top:6px;font-size:11px;opacity:.7}.je .ctl{display:flex;gap:6px;margin:2px 0 6px}.je select{background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:3px 6px}.je .gr{display:flex;align-items:flex-end;gap:3px;height:130px;margin:4px 0 4px;padding:6px 6px 2px;background:#1a140e;border-radius:8px}.je .gr .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}.je .gr .b i{display:block;width:100%;max-width:34px;background:linear-gradient(#ffd36b,#c9a04a);border-radius:3px 3px 0 0;min-height:1px}.je .gr .b.hj i{background:linear-gradient(#9fe3a5,#4fa35a)}.je .gr .b em{font-size:9px;font-style:normal;color:#ffd36b;white-space:nowrap}.je .gr .b span{font-size:9px;opacity:.65;margin-top:2px;white-space:nowrap}.je .med{font-size:11px;color:#c9b48a;margin-bottom:8px}.je .ses{background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 8px;margin:2px 0 10px}.je .sl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:1px 0}.je .sl b{color:#ffd36b;font-weight:600}.je .sl small{color:#c9b48a;font-weight:400}</style>
+      <div class="je"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CALIBIA}" alt="" style="width:22px;height:22px;image-rendering:pixelated">📊 Estatísticas</span><button class="x" data-je="fechar" title="Fechar">✕</button></h3><div data-je="sessao"></div><div class="lin"><span>Caça agora (do jogo)</span><b data-je="agora">—</b></div><div class="ctl"><select data-je="metrica"><option value="xph">XP/h (máx. do dia)</option><option value="ouro">Ouro das vendas</option><option value="vendidos">Itens vendidos</option><option value="baus">Baús abertos</option><option value="espolios">Espólios vendidos</option><option value="marcas">Marcas</option><option value="chefes">Chefes vencidos</option><option value="vitorias">Masmorras vencidas</option></select><select data-je="periodo"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select></div><div class="gr" data-je="grafico"></div><div class="med" data-je="media"></div><div data-je="tabela"></div><div class="st">O que o bot fez em cada dia. Guarda até 30 dias.</div></div>`;
     async function abrirJanelaEst() {
       if (janelaEst) { janelaEst.win?.focus(); return; }
       registrarHistorico();
-      janelaEst = await criarJanela('bot-calibia-janela-est', 520, 360, HTML_JANELA_EST, () => { janelaEst = null; });
-      janelaEst.raiz.addEventListener('click', (e) => { if (e.target.closest('[data-je="fechar"]')) fecharJanelaEst(); });
+      janelaEst = await criarJanela('bot-calibia-janela-est', 520, 520, HTML_JANELA_EST, () => { janelaEst = null; });
+      janelaEst.raiz.addEventListener('click', (e) => { if (e.target.closest('[data-je="fechar"]')) fecharJanelaEst(); else if (e.target.closest('[data-je="zerar"]')) zerarSessao(); });
       janelaEst.raiz.addEventListener('change', (e) => { const sel = e.target.closest('select[data-je]'); if (!sel) return; if (sel.dataset.je === 'metrica') estMetrica = sel.value; else estDias = +sel.value; desenhouEst = ''; renderJanelaEst(); });
       janelaEst.raiz.querySelector('[data-je="metrica"]').value = estMetrica; janelaEst.raiz.querySelector('[data-je="periodo"]').value = String(estDias);
       desenhouEst = ''; renderJanelaEst();
@@ -3642,6 +3675,8 @@
     function renderJanelaEst() {
       if (!janelaEst) return;
       const q = (k) => janelaEst.raiz.querySelector(`[data-je="${k}"]`); if (!q('tabela')) return;
+      { const hs = htmlSessao(), sz = q('sessao'); if (sz && sz.dataset.h !== hs) { sz.dataset.h = hs; sz.innerHTML = hs; } }
+      if (Date.now() - (sessao.agora?.quando || 0) > 60000 && !sessao.lendo) { sessao.lendo = true; lerHeroiDaSessao().finally(() => { sessao.lendo = false; }); }
       q('agora').textContent = taxasCaca ? `${fmt(taxasCaca.xph)} XP/h${taxasCaca.ouroh != null ? ` · ${fmt(taxasCaca.ouroh)} ouro/h` : ''}` : 'não está caçando';
       const dias = Object.keys(historico).sort().reverse().slice(0, estDias);
       const chave = estMetrica + estDias + JSON.stringify(dias.map((d) => [d, historico[d]])); if (chave === desenhouEst) return; desenhouEst = chave;
@@ -5966,6 +6001,7 @@
         qtd += leva; pecas.push(nomeGuarda(b)); novas.push(...(j?.novas || []));
       }
       if (janelaGuarda && qtd) lerJanelaGuarda(0);
+      if (qtd) { stats.guardados = (stats.guardados || 0) + qtd; persistir(); }
       const msg = qtd ? `👘 entregou ${qtd} cópia${qtd > 1 ? 's' : ''} (${pecas.join(', ')})${novas.length ? ` · coleção completa: ${novas.map(nomeGuarda).join(', ')} em "Para decidir"` : ''}` : '';
       return { qtd, msg };
     }
@@ -6305,6 +6341,37 @@
       persistir(); aplicarJoiasVisuais(); desenhouSkins = ''; renderJanelaSkins();
       status(id ? `${LUGARES_JOIA[lugar]} na sua tela: ${defJogo(id)?.nome || id}` : `${LUGARES_JOIA[lugar]}: volta a mostrar o equipado de verdade`);
     }
+    // 🎭 conjuntos: o visual inteiro (skin + anel, amuleto e acessórios) salvo com um nome, para trocar com um clique
+    const visualAtual = () => ({ skin: CONFIG.skinHeroi || 'original', joias: { ...(CONFIG.joiasVisuais || {}) } });
+    const mesmoVisual = (a, b) => a.skin === b.skin && JSON.stringify(Object.entries(a.joias || {}).sort()) === JSON.stringify(Object.entries(b.joias || {}).sort());
+    function salvarConjuntos(l) {
+      CONFIG.conjuntosVisuais = l;
+      if (l.length) configSalva.conjuntosVisuais = l; else delete configSalva.conjuntosVisuais;
+      persistir(); desenhouSkins = ''; renderJanelaSkins();
+    }
+    function salvarConjunto(nome) {
+      nome = String(nome || '').trim().slice(0, 30); if (!nome) return status('🎭 dê um nome ao conjunto');
+      const l = (CONFIG.conjuntosVisuais || []).filter((c) => c.nome.toLowerCase() !== nome.toLowerCase());
+      if (l.length >= 12) return status('🎭 no máximo 12 conjuntos: apague um antes');
+      l.push({ nome, ...visualAtual() }); salvarConjuntos(l); status(`🎭 conjunto «${nome}» salvo`);
+    }
+    function usarConjunto(i) {
+      const c = (CONFIG.conjuntosVisuais || [])[i]; if (!c) return;
+      const sk = c.skin === 'original' || skins.some((s) => s.id === c.skin) ? c.skin : 'original';
+      CONFIG.joiasVisuais = { ...(c.joias || {}) };
+      if (Object.keys(CONFIG.joiasVisuais).length) configSalva.joiasVisuais = CONFIG.joiasVisuais; else delete configSalva.joiasVisuais;
+      aplicarJoiasVisuais(); escolherSkin(sk); // escolherSkin salva, aplica e redesenha a janela
+      status(`🎭 conjunto «${c.nome}»${sk !== c.skin ? ' (a skin dele não existe mais: ficou a original)' : ''}`);
+    }
+    function apagarConjunto(i) { const l = [...(CONFIG.conjuntosVisuais || [])], [c] = l.splice(i, 1); if (c) { salvarConjuntos(l); status(`🎭 conjunto «${c.nome}» apagado`); } }
+    function htmlConjuntos() {
+      const l = CONFIG.conjuntosVisuais || [], agora = visualAtual();
+      const resumo = (c) => [c.skin === 'original' ? 'herói original' : (skins.find((s) => s.id === c.skin)?.nome || c.skin), ...Object.entries(c.joias || {}).map(([lg, id]) => `${LUGARES_JOIA[lg] || lg}: ${defJogo(id)?.nome || id}`)].join(' · ');
+      return `<div class="tit" style="margin-top:8px">🎭 Conjuntos · só na sua tela</div><div class="cjs">`
+        + l.map((c, i) => `<span class="cj${mesmoVisual(c, agora) ? ' on' : ''}" title="${esc(resumo(c))}"><button type="button" data-cj-usar="${i}">${esc(c.nome)}</button><button type="button" class="ap" data-cj-apagar="${i}" title="Apagar este conjunto">✕</button></span>`).join('')
+        + `</div><div class="cjn"><input data-js="nomecj" maxlength="30" placeholder="nome do conjunto"><button type="button" data-js="salvarcj" title="Guarda a skin e o anel, amuleto e acessórios escolhidos agora">💾 Salvar o visual atual</button></div>`
+        + `<div class="st" style="margin-top:4px">${l.length ? 'Clique num conjunto para vestir tudo de uma vez.' : 'Escolha a skin e as joias abaixo e salve com um nome para trocar depois com um clique.'}</div>`;
+    }
     function slotsDeJoia() { // na tela do Herói: o anel é o último lugar da 1ª coluna, o amuleto o primeiro da 2ª, e os 4 extras em volta do boneco
       const pe = $$('.painel-equipamento').find((x) => !x.closest('[id^="bot-calibia"]'));
       if (!pe) return {};
@@ -6339,8 +6406,8 @@
       }
     }
     let janelaSkins = null, desenhouSkins = '';
-    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}.js .jo{position:relative;border:2px solid #8a6a2f55;border-radius:8px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:4px 2px;text-align:center;font-size:10px;line-height:1.15}.js .jo:hover{border-color:#c9a04a}.js .jo.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .jo img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px}.js .jo .nv{display:block;opacity:.6}.js .jo .nada{height:40px;display:flex;align-items:center;justify-content:center;font-size:20px}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}</style>
-    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div class="g" data-js="grade"></div><div data-js="joias"></div><div class="st" data-js="rodape"></div></div>`;
+    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}.js .jo{position:relative;border:2px solid #8a6a2f55;border-radius:8px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:4px 2px;text-align:center;font-size:10px;line-height:1.15}.js .jo:hover{border-color:#c9a04a}.js .jo.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .jo img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px}.js .jo .nv{display:block;opacity:.6}.js .jo .nada{height:40px;display:flex;align-items:center;justify-content:center;font-size:20px}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}.js .cjs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.js .cj{display:inline-flex;border:2px solid #8a6a2f88;border-radius:8px;overflow:hidden;background:#1a140e}.js .cj.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .cj button{background:none;border:0;color:#f3e9d2;cursor:pointer;font:600 12px system-ui,sans-serif;padding:4px 8px}.js .cj .ap{padding:4px 6px;opacity:.6;border-left:1px solid #8a6a2f55}.js .cj .ap:hover{opacity:1;color:#ff9d6b}.js .cj button:first-child:hover{color:#ffd36b}.js .cjn{display:flex;gap:6px;margin-top:6px}.js .cjn input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:4px 6px}.js .cjn button{background:#c9a04a;color:#2a2118;border:0;border-radius:6px;font:700 12px system-ui,sans-serif;padding:4px 10px;cursor:pointer;white-space:nowrap}</style>
+    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div data-js="conj"></div><div class="g" data-js="grade"></div><div data-js="joias"></div><div class="st" data-js="rodape"></div></div>`;
     async function abrirJanelaSkins() {
       if (janelaSkins) { janelaSkins.win?.focus(); return; }
       janelaSkins = await criarJanela('bot-calibia-janela-skins', 440, 520, HTML_JANELA_SKINS, () => { janelaSkins = null; });
@@ -6348,12 +6415,16 @@
         const b = e.target.closest('[data-js]');
         if (b?.dataset.js === 'fechar') return fecharJanelaSkins();
         if (b?.dataset.js === 'recarregar') { carregarSkins(); return; }
+        if (b?.dataset.js === 'salvarcj') { const inp = janelaSkins.raiz.querySelector('[data-js="nomecj"]'); return salvarConjunto(inp?.value); }
+        const cu = e.target.closest('[data-cj-usar]'); if (cu) return usarConjunto(+cu.dataset.cjUsar);
+        const ca = e.target.closest('[data-cj-apagar]'); if (ca) return apagarConjunto(+ca.dataset.cjApagar);
         const lupa = e.target.closest('[data-ver]'); if (lupa) { e.stopPropagation(); return previaSkin(lupa.dataset.ver); }
         if (e.target.closest('[data-pv="voltar"]')) { janelaSkins.raiz.querySelector('.pv')?.remove(); return; }
         const usar = e.target.closest('[data-pv-usar]'); if (usar) { janelaSkins.raiz.querySelector('.pv')?.remove(); return escolherSkin(usar.dataset.pvUsar); }
         const jo = e.target.closest('[data-joia]'); if (jo) { const [lugar, id] = jo.dataset.joia.split('|'); return escolherJoiaVisual(lugar, id || null); }
         const c = e.target.closest('[data-skin]'); if (c) escolherSkin(c.dataset.skin);
       });
+      janelaSkins.raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('[data-js="nomecj"]')) salvarConjunto(e.target.value); });
       desenhouSkins = ''; renderJanelaSkins();
     }
     function classeHeroi() { const m = infoCabecalho().match(/(Guerreir|Arqueir|Mag)[oa]/i); return m ? m[1].toLowerCase() + 'o' : null; }
@@ -6371,7 +6442,8 @@
       if (!janelaSkins) return;
       const g = janelaSkins.raiz.querySelector('[data-js="grade"]'); if (!g) return;
       const atual = skinEscolhida()?.id || 'original';
-      const chave = atual + '|' + CONFIG.skinHeroi + '|' + skins.map((s) => s.id).join(',') + '|' + baseHeroi + '|' + JSON.stringify(CONFIG.joiasVisuais || {}) + '|' + !!fichaJogo; if (chave === desenhouSkins) return; desenhouSkins = chave;
+      const chave = atual + '|' + CONFIG.skinHeroi + '|' + skins.map((s) => s.id).join(',') + '|' + baseHeroi + '|' + JSON.stringify(CONFIG.joiasVisuais || {}) + '|' + JSON.stringify(CONFIG.conjuntosVisuais || []) + '|' + !!fichaJogo; if (chave === desenhouSkins) return; desenhouSkins = chave;
+      const cz = janelaSkins.raiz.querySelector('[data-js="conj"]'); if (cz) { const digitado = cz.querySelector('[data-js="nomecj"]')?.value || ''; cz.innerHTML = htmlConjuntos(); if (digitado && !(CONFIG.conjuntosVisuais || []).some((c) => c.nome === digitado.trim())) cz.querySelector('[data-js="nomecj"]').value = digitado; }
       const jz = janelaSkins.raiz.querySelector('[data-js="joias"]');
       if (jz) {
         if (!fichaJogo) carregarFichaDoJogo().catch(() => null);
