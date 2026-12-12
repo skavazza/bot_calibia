@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.53
+// @version      2.54
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -231,6 +231,7 @@
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
       pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
+      pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
       passeBatalha: true,            // 🎁 abre os baús do passe de batalha da temporada e pega os prêmios grátis, pela API (nunca compra passe nem fichas)
       pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
       voltarHpPct: 90,               // ❤️ volta a caçar quando a vida se recuperar até esta %
@@ -551,6 +552,7 @@
           <div class="bc-cf"><span>Poções de vida para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesVida"></div>
           <div class="bc-cf"><span>Poções de mana para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesMana"></div>
           <div class="bc-cf"><span title="Forte recupera mais e custa mais. Se a forte ainda estiver trancada para o seu nível, compra a normal.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte</option></select></div>
+          <div class="bc-cf"><span title="Antes de entrar numa masmorra, lutar com o chefe do contrato ou atacar o Devorador, confere as poções de vida e de mana e compra o que faltar para chegar nas quantidades acima (se uma estiver em 0, usa 100). Funciona mesmo com a compra sozinha desligada. Confere o ouro antes; dentro da masmorra não compra.">🧪 Completar poções antes de chefe e masmorra</span><input type="checkbox" data-cfg="pocoesAntesDaLuta"></div>
           <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
           <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
           <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
@@ -1657,6 +1659,7 @@
       const chaves = itemChave && p0?.bolsa ? +p0.bolsa[itemChave] || 0 : chavesDe(id);
       if (chaves !== undefined) { stats.chavesMasmorra = chaves; render(); }
       if (chaves !== undefined && chaves <= CONFIG.chavesDeReserva) { status(`masmorra: sem chaves (${chaves})`); return; }
+      await pocoesAntesDaLuta(`da ${nomeM}`);
       const vitAntes = +p0?.dungeons?.[did]?.vitorias || 0;
       retomarCaca = true; persistir();
       await postJogo(`dungeons/${encodeURIComponent(did)}/entrar${modo === 'normal' ? '' : `?modo=${modo}`}`);
@@ -1833,6 +1836,7 @@
         return true;
       }
       // tudo pronto: luta com o chefe
+      await pocoesAntesDaLuta(`de ${alvo.nome}`);
       status(`lutando com ${alvo.nome}…`);
       const vitAntes = +p.chefes[alvo.id]?.vitorias || 0;
       retomarCaca = true; persistir();
@@ -4544,11 +4548,11 @@
     // Devolve as mensagens, ou null se não deu para usar a API (aí compra pela tela, como antes).
     const PRECO_POCAO = { 'pocao-de-vida': 50, 'pocao-de-mana': 56, 'pocao-forte-de-vida': 200, 'pocao-forte-de-mana': 170 };
     const chaveUnica = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    async function comprarPocoesPelaApi(p) {
+    async function comprarPocoesPelaApi(p, alvos = { vida: CONFIG.pocoesVida, mana: CONFIG.pocoesMana }) {
       const id = idPersonagem();
       if (!id || !p?.bolsa) return null;
       const msgs = [];
-      for (const [tipo, alvo] of [['vida', CONFIG.pocoesVida], ['mana', CONFIG.pocoesMana]]) {
+      for (const [tipo, alvo] of [['vida', alvos.vida], ['mana', alvos.mana]]) {
         if (!(alvo > 0)) continue;
         const item = CONFIG.pocaoTipo === 'forte' && (p.nivel || 0) >= 50 ? `pocao-forte-de-${tipo}` : `pocao-de-${tipo}`; // forte só do nível 50
         const nome = `${item.includes('forte') ? 'Poção Forte' : 'Poção'} de ${tipo === 'vida' ? 'Vida' : 'Mana'}`;
@@ -4591,6 +4595,27 @@
       if (CONFIG.pocoesMana > 0) msgs.push(await comprarPocao('mana', CONFIG.pocoesMana));
       const feito = msgs.filter(Boolean); persistir();
       status(feito.length ? `poções: ${feito.join(' · ')}` : `poções: já tem ${fmt(CONFIG.pocoesVida)} de vida e ${fmt(CONFIG.pocoesMana)} de mana ✓`);
+    }
+    // 🧪 antes de chefe/masmorra: completa vida e mana (fora da masmorra — lá dentro o jogo não deixa comprar)
+    async function pocoesAntesDaLuta(onde) {
+      if (!CONFIG.pocoesAntesDaLuta) return;
+      try {
+        const p = (await lerEstadoDoJogo(0))?.personagem;
+        if (!p || p.naDungeon) return;
+        const alvos = { vida: CONFIG.pocoesVida > 0 ? CONFIG.pocoesVida : 100, mana: CONFIG.pocoesMana > 0 ? CONFIG.pocoesMana : 100 };
+        let msgs = await comprarPocoesPelaApi(p, alvos).catch(() => null);
+        if (msgs === null) { // sem resposta da API: pela tela do Comerciante
+          await abrirLojaPocoes();
+          msgs = [await comprarPocao('vida', alvos.vida), await comprarPocao('mana', alvos.mana)].filter(Boolean);
+          await sairDeSubtelas().catch(() => {});
+        }
+        persistir();
+        if (msgs.length) status(`🧪 antes ${onde}: ${msgs.join(' · ')}`);
+        const b = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa || {};
+        const tem = (t) => (+b[`pocao-de-${t}`] || 0) + (+b[`pocao-forte-de-${t}`] || 0);
+        const sem = ['vida', 'mana'].filter((t) => !tem(t));
+        if (sem.length) avisar('🧪 Sem poções', `Vou ${onde} sem poção de ${sem.join(' e de ')} — não deu para comprar.`);
+      } catch (e) { status(`🧪 poções antes ${onde}: ${e.message}`); }
     }
     const ligarPocoes = () => { if (CONFIG.comprarPocoes) ligar('pocoes', 60000); else desligar('pocoes', true); };
     for (const k of ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.pocoes.ligada = false; ligarPocoes(); });
@@ -4713,7 +4738,9 @@
         dev.click(); await sleep(1500);
         const atacar = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim()));
         if (atacar && chefeMundo?.atacouDia !== hoje()) {
-          atacar.click(); await sleep(1200); await confirmarAvisos();
+          if (CONFIG.pocoesAntesDaLuta) { const b0 = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa || {}; const falta = (t, a) => (+b0[`pocao-de-${t}`] || 0) + (+b0[`pocao-forte-de-${t}`] || 0) < (a > 0 ? a : 100); if (falta('vida', CONFIG.pocoesVida) || falta('mana', CONFIG.pocoesMana)) { await pocoesAntesDaLuta('do Devorador'); if (!(await abrirChefeDoMundo())) return; gv('servico-mundo-devorador')?.click(); await sleep(1500); } }
+          const atacar2 = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim())) || atacar;
+          atacar2.click(); await sleep(1200); await confirmarAvisos();
           if (await esperar(() => emLuta() || foraDaRotina(), 6000)) await esperarLuta().catch(() => {});
           await fecharResultados();
           info.atacouDia = hoje(); stats.devorador = (stats.devorador || 0) + 1; msgs.push('Devorador: ataque do dia feito ⚔️');
@@ -6705,7 +6732,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
