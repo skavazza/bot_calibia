@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.51
+// @version      2.52
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -567,6 +567,8 @@
           <h5>🔔 Avisos</h5>
           <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
           <div class="bc-diag-bloco"><style>.bc-diag-bloco .dg-l{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 2px;border-bottom:1px solid #8a6a2f33;font-size:12.5px}.bc-diag-bloco .dg-l b{white-space:nowrap}.bc-diag-bloco .dg-i{font-size:11.5px;opacity:.75;margin:6px 0}.bc-diag-bloco .bc-diag-lista{margin-top:4px}</style><div class="bc-dica">Testa as consultas públicas que o jogo faz ao servidor (só leitura) e mostra se respondem, o tempo e o tamanho. Serve para ver se o servidor está no ar ou lento.</div><div class="bc-acoes"><button class="bc-link" data-a="diag-testar">▶ Testar agora</button><button class="bc-link" data-a="diag-copiar">copiar relatório</button></div><div class="bc-diag-lista" data-diag="lista"><div class="dg-i">Clique em «Testar agora» para consultar o servidor.</div></div></div><h5>💾 Backup</h5>
+          <div class="bc-dica">Para passar as suas escolhas a <b>outro jogador</b>: <b>📤 compartilhar</b> copia um código curto só com o que serve para qualquer um (venda, baús, poções, equipar, caça, Mercado, Ferreiro…). Ficam de fora contadores, histórico, área de caça, horário, janelas, ícones, skins e módulos ligados. Quem recebe usa <b>📥 usar de outro jogador</b> e vê o que muda antes de aplicar.</div>
+          <div class="bc-acoes"><button class="bc-link" data-a="cfg-compartilhar">📤 compartilhar</button><button class="bc-link" data-a="cfg-usar-outro">📥 usar de outro jogador</button></div>
           <div class="bc-dica">Para usar as mesmas configurações em outro navegador (ex.: Chrome ↔ navegador do app): <b>copiar</b> aqui e <b>colar</b> lá, no mesmo personagem.</div>
           <div class="bc-acoes"><button class="bc-link" data-a="cfg-exportar">📋 copiar</button><button class="bc-link" data-a="cfg-importar" title="Configurações, módulos ligados, listas e escolhas (chefes, masmorras…). Contadores e histórico daqui ficam.">📥 colar configurações</button><button class="bc-link" data-a="cfg-importar-tudo" title="Troca tudo, inclusive contadores e histórico">colar tudo</button></div>
           <div class="bc-acoes"><button class="bc-link" data-a="cfg-padrao" title="Só as configurações voltam ao padrão. Tarefas ligadas, contadores, histórico e posição das janelas ficam.">restaurar padrões</button><button class="bc-link" data-a="cfg-apagar" title="Apaga TUDO o que o bot guardou neste navegador para este herói (configurações, tarefas ligadas, contadores, histórico, janelas) e recarrega a página. O bot volta como na primeira vez. Nada muda no jogo.">🧹 apagar tudo e reiniciar</button><button class="bc-link" data-a="cfg-fechar">fechar</button></div>
@@ -3764,6 +3766,65 @@
       location.reload();
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
+    // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
+    const CFG_PESSOAIS = new Set(['areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const PREFIXO_COMP = 'BOTCALIBIA1:';
+    function codigoCompartilhar() {
+      const config = {};
+      for (const k of Object.keys(CONFIG_PADRAO)) if (!CFG_PESSOAIS.has(k)) config[k] = CONFIG[k];
+      const o = { config, raridades: { ...raridades }, venderChave, venderQualidade: { ...venderQualidade } };
+      return PREFIXO_COMP + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    }
+    function lerCodigoCompartilhado(txt) {
+      txt = String(txt || '').trim().replace(/\s+/g, '');
+      const i = txt.indexOf(PREFIXO_COMP); if (i < 0) return null;
+      try { const o = JSON.parse(decodeURIComponent(escape(atob(txt.slice(i + PREFIXO_COMP.length))))); return o && typeof o.config === 'object' ? o : null; } catch { return null; }
+    }
+    function nomeDaCfg(k) {
+      const sel = `[data-cfg="${k}"]`; let inp = painel.querySelector(sel);
+      try { inp ||= cfgRaiz?.querySelector(sel); } catch {}
+      const linha = inp?.closest('.bc-cf');
+      return ((linha?.querySelector(':scope > span')?.innerText || '').replace(/\s+/g, ' ').trim()) || k;
+    }
+    const valorCfg = (v) => (Array.isArray(v) ? (v.join(', ') || 'nenhum') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : v && typeof v === 'object' ? JSON.stringify(v) : String(v));
+    el('[data-a="cfg-compartilhar"]').addEventListener('click', async () => {
+      const cod = codigoCompartilhar();
+      try { await navigator.clipboard.writeText(cod); status('📤 código das configurações copiado: mande para o outro jogador (ele cola em ⚙️ → 💾 Backup → 📥 usar de outro jogador)'); }
+      catch { prompt('Copie este código e mande para o outro jogador:', cod); }
+    });
+    el('[data-a="cfg-usar-outro"]').addEventListener('click', () => {
+      const txt = prompt('Cole aqui o código que o outro jogador mandou (começa com BOTCALIBIA1:):');
+      if (!txt) return;
+      const o = lerCodigoCompartilhado(txt);
+      if (!o) { alert('Código inválido. Peça para copiar de novo em ⚙️ → 💾 Backup → 📤 compartilhar.'); return; }
+      const mud = [];
+      for (const [k, v] of Object.entries(o.config)) {
+        if (!(k in CONFIG_PADRAO) || CFG_PESSOAIS.has(k)) continue; // de outra versão do bot ou pessoal: ignora
+        if (JSON.stringify(v) !== JSON.stringify(CONFIG[k])) mud.push(`• ${nomeDaCfg(k)}: ${valorCfg(CONFIG[k])} → ${valorCfg(v)}`);
+      }
+      const NOMES_RAR = { comum: 'comuns', incomum: 'incomuns', raro: 'raros' };
+      for (const r of Object.keys(NOMES_RAR)) if (o.raridades && r in o.raridades && !!o.raridades[r] !== !!raridades[r]) mud.push(`• Vender espólios ${NOMES_RAR[r]}: ${raridades[r] ? 'sim' : 'não'} → ${o.raridades[r] ? 'sim' : 'não'}`);
+      if ('venderChave' in o && !!o.venderChave !== !!venderChave) mud.push(`• Vender também os itens da Chave: ${venderChave ? 'sim' : 'não'} → ${o.venderChave ? 'sim' : 'não'}`);
+      const NOMES_Q = { mais: 'com +', grau: 'com ★', classe: 'de outras classes com + ou ★' };
+      for (const q of Object.keys(NOMES_Q)) if (o.venderQualidade && q in o.venderQualidade && !!o.venderQualidade[q] !== !!venderQualidade[q]) mud.push(`• Vender equipamentos ${NOMES_Q[q]}: ${venderQualidade[q] ? 'sim' : 'não'} → ${o.venderQualidade[q] ? 'sim' : 'não'}`);
+      if (!mud.length) { alert('As configurações coladas já são iguais às suas. Nada muda.'); return; }
+      const lista = mud.slice(0, 25).join('\n') + (mud.length > 25 ? `\n… e mais ${mud.length - 25}` : '');
+      if (!confirm(`Usar as configurações do outro jogador? Muda ${mud.length} coisa${mud.length > 1 ? 's' : ''}:\n\n${lista}\n\nContadores, histórico, área de caça, horário, janelas, skins e módulos ligados continuam os seus. A página será recarregada.`)) return;
+      persistir();
+      let atual = {}; try { atual = JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch {}
+      const cfg = { ...(atual.config || {}) };
+      for (const [k, v] of Object.entries(o.config)) {
+        if (!(k in CONFIG_PADRAO) || CFG_PESSOAIS.has(k)) continue;
+        if (JSON.stringify(v) === JSON.stringify(CONFIG_PADRAO[k])) delete cfg[k]; else cfg[k] = v;
+      }
+      atual.config = cfg;
+      if (o.raridades && typeof o.raridades === 'object') atual.raridades = { ...raridades, ...o.raridades };
+      if ('venderChave' in o) atual.venderChave = !!o.venderChave;
+      if (o.venderQualidade && typeof o.venderQualidade === 'object') atual.venderQualidade = { ...venderQualidade, ...o.venderQualidade };
+      api.parar(); clearInterval(timerRelogio);
+      localStorage.setItem(CHAVE, JSON.stringify(atual));
+      location.reload();
+    });
     el('[data-a="cfg-importar-tudo"]').addEventListener('click', () => colarBackup(true));
 
     // ---------- Equipar sozinho o que o jogo marca como "Melhor que o seu" ----------
