@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.50
+// @version      2.51
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -365,6 +365,13 @@
     let missaoCaca = salvo.missaoCaca || null; // tarefa do dia "Cace N min em X": { area, feito, meta, quando }
     let escolhaManual = salvo.escolhaManual || null; // { area, ate }: você trocou de área na mão
     let ultimoLugarVisto = '', fimTarefaBot = 0;
+    // 📡 trocas de área pedidas por esta aba (o jogo, com o seu clique, ou o bot): caca/sair e caca/iniciar.
+    // A área mudou sem pedido daqui = outro navegador/aparelho na mesma conta (outro bot aberto?): não é escolha sua.
+    let trocaDaqui = 0, trocaDeFora = 0, avisouFora = 0;
+    const fetchDoJogo = window.fetch;
+    const fetchVigia = function (u) { try { if (/\/caca\/(sair|iniciar)(\?|$)/.test(String(u?.url || u))) trocaDaqui = Date.now(); } catch {} return fetchDoJogo.apply(this, arguments); };
+    window.fetch = fetchVigia;
+    const PAUSA_TROCA_FORA = 10 * 60000;
     let chatFixo = !!salvo.chatFixo; // 📌 janela do chat presa na página
     let missaoGrupo = salvo.missaoGrupo || null; // 👥 { missoes, area, nome, feito, meta, quando }
     let areasMapa = salvo.areasMapa || []; // 📍 áreas de caça abertas do mapa (para escolher em ⚙️)
@@ -641,7 +648,7 @@
         if (abaAtual() !== abaOrigem) g(abaOrigem && abaOrigem !== 'aba-mochila' ? abaOrigem : 'aba-caca')?.click(); // tarefa só pelo servidor: não mexe na tela
         await sleep(300);
         ultimaVisita = Date.now();
-        ocupado = false; tarefaAtual = null; fimTarefaBot = Date.now(); ultimoLugarVisto = lugarAtual() || ultimoLugarVisto;
+        ocupado = false; tarefaAtual = null; fimTarefaBot = Date.now(); if (Date.now() - trocaDaqui < 30000 || !ultimoLugarVisto) ultimoLugarVisto = lugarAtual() || ultimoLugarVisto; // sem pedido de troca desta aba, a área nova (de outro aparelho) é conferida depois
         if (t.ligada) t.proxima = Date.now() + (t.logo ? 5000 : t.aCadaMin() * 60000); // logo: repete em 5 s (ex.: pegar o próximo contrato)
         t.logo = false;
         render();
@@ -890,6 +897,7 @@
     const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
     const precisaTrocarArea = () => {
       if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
+      if (Date.now() - trocaDeFora < PAUSA_TROCA_FORA) return false; // outro aparelho trocou há pouco: não briga com ele
       if (tarefas.chave.ligada && !faltaChaveLida && Date.now() - inicioFaltaChave < 60000 && !cacaDoContrato()) return false; // espera saber o que falta para a chave (evita ir e voltar ao ligar)
       if (cacaDoContrato()) return !(estaCacando() && lugarAtual() === contrato.area);
       if (CONFIG.cacarSempre && estaNaCidade() && naCidadeDesde && Date.now() - naCidadeDesde > 2 * 60000) return true; // parado na cidade
@@ -904,6 +912,12 @@
       if (!lugar) return;
       if (!ultimoLugarVisto) { ultimoLugarVisto = lugar; return; }
       if (lugar === ultimoLugarVisto) return;
+      if (Date.now() - trocaDaqui > 30000) { // ninguém nesta aba pediu a troca
+        const de = ultimoLugarVisto; ultimoLugarVisto = lugar; trocaDeFora = Date.now();
+        status(`⚠️ a área mudou de ${de} para ${lugar} sem pedido desta aba: foi outro navegador ou aparelho nesta conta (outro bot aberto neste personagem?) · o bot não troca de área por ${PAUSA_TROCA_FORA / 60000} min`);
+        if (Date.now() - avisouFora > 30 * 60000) { avisouFora = Date.now(); avisar('⚠️ Outro bot nesta conta?', `A área mudou para ${lugar} por fora desta aba. Deixe o bot aberto em um lugar só para cada personagem.`); }
+        return;
+      }
       const foiVoce = !ocupado && Date.now() - fimTarefaBot > 15000 && Date.now() - ultimoCliqueVoce < 120000; // sem clique seu: não é escolha sua (pode ser outro bot)
       ultimoLugarVisto = lugar;
       if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
@@ -1994,7 +2008,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
