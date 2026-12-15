@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.54
+// @version      2.55
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -231,6 +231,8 @@
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
       pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
+      calcObjetivo: 'caca',          // 🧮 calculadora do Ancião: objetivo escolhido por último
+      calcPesos: {},                 // 🧮 pesos mudados na calculadora, por objetivo|classe|faixa
       pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
       passeBatalha: true,            // 🎁 abre os baús do passe de batalha da temporada e pega os prêmios grátis, pela API (nunca compra passe nem fichas)
       pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
@@ -3771,7 +3773,7 @@
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
     // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
-    const CFG_PESSOAIS = new Set(['areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const CFG_PESSOAIS = new Set(['calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
     const PREFIXO_COMP = 'BOTCALIBIA1:';
     function codigoCompartilhar() {
       const config = {};
@@ -5688,6 +5690,19 @@
         .ja .ja-mesa{position:sticky;bottom:0;z-index:2;margin-top:calc(8 * var(--px))}
         .ja .ja-mesa .bancada__botoes{display:flex;gap:calc(8 * var(--px))}.ja .ja-mesa .bancada__botoes .botao{flex:1}
         .ja .ja-nota{font-size:calc(22 * var(--px));opacity:.7;margin-top:calc(8 * var(--px))}
+        .ja .jc-sel{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:calc(8 * var(--px));margin-bottom:calc(6 * var(--px))}
+        .ja .jc-sel label{display:flex;flex-direction:column;font-size:calc(22 * var(--px));opacity:.9;gap:calc(2 * var(--px))}
+        .ja .jc-sel select,.ja .jc-l input{background:#1a140e;color:#f4efe6;border:1px solid #8a6a2f;border-radius:calc(6 * var(--px));font:inherit;font-size:calc(24 * var(--px));padding:calc(2 * var(--px)) calc(4 * var(--px));min-width:0}
+        .ja .jc-calc .categorias{margin:calc(8 * var(--px)) 0}
+        .ja .jc-tab{display:grid;gap:calc(3 * var(--px));margin:calc(6 * var(--px)) 0}
+        .ja .jc-l{display:grid;grid-template-columns:calc(44 * var(--px)) 1fr calc(70 * var(--px)) calc(70 * var(--px)) calc(110 * var(--px));align-items:center;gap:calc(8 * var(--px));font-size:calc(26 * var(--px));background:#0003;border-radius:calc(6 * var(--px));padding:calc(3 * var(--px)) calc(6 * var(--px))}
+        .ja .jc-l img{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated}
+        .ja .jc-l.jc-h{background:none;font-size:calc(20 * var(--px));opacity:.7}
+        .ja .jc-l.jc-muda{background:#3a2c1a99}
+        .ja .jc-n{display:flex;flex-direction:column;line-height:1.1;min-width:0}.ja .jc-n small{font-size:calc(20 * var(--px));opacity:.75}
+        .ja .jc-l input{width:100%;text-align:center}.ja .jc-l small{font-size:calc(19 * var(--px));opacity:.75}
+        .ja .jc-mais{color:#7ddc85}.ja .jc-menos{color:#ff8a7a}
+        .ja .jc-acoes{display:flex;gap:calc(8 * var(--px))}.ja .jc-acoes .botao{flex:1}
         .ja .ja-maestria{display:flex;gap:calc(8 * var(--px));flex-wrap:wrap;font-size:calc(24 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.ja .ja-maestria span{background:#0005;border-radius:calc(8 * var(--px));padding:calc(2 * var(--px)) calc(10 * var(--px))}
       </style>
       <div class="ja"><main class="tela__conteudo tela__conteudo--paineis">
@@ -5729,6 +5744,7 @@
         if (b.dataset.jaOp) { opAnciao = opAnciao === b.dataset.jaOp ? null : b.dataset.jaOp; return renderJanelaAnciao(Infinity); }
         if (b.dataset.mx) { const [tp, op, d] = b.dataset.mx.split('|'); mexerNoAnciao(tp, op, +d); }
       });
+      calcEventos(raiz);
       renderJanelaAnciao(0);
       clearInterval(timerAnciao); timerAnciao = setInterval(() => renderJanelaAnciao(60000), 60000);
     }
@@ -5757,14 +5773,17 @@
       const card = (ir, img, nome, curto, chip, chipLivre) => `<button type="button" class="card servico texto-contornado" data-ja-ir="${ir}"><span class="servico__icone"><img alt="" src="${O}${img}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">${nome}</span>${chip ? `<span class="servico__chip${chipLivre ? ' ja-livre' : ''}">${chip}</span>` : ''}</span><span class="servico__curto">${curto}</span></span></button>`;
       const chipDe = (k) => dados[k].livres ? `${fmt(dados[k].livres)} livre${dados[k].livres > 1 ? 's' : ''}` : `${fmt(k === 'dom' ? +dm.ganhos || dados.dom.usados : k === 'enc' ? +en.ganhos || dados.enc.usados : dados.tal.usados)}&nbsp;pontos`;
       let h = '';
-      q('titulo').textContent = vistaAnciao === 'mag' ? 'Magias' : vistaAnciao ? ABAS_ANCIAO[vistaAnciao].nome : 'Ancião';
+      q('titulo').textContent = vistaAnciao === 'calc' ? 'Calculadora' : vistaAnciao === 'mag' ? 'Magias' : vistaAnciao ? ABAS_ANCIAO[vistaAnciao].nome : 'Ancião';
       if (!vistaAnciao) { // início: os serviços, como na tela do Ancião
         const mg = Array.isArray(p.magias) ? p.magias : [];
         h += `<div class="servicos"><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Aprender</h3>`
           + card('mag', `/assets/magias/${mg.at(-1) || 'labareda'}.webp`, 'Magias', 'As magias da sua classe e a maestria', `${mg.length}&nbsp;aprendidas`)
           + ['tal', 'dom', 'enc'].map((k) => card(k, ABAS_ANCIAO[k].img, ABAS_ANCIAO[k].nome, ABAS_ANCIAO[k].curto, chipDe(k), dados[k].livres > 0)).join('')
+          + `<button type="button" class="card servico texto-contornado" data-ja-ir="calc"><span class="servico__icone" style="font-size:calc(56 * var(--px));display:grid;place-items:center">🧮</span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">Calculadora</span></span><span class="servico__curto">Onde pôr os pontos de Talentos, Domínio e Encantos: por classe, nível, caça ou Arena</span></span></button>`
           + `</div><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>`
           + `<button type="button" class="card servico texto-contornado" data-ja="jogo"><span class="servico__icone"><img alt="" src="${IMG_ANCIAO}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">Abrir o Ancião no jogo</span></span><span class="servico__curto">Missões, Guia do Ancião, trilhas e redefinir</span></span></button></div></div>`;
+      } else if (vistaAnciao === 'calc') {
+        h += htmlCalculadora(p);
       } else if (vistaAnciao === 'mag') {
         const mg = Array.isArray(p.magias) ? p.magias : [], ms = p.maestria || {};
         h += `<button type="button" class="botao botao--secundario botao--pequeno ja-voltar" data-ja="voltar">‹ Voltar</button>`;
@@ -5800,6 +5819,208 @@
         } else h += `<div class="ja-nota">Toque numa linha para ver o que ela faz e pôr ou tirar pontos. Redefinir e as trilhas: “Abrir o Ancião no jogo”.</div>`;
       }
       slot.innerHTML = h;
+    }
+    // ---------- 🧮 Calculadora de pontos (Talentos, Domínio e Encantos) ----------
+    // Valor de cada ponto e limites: do código do jogo. Pesos: as trilhas do próprio Ancião (medidas pelo jogo na caça,
+    // nos chefes do Tom e na Arena) + ajustes por classe e faixa de nível; todos editáveis e guardados por combinação.
+    const CALC_CLASSES = { guerreiro: 'Guerreiro', arqueiro: 'Arqueiro', mago: 'Mago' };
+    const CALC_OBJ = { caca: '🎯 Caça e XP', economia: '💰 Economia (menos poções)', desafios: '👹 Chefes e masmorras', arena: '⚔️ Arena', equilibrio: '⚖️ Equilíbrio' };
+    const CALC_FAIXAS = [['1-49', 'nível 1–49', 1, 49], ['50-89', 'nível 50–89', 50, 89], ['90-129', 'nível 90–129', 90, 129], ['130+', 'nível 130+', 130, Infinity]];
+    const faixaDoNivel = (n) => (CALC_FAIXAS.find((f) => n >= f[2] && n <= f[3]) || CALC_FAIXAS[0])[0];
+    // talentos: valor fixo por ponto, por classe (q_ = 15/10/10, J_ = 5/15/30, Y_ = igual) — unidade do efeito
+    const CALC_TAL = {
+      'dano-basico': [[1, 1, 1], 'de dano no ataque básico'], 'poder-magias': [[5, 5, 5], 'de poder nas magias'],
+      'vida-por-golpe': [[0.3, 0.2, 0.2], 'de vida por acerto'], 'mana-por-golpe': [[0.03, 0.03, 0.03], 'de mana por acerto'],
+      'vida-maxima': [[6, 4, 4], 'de vida máxima'], 'mana-maxima': [[2, 6, 12], 'de mana máxima'],
+      defesa: [[0.3, 0.2, 0.2], 'de defesa por golpe'], 'vida-por-abate': [[1.5, 1, 1], 'de vida por abate'],
+      'recuperacao-vida': [[0.15, 0.1, 0.1], 'na recuperação de vida'], 'recuperacao-mana': [[0.025, 0.025, 0.025], 'na recuperação de mana'],
+      pocoes: [[6, 4, 4], 'em cada poção'], 'forca-cura': [[9, 6, 6], 'na magia de cura'],
+    };
+    // domínio e encantos: % por ponto (− = diminui). Encantos: sem limite, mas cada ponto rende um pouco menos.
+    const CALC_PCT = {
+      dom: { velocidade: [0.5, '+', 'velocidade do ataque básico'], critico: [0.75, '+', 'chance de crítico'], 'dano-basico': [0.5, '+', 'dano do ataque básico'], 'golpe-duplo': [0.5, '+', 'chance de golpe duplo'],
+        recarga: [1, '−', 'recarga das magias'], 'dano-magias': [1, '+', 'dano das magias'], 'gasto-mana': [0.5, '−', 'gasto de mana'], 'pocoes-e-cura': [1, '+', 'poções e cura'],
+        'dano-recebido': [0.5, '−', 'dano recebido'], esquiva: [0.5, '+', 'esquiva'], roubo: [0.1, '+', 'roubo de vida (e 0,025% de mana)'], recuperacao: [2, '+', 'recuperação de vida e mana'] },
+      enc: { 'mais-dano': [0.75, '+', 'dano'], critico: [0.5, '+', 'chance de crítico'], 'dano-em-area': [2, '+', 'dano em área'], 'menos-dano': [1, '−', 'dano recebido'], esquiva: [0.5, '+', 'esquiva'],
+        devolver: [2.5, '+', 'dano devolvido'], paralisar: [0.5, '+', 'chance de paralisar'], 'roubo-vida': [0.1, '+', 'roubo de vida'], 'roubo-mana': [0.01, '+', 'roubo de mana'] },
+    };
+    const CALC_TODOS = (tipo) => OPCOES_ANCIAO[tipo].map((o) => o[0]);
+    // pesos-base: 3 nas opções da trilha do jogo, 0 nas outras (Equilíbrio: 1 em tudo)
+    function calcPesosBase(tipo, obj, classe, faixa) {
+      const w = {}; for (const op of CALC_TODOS(tipo)) w[op] = obj === 'equilibrio' ? 1 : 0;
+      const marca = (ops, v = 3) => { for (const op of ops) w[op] = v; };
+      const g = classe === 'guerreiro';
+      if (tipo === 'tal') {
+        if (obj === 'caca') { marca(['vida-por-golpe', 'mana-por-golpe']); marca([g ? 'dano-basico' : 'poder-magias'], 4); marca([g ? 'poder-magias' : 'dano-basico'], 1); }
+        if (obj === 'economia') marca(g ? ['recuperacao-vida', 'recuperacao-mana', 'vida-por-abate', 'vida-por-golpe', 'mana-por-golpe'] : ['recuperacao-vida', 'recuperacao-mana', 'pocoes', 'forca-cura']);
+        if (obj === 'desafios') marca(['vida-maxima', 'defesa', 'forca-cura', 'pocoes']);
+        if (obj === 'arena') marca(g ? ['dano-basico'] : ['poder-magias', 'vida-por-golpe']);
+      } else if (tipo === 'dom') {
+        const fisico = ['velocidade', 'critico', 'dano-basico', 'golpe-duplo'], magia = ['recarga', 'dano-magias', 'dano-recebido', 'esquiva'];
+        if (obj === 'caca') marca(fisico);
+        if (obj === 'economia') marca(['dano-recebido', 'esquiva', 'roubo', 'recuperacao']);
+        if (obj === 'desafios') marca(magia);
+        if (obj === 'arena') marca(g ? fisico : magia);
+      } else { // encantos: o jogo não tem trilha; valem só contra a área e o chefe escolhidos
+        if (obj === 'caca') { marca(['mais-dano', 'dano-em-area']); marca(['critico'], g ? 2 : 1); marca([g ? 'roubo-vida' : 'roubo-mana'], 1); }
+        if (obj === 'economia') { marca(['roubo-vida', 'roubo-mana', 'menos-dano'], 2); marca(['esquiva', 'mais-dano'], 1); }
+        if (obj === 'desafios' || obj === 'arena') { marca(['mais-dano']); marca(['menos-dano'], 2); marca(['esquiva', 'roubo-vida'], 1); }
+      }
+      // faixa de nível (ajuste do bot): no começo o que volta sozinho pesa mais; do 130 em diante os valores fixos pesam menos
+      const sustento = ['recuperacao-vida', 'recuperacao-mana', 'vida-por-abate', 'recuperacao'];
+      const fator = faixa === '1-49' ? 1.25 : faixa === '130+' ? 0.75 : 1;
+      if (fator !== 1 && tipo !== 'enc') for (const op of sustento) if (w[op] > 0) w[op] = Math.round(w[op] * fator * 10) / 10;
+      return w;
+    }
+    const calcChave = (s) => `${s.obj}|${s.classe}|${s.faixa}`;
+    function calcPesos(tipo, s) { return { ...calcPesosBase(tipo, s.obj, s.classe, s.faixa), ...(CONFIG.calcPesos?.[calcChave(s)]?.[tipo] || {}) }; }
+    // distribui N pontos em proporção aos pesos (sempre no que está mais abaixo da sua parte), respeitando os limites
+    function calcDistribuir(tipo, total, pesos, limites) {
+      const r = {}; const ops = CALC_TODOS(tipo);
+      for (const op of ops) r[op] = 0;
+      for (let k = 0; k < total; k++) {
+        const cabe = (op) => !(limites[op] && r[op] >= limites[op]);
+        let cand = ops.filter((op) => pesos[op] > 0 && cabe(op));
+        if (!cand.length) cand = ops.filter(cabe); // tudo cheio: o resto vai por igual
+        if (!cand.length) break;
+        let melhor = null, nota = Infinity;
+        for (const op of cand) { const n = (r[op] + 1) / (pesos[op] > 0 ? pesos[op] : 0.01); if (n < nota) { nota = n; melhor = op; } }
+        r[melhor]++;
+      }
+      for (const op of ops) if (!r[op]) delete r[op];
+      return r;
+    }
+    const fmtNum = (v) => (Math.round(v * 1000) / 1000).toLocaleString('pt-BR');
+    function calcEfeito(tipo, op, n, classe) {
+      if (!n) return '';
+      if (tipo === 'tal') { const d = CALC_TAL[op]; if (!d) return ''; const i = Object.keys(CALC_CLASSES).indexOf(classe); return `+${fmtNum(d[0][Math.max(0, i)] * n)} ${d[1]}`; }
+      const d = CALC_PCT[tipo]?.[op]; if (!d) return '';
+      if (tipo === 'enc') { let s = 0; for (let k = 0; k < n; k++) s += d[0] * Math.pow(0.97, k); return `≈${d[1]}${fmtNum(s)}% ${d[2]}`; } // rende um pouco menos a cada ponto (estimativa)
+      return `${d[1]}${fmtNum(d[0] * n)}% ${d[2]}`;
+    }
+    let calcSel = null, calcAba = 'tal', calcRodando = false;
+    function calcSelecao(p) {
+      if (!calcSel) calcSel = { obj: CONFIG.calcObjetivo || 'caca', classe: CALC_CLASSES[p?.classe] ? p.classe : 'mago', faixa: faixaDoNivel(+p?.nivel || 1), heroi: true };
+      if (calcSel.heroi && p) { if (CALC_CLASSES[p.classe]) calcSel.classe = p.classe; calcSel.faixa = faixaDoNivel(+p.nivel || 1); }
+      return calcSel;
+    }
+    // o plano: pontos de cada sistema (os do herói) distribuídos pelos pesos
+    function calcPlano(p, s, info) {
+      const ap = p?.aperfeicoamentos || {}, dm = p?.dominio || {}, en = p?.encantos || {};
+      const soma = (o) => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
+      const atual = { tal: { ...(ap.graus || {}) }, dom: { ...(dm.pontos || {}) }, enc: { ...(en.pontos || {}) } };
+      const livres = { tal: +ap.pontosLivres || 0, dom: +dm.livres || 0, enc: +en.livres || 0 };
+      const plano = {};
+      for (const tipo of ['tal', 'dom', 'enc']) {
+        const total = soma(atual[tipo]) + livres[tipo];
+        const limites = {}; for (const [op, , , lim0] of OPCOES_ANCIAO[tipo]) { const l = info?.[tipo]?.[op]?.limite || lim0; if (l) limites[op] = l; }
+        const pesos = calcPesos(tipo, s);
+        const sug = tipo === 'enc' && s.obj === 'arena' ? { ...atual.enc } : calcDistribuir(tipo, total, pesos, limites);
+        const tirar = {}, por = {};
+        for (const op of CALC_TODOS(tipo)) { const d = (sug[op] || 0) - (+atual[tipo][op] || 0); if (d < 0) tirar[op] = -d; if (d > 0) por[op] = d; }
+        plano[tipo] = { total, livres: livres[tipo], atual: atual[tipo], sug, pesos, limites, tirar, por, nTirar: soma(tirar), nPor: soma(por) };
+      }
+      return plano;
+    }
+    function htmlCalculadora(p) {
+      const O = location.origin, info = infoAnciao || { tal: {}, dom: {}, enc: {} }, s = calcSelecao(p), plano = calcPlano(p, s, info), P = plano[calcAba];
+      const opt = (obj, v) => Object.entries(obj).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+      let h = `<button type="button" class="botao botao--secundario botao--pequeno ja-voltar" data-ja="voltar">‹ Voltar</button>`;
+      h += `<div class="oficina texto-contornado jc-calc">`
+        + `<div class="jc-sel"><label>Objetivo<select data-calc="obj">${opt(CALC_OBJ, s.obj)}</select></label>`
+        + `<label>Classe<select data-calc="classe">${opt(CALC_CLASSES, s.classe)}</select></label>`
+        + `<label>Faixa<select data-calc="faixa">${opt(Object.fromEntries(CALC_FAIXAS.map((f) => [f[0], f[1]])), s.faixa)}</select></label></div>`
+        + `<div class="ja-nota">${s.heroi && p ? `Do seu herói: ${esc(CALC_CLASSES[p.classe] || p.classe || '?')}, nível ${fmt(+p.nivel || 0)}. ` : '<button type="button" class="bc-link" data-calc-heroi>↺ usar o meu herói</button> '}Os pesos começam pelas trilhas do próprio Ancião (medidas pelo jogo); mude o peso de qualquer linha (0 = não põe ponto). A faixa de nível ajusta o que recupera sozinho (mais no começo, menos do 130 em diante).</div>`;
+      h += `<div class="categorias" role="tablist" style="grid-template-columns:repeat(3,1fr)">${['tal', 'dom', 'enc'].map((k) => `<button type="button" role="tab" aria-selected="${k === calcAba}" class="categorias__item texto-contornado" data-calc-aba="${k}"><img class="categorias__icone" alt="" src="${O}${ABAS_ANCIAO[k].img}"><span class="categorias__nome">${ABAS_ANCIAO[k].nome}${plano[k].nTirar + plano[k].nPor ? ' •' : ' ✓'}</span></button>`).join('')}</div>`;
+      const A = ABAS_ANCIAO[calcAba];
+      h += `<div class="oficina__topo oficina__topo--linha"><span class="oficina__rotulo">Pontos: <span class="texto-ouro">${fmt(P.total)}</span>${P.livres ? ` · ${fmt(P.livres)} livre${P.livres > 1 ? 's' : ''}` : ''}</span><span class="oficina__rotulo texto-apagado">${P.nTirar + P.nPor ? `muda ${fmt(Math.max(P.nTirar, P.nPor))}` : 'igual à sugestão ✓'}</span></div>`;
+      if (calcAba === 'enc') h += `<div class="ja-nota">${s.obj === 'arena' ? '⚔️ Os encantos valem só contra a área e o chefe escolhidos no Ancião — na Arena não contam, então a calculadora não mexe neles.' : 'Os encantos valem só contra a área e o chefe escolhidos no Ancião, e cada ponto no mesmo encanto rende um pouco menos (o efeito é estimado).'}</div>`;
+      if (calcAba === 'dom' && !P.total) h += `<div class="ja-nota">Você ainda não tem pontos de Domínio: eles vêm das 5 primeiras masmorras, até o nível 90.</div>`;
+      h += `<div class="jc-tab"><div class="jc-l jc-h"><span></span><span>Opção</span><span title="0 = não põe ponto">Peso</span><span>Atual</span><span>Sugerido</span></div>`;
+      for (const [op, nome] of OPCOES_ANCIAO[calcAba]) {
+        const a = +P.atual[op] || 0, sg = P.sug[op] || 0, lim = P.limites[op], d = sg - a;
+        h += `<div class="jc-l${d ? ' jc-muda' : ''}"><img alt="" src="${O}/assets/${A.pasta}/${op}.webp"><span class="jc-n">${esc(info[calcAba]?.[op]?.nome || nome)}<small>${esc(calcEfeito(calcAba, op, sg, s.classe)) || '—'}</small></span>`
+          + `<input type="number" min="0" max="9" step="1" data-calc-peso="${op}" value="${P.pesos[op] || 0}"${calcAba === 'enc' && s.obj === 'arena' ? ' disabled' : ''}>`
+          + `<span>${a}${lim ? `<small>/${lim}</small>` : ''}</span><span class="${d > 0 ? 'jc-mais' : d < 0 ? 'jc-menos' : ''}">${sg}${d ? ` <small>(${d > 0 ? '+' : '−'}${Math.abs(d)})</small>` : ''}</span></div>`;
+      }
+      h += `</div>`;
+      const livresTot = ['tal', 'dom', 'enc'].reduce((a, k) => a + plano[k].livres, 0);
+      const pontosPor = ['tal', 'dom', 'enc'].reduce((a, k) => a + Math.min(plano[k].livres, plano[k].nPor), 0);
+      const P2 = plano[calcAba];
+      h += `<div class="bancada__botoes jc-acoes">`
+        + `<button type="button" class="botao botao--secundario" data-calc-acao="pesos" title="Volta os pesos desta combinação para os da trilha">↺ Pesos</button>`
+        + `<button type="button" class="botao" data-calc-acao="livres"${!pontosPor || calcRodando || !p ? ' disabled' : ''} title="Põe os pontos livres onde a sugestão pede mais (não tira nada, não custa ouro)">${calcRodando ? '⏳' : pontosPor ? `Pôr ${fmt(pontosPor)} livre${pontosPor === 1 ? '' : 's'}` : 'Sem pontos livres'}</button>`
+        + `<button type="button" class="botao bancada__acao" data-calc-acao="refazer"${!(P2.nTirar + P2.nPor) || calcRodando || !p || (calcAba === 'enc' && s.obj === 'arena') ? ' disabled' : ''} title="Tira e põe pontos até ficar igual à sugestão (tirar pode custar ouro; pede confirmação)">${calcRodando ? '⏳' : `Refazer ${A.nome}`}</button></div>`;
+      if (!livresTot && !(P2.nTirar + P2.nPor)) h += `<div class="ja-nota">Os seus ${A.nome.toLowerCase()} já estão como a sugestão para este objetivo.</div>`;
+      h += `</div>`;
+      return h;
+    }
+    async function calcPost(caminho, corpo) {
+      const id = idPersonagem();
+      const r = await fetch(`/api/v1/personagens/${encodeURIComponent(id)}/${caminho}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() }, body: JSON.stringify(corpo) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(j?.error?.message || `o jogo recusou (${r.status})`);
+      return j;
+    }
+    // aplica: 'livres' só põe pontos livres (de graça); 'refazer' tira o que sobra e põe o que falta no sistema aberto
+    async function calcAplicar(modo) {
+      if (calcRodando) return;
+      const p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
+      if (!p || !idPersonagem()) { msgAnciao = '❌ não deu para ler o herói'; return renderJanelaAnciao(Infinity); }
+      const s = calcSelecao(p), plano = calcPlano(p, s, infoAnciao);
+      const tipos = modo === 'livres' ? ['tal', 'dom', 'enc'] : [calcAba];
+      if (modo === 'refazer') {
+        const P = plano[calcAba], A = ABAS_ANCIAO[calcAba], nome = (op) => OPCOES_ANCIAO[calcAba].find((o) => o[0] === op)?.[1] || op;
+        const gratis = calcAba === 'tal' ? !p.aperfeicoamentos?.tirouGratis : calcAba === 'dom' ? !p.dominio?.tirouGratis : !!p.encantos?.refazerGratis;
+        const lista = (o, sinal) => Object.entries(o).map(([op, n]) => `  ${sinal}${n} ${nome(op)}`).join('\n');
+        if (!confirm(`Refazer ${A.nome} para «${CALC_OBJ[s.obj].replace(/^\S+\s/, '')}»?\n\n${P.nTirar ? `Tirar:\n${lista(P.tirar, '−')}\n\n` : ''}${P.nPor ? `Pôr:\n${lista(P.por, '+')}\n\n` : ''}${P.nTirar ? (calcAba === 'enc' ? (gratis ? 'O jogo deixa refazer os encantos de graça desta vez.' : 'Refazer os encantos pode custar — o jogo desconta o que cobrar.') : `${gratis ? 'O primeiro ponto tirado é de graça; os outros custam' : 'Cada ponto tirado custa'} ouro (o jogo desconta do seu ouro; o valor sobe com o nível).`) : 'Só põe pontos livres, sem custo.'}`)) return;
+      }
+      calcRodando = true; let feitos = 0, erro = '';
+      msgAnciao = '⏳ aplicando os pontos…'; renderJanelaAnciao(Infinity);
+      try {
+        for (const tipo of tipos) {
+          const P = plano[tipo];
+          if (tipo === 'enc') {
+            if (s.obj === 'arena') continue;
+            const pontos = { ...P.atual };
+            if (modo === 'refazer') { for (const op in pontos) if (!P.sug[op]) delete pontos[op]; Object.assign(pontos, P.sug); }
+            else { let livres = P.livres; for (const [op, n] of Object.entries(P.por).sort((a, b) => b[1] - a[1])) { const k = Math.min(n, livres); if (k > 0) { pontos[op] = (+pontos[op] || 0) + k; livres -= k; } } }
+            const antes = JSON.stringify(P.atual), depois = JSON.stringify(pontos);
+            if (antes !== depois) { await calcPost('encantos', { pontos, area: p.encantos?.area ?? null, chefe: p.encantos?.chefe ?? null }); feitos++; }
+            continue;
+          }
+          const [rotaPor, rotaTirar, campo] = tipo === 'tal' ? ['talentos/comprar', 'talentos/tirar', 'talento'] : ['dominio/por', 'dominio/tirar', 'opcao'];
+          if (modo === 'refazer') for (const [op, n] of Object.entries(P.tirar)) for (let k = 0; k < n; k++) { await calcPost(rotaTirar, { [campo]: op }); feitos++; await sleep(150); }
+          let livres = modo === 'refazer' ? Infinity : P.livres;
+          for (const [op, n] of Object.entries(P.por).sort((a, b) => b[1] - a[1])) for (let k = 0; k < n && livres > 0; k++, livres--) { await calcPost(rotaPor, { [campo]: op }); feitos++; await sleep(150); }
+        }
+      } catch (e) { erro = e.message; }
+      calcRodando = false; estadoJogo = null;
+      msgAnciao = erro ? `❌ parou depois de ${feitos} mudança${feitos === 1 ? '' : 's'}: ${erro}` : feitos ? `✅ pronto: ${feitos} mudança${feitos === 1 ? '' : 's'} aplicada${feitos === 1 ? '' : 's'}` : 'nada para mudar';
+      status('🧮 calculadora: ' + msgAnciao.slice(2));
+      await renderJanelaAnciao(0);
+    }
+    function calcEventos(raiz) {
+      raiz.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.calc) { const s = calcSel; s[el.dataset.calc] = el.value; if (el.dataset.calc !== 'obj') s.heroi = false; else { CONFIG.calcObjetivo = el.value; persistir(); } return renderJanelaAnciao(Infinity); }
+        if (el.dataset.calcPeso) {
+          const s = calcSel, k = calcChave(s), v = Math.max(0, Math.min(9, +el.value || 0));
+          const base = calcPesosBase(calcAba, s.obj, s.classe, s.faixa)[el.dataset.calcPeso];
+          CONFIG.calcPesos = { ...(CONFIG.calcPesos || {}) }; const c = (CONFIG.calcPesos[k] = { ...(CONFIG.calcPesos[k] || {}) }); c[calcAba] = { ...(c[calcAba] || {}) };
+          if (v === base) delete c[calcAba][el.dataset.calcPeso]; else c[calcAba][el.dataset.calcPeso] = v;
+          persistir(); return renderJanelaAnciao(Infinity);
+        }
+      });
+      raiz.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-calc-aba],[data-calc-acao],[data-calc-heroi]'); if (!b || b.disabled) return;
+        e.stopPropagation();
+        if (b.dataset.calcAba) { calcAba = b.dataset.calcAba; return renderJanelaAnciao(Infinity); }
+        if (b.hasAttribute('data-calc-heroi')) { calcSel.heroi = true; return renderJanelaAnciao(Infinity); }
+        const a = b.dataset.calcAcao;
+        if (a === 'pesos') { const k = calcChave(calcSel); if (CONFIG.calcPesos?.[k]) { CONFIG.calcPesos = { ...CONFIG.calcPesos }; const c = { ...CONFIG.calcPesos[k] }; delete c[calcAba]; CONFIG.calcPesos[k] = c; persistir(); } return renderJanelaAnciao(Infinity); }
+        if (a === 'livres' || a === 'refazer') calcAplicar(a);
+      }, true);
     }
     const atalhoAnciao = fazAtalho('bot-calibia-anciao', 'Ancião: magias, talentos, domínio e encantos (arraste para mudar de lugar)', 'posAnciao', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaAnciao());
     atalhoAnciao.innerHTML = `<img src="${IMG_ANCIAO}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
