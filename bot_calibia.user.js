@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.55
+// @version      2.56
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -230,7 +230,7 @@
       comprarPocoes: false,          // 🧪 compra poções de vida e de mana no Comerciante para manter a quantidade abaixo
       pocoesVida: 100,               // quantas poções de vida manter na mochila (0 = não compra)
       pocoesMana: 100,               // quantas poções de mana manter na mochila (0 = não compra)
-      pocaoTipo: 'normal',           // normal | forte (a forte, se ainda trancada, compra a normal)
+      pocaoTipo: 'normal',           // normal | forte | grande (se ainda trancada para o nível, compra a de baixo)
       calcObjetivo: 'caca',          // 🧮 calculadora do Ancião: objetivo escolhido por último
       calcPesos: {},                 // 🧮 pesos mudados na calculadora, por objetivo|classe|faixa
       pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
@@ -553,7 +553,7 @@
           <div class="bc-cf"><span title="Compra no Comerciante (Poções) o que faltar para ter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar.">🧪 Comprar poções sozinho</span><input type="checkbox" data-cfg="comprarPocoes"></div>
           <div class="bc-cf"><span>Poções de vida para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesVida"></div>
           <div class="bc-cf"><span>Poções de mana para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesMana"></div>
-          <div class="bc-cf"><span title="Forte recupera mais e custa mais. Se a forte ainda estiver trancada para o seu nível, compra a normal.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte</option></select></div>
+          <div class="bc-cf"><span title="Forte (nível 50) e Grande (nível 100) recuperam mais e custam mais. Se a escolhida ainda estiver trancada para o seu nível, compra a de baixo.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte (nível 50)</option><option value="grande">Grande (nível 100)</option></select></div>
           <div class="bc-cf"><span title="Antes de entrar numa masmorra, lutar com o chefe do contrato ou atacar o Devorador, confere as poções de vida e de mana e compra o que faltar para chegar nas quantidades acima (se uma estiver em 0, usa 100). Funciona mesmo com a compra sozinha desligada. Confere o ouro antes; dentro da masmorra não compra.">🧪 Completar poções antes de chefe e masmorra</span><input type="checkbox" data-cfg="pocoesAntesDaLuta"></div>
           <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
           <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
@@ -4495,9 +4495,10 @@
     }
     const fecharCompraPocao = async () => { const f = $$('.bancada .detalhe-item__fechar').find(visivel); if (f) { f.click(); await sleep(400); } };
     async function comprarPocao(tipo, alvo) {
-      const forte = CONFIG.pocaoTipo === 'forte';
-      let card = gv(`comprar-pocao${forte ? '-forte' : ''}-de-${tipo}`);
-      if (forte && (!clicavel(card) || card.classList.contains('comerciante__trancada'))) card = gv(`comprar-pocao-de-${tipo}`); // forte ainda trancada: normal
+      const livre = (c) => clicavel(c) && !c.classList.contains('comerciante__trancada');
+      const ordem = CONFIG.pocaoTipo === 'grande' ? ['-grande', '-forte', ''] : CONFIG.pocaoTipo === 'forte' ? ['-forte', ''] : [''];
+      let card = null;
+      for (const t of ordem) { card = gv(`comprar-pocao${t}-de-${tipo}`); if (livre(card)) break; } // a escolhida ainda trancada: a de baixo
       const nome = card?.getAttribute('aria-label') || `Poção de ${tipo}`;
       if (!clicavel(card) || card.classList.contains('comerciante__trancada')) return `${nome}: indisponível`;
       card.click();
@@ -4548,7 +4549,15 @@
     }
     // 📡 compra pelo servidor, a mesma chamada que a loja do Comerciante faz (POST /comercio/comprar), sem sair da caça.
     // Devolve as mensagens, ou null se não deu para usar a API (aí compra pela tela, como antes).
-    const PRECO_POCAO = { 'pocao-de-vida': 50, 'pocao-de-mana': 56, 'pocao-forte-de-vida': 200, 'pocao-forte-de-mana': 170 };
+    const PRECO_POCAO = { 'pocao-de-vida': 50, 'pocao-de-mana': 56, 'pocao-forte-de-vida': 200, 'pocao-forte-de-mana': 170, 'pocao-grande-de-vida': 350, 'pocao-grande-de-mana': 230 };
+    // a poção que o bot compra: a escolhida, ou a de baixo se o nível ainda não deixa (forte do 50, grande do 100)
+    function itemPocao(tipo, nivel) {
+      const n = nivel || 0, t = CONFIG.pocaoTipo;
+      if (t === 'grande' && n >= 100) return `pocao-grande-de-${tipo}`;
+      if ((t === 'grande' || t === 'forte') && n >= 50) return `pocao-forte-de-${tipo}`;
+      return `pocao-de-${tipo}`;
+    }
+    const pocoesNaBolsa = (b, tipo) => (+b?.[`pocao-de-${tipo}`] || 0) + (+b?.[`pocao-forte-de-${tipo}`] || 0) + (+b?.[`pocao-grande-de-${tipo}`] || 0);
     const chaveUnica = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     async function comprarPocoesPelaApi(p, alvos = { vida: CONFIG.pocoesVida, mana: CONFIG.pocoesMana }) {
       const id = idPersonagem();
@@ -4556,8 +4565,8 @@
       const msgs = [];
       for (const [tipo, alvo] of [['vida', alvos.vida], ['mana', alvos.mana]]) {
         if (!(alvo > 0)) continue;
-        const item = CONFIG.pocaoTipo === 'forte' && (p.nivel || 0) >= 50 ? `pocao-forte-de-${tipo}` : `pocao-de-${tipo}`; // forte só do nível 50
-        const nome = `${item.includes('forte') ? 'Poção Forte' : 'Poção'} de ${tipo === 'vida' ? 'Vida' : 'Mana'}`;
+        const item = itemPocao(tipo, p.nivel);
+        const nome = `${item.includes('grande') ? 'Poção Grande' : item.includes('forte') ? 'Poção Forte' : 'Poção'} de ${tipo === 'vida' ? 'Vida' : 'Mana'}`;
         const tenho = +p.bolsa[item] || 0, falta = alvo - tenho;
         if (falta <= 0) continue;
         const custo = falta * PRECO_POCAO[item];
@@ -4614,7 +4623,7 @@
         persistir();
         if (msgs.length) status(`🧪 antes ${onde}: ${msgs.join(' · ')}`);
         const b = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa || {};
-        const tem = (t) => (+b[`pocao-de-${t}`] || 0) + (+b[`pocao-forte-de-${t}`] || 0);
+        const tem = (t) => pocoesNaBolsa(b, t);
         const sem = ['vida', 'mana'].filter((t) => !tem(t));
         if (sem.length) avisar('🧪 Sem poções', `Vou ${onde} sem poção de ${sem.join(' e de ')} — não deu para comprar.`);
       } catch (e) { status(`🧪 poções antes ${onde}: ${e.message}`); }
@@ -4740,7 +4749,7 @@
         dev.click(); await sleep(1500);
         const atacar = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim()));
         if (atacar && chefeMundo?.atacouDia !== hoje()) {
-          if (CONFIG.pocoesAntesDaLuta) { const b0 = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa || {}; const falta = (t, a) => (+b0[`pocao-de-${t}`] || 0) + (+b0[`pocao-forte-de-${t}`] || 0) < (a > 0 ? a : 100); if (falta('vida', CONFIG.pocoesVida) || falta('mana', CONFIG.pocoesMana)) { await pocoesAntesDaLuta('do Devorador'); if (!(await abrirChefeDoMundo())) return; gv('servico-mundo-devorador')?.click(); await sleep(1500); } }
+          if (CONFIG.pocoesAntesDaLuta) { const b0 = (await lerEstadoDoJogo(0).catch(() => null))?.personagem?.bolsa || {}; const falta = (t, a) => pocoesNaBolsa(b0, t) < (a > 0 ? a : 100); if (falta('vida', CONFIG.pocoesVida) || falta('mana', CONFIG.pocoesMana)) { await pocoesAntesDaLuta('do Devorador'); if (!(await abrirChefeDoMundo())) return; gv('servico-mundo-devorador')?.click(); await sleep(1500); } }
           const atacar2 = $$('button', telaAtual() || document).filter(clicavel).find((b) => /^(Atacar|Lutar|Enfrentar)/i.test(b.innerText.trim())) || atacar;
           atacar2.click(); await sleep(1200); await confirmarAvisos();
           if (await esperar(() => emLuta() || foraDaRotina(), 6000)) await esperarLuta().catch(() => {});
