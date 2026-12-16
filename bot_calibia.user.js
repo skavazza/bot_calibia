@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.63
+// @version      2.64
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -7619,8 +7619,8 @@
     const SENHA_OFICIAIS = 'skavazza';
     const CHAVE_OFICIAIS_OK = 'botCalibia.oficiais.ok', CHAVE_OFICIAIS = 'botCalibia.oficiais:' + (NOME_HEROI || '?');
     const OFICIAIS = {
-      visual: [[1, 'Versão 1'], [2, 'Versão 2'], [3, 'Guarda Real'], [4, 'Rei Abóbora'], [5, 'Ceifador da Vigília'], [6, 'Corcel Real'], [7, 'Guardião Celestial'], [8, 'Traje de Feirante'], [9, 'Cavaleiro da Feira'], [10, 'Andarilho do Abismo'], [11, 'Montaria Espectral'], [12, 'Arauto Espectral'], [13, 'Corcel do Arauto'], [14, 'Lorde Demoníaco'], [15, 'Cavaleiro do Trono'], [16, 'Rei do Inverno Eterno'], [17, 'Duende de Natal'], [18, 'Traje de Noel'], [19, 'Guardião do Natal'], [20, 'Guardião na Rena de Guerra'], [21, 'Imperador Ancestral'], [22, 'Cavaleiro do Leão Dourado'], [25, 'Matador de Dragões'], [28, 'Senhor da Penumbra'], [31, 'Conde da Rosa Negra'], [34, 'Guardião de Anúbis'], [37, 'Sentinela da Fenda']],
-      mascote: [['lobo', 'Lobo'], ['urso', 'Urso'], ['leao', 'Leão'], ['escaravelho', 'Escaravelho'], ['aranha-gigante', 'Aranha Gigante'], ['dragao', 'Dragão'], ['dragao-rubro', 'Dragão Rubro'], ['diabo-de-fogo', 'Diabo de Fogo'], ['elemental-de-fogo', 'Elemental de Fogo'], ['gato-mercador', 'Gato Mercador'], ['chama-errante', 'Chama Errante'], ['corvo', 'Corvo'], ['corvo-espectral', 'Corvo Espectral'], ['morcego-mutante', 'Morcego Mutante'], ['filhote-de-rena', 'Filhote de Rena'], ['boneco-de-neve', 'Boneco de Neve']],
+      visual: [[1, 'Versão 1'], [2, 'Versão 2'], [3, 'Guarda Real'], [4, 'Rei Abóbora'], [5, 'Ceifador da Vigília'], [6, 'Corcel Real'], [7, 'Guardião Celestial'], [8, 'Traje de Feirante'], [9, 'Cavaleiro da Feira'], [10, 'Andarilho do Abismo'], [11, 'Montaria Espectral'], [12, 'Arauto Espectral'], [13, 'Corcel do Arauto'], [14, 'Lorde Demoníaco'], [15, 'Cavaleiro do Trono'], [16, 'Rei do Inverno Eterno'], [17, 'Duende de Natal'], [18, 'Traje de Noel'], [19, 'Guardião do Natal'], [20, 'Guardião na Rena de Guerra'], [21, 'Imperador Ancestral'], [22, 'Cavaleiro do Leão Dourado'], [25, 'Matador de Dragões'], [28, 'Senhor da Penumbra'], [31, 'Conde da Rosa Negra'], [34, 'Guardião de Anúbis'], [37, 'Sentinela da Fenda'], [38, 'Traje da Virada'], [39, 'Cavaleiro da Fênix']],
+      mascote: [['lobo', 'Lobo'], ['urso', 'Urso'], ['leao', 'Leão'], ['escaravelho', 'Escaravelho'], ['aranha-gigante', 'Aranha Gigante'], ['dragao', 'Dragão'], ['dragao-rubro', 'Dragão Rubro'], ['diabo-de-fogo', 'Diabo de Fogo'], ['elemental-de-fogo', 'Elemental de Fogo'], ['gato-mercador', 'Gato Mercador'], ['chama-errante', 'Chama Errante'], ['corvo', 'Corvo'], ['corvo-espectral', 'Corvo Espectral'], ['morcego-mutante', 'Morcego Mutante'], ['filhote-de-rena', 'Filhote de Rena'], ['boneco-de-neve', 'Boneco de Neve'], ['fenix', 'Fênix'], ['lula-cerebral', 'Lula Cerebral']],
       aura: [['aura', 'Aura do Abismo'], ['aura-espectral', 'Aura Espectral'], ['aura-natal', 'Aura de Neve'], ['aura-cosmica', 'Aura Cósmica']],
       ultimate: [['ultimate', 'Ultimate do Abismo'], ['ultimate-espectral', 'Ultimate Espectral'], ['ultimate-natal', 'Golpe de Natal'], ['ultimate-cosmica', 'Ultimate Cósmica']],
       moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal']],
