@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.68
+// @version      2.69
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2237,7 +2237,7 @@
         raiz.id = 'bot-calibia-janela-tom';
         const p = stats.posJanelas?.['bot-calibia-janela-tom'];
         raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 700)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
-        document.body.appendChild(raiz);
+        document.body.appendChild(raiz); caberNaTela(raiz);
       }
       raiz.innerHTML = HTML_JANELA_TOM;
       janelaTom = { raiz, win };
@@ -2247,7 +2247,7 @@
           if (e.target.closest('button')) return;
           const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
           const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); caberNaTela(raiz); };
           addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
         });
         let t = 0, w0 = raiz.offsetWidth;
@@ -5995,6 +5995,15 @@
       } catch {}
       return infoAnciao;
     }
+    // as janelas do bot cabem na parte visível da tela (no celular, 88vh passa por baixo da barra do navegador)
+    function caberNaTela(raiz) {
+      if (!raiz?.isConnected) return;
+      const alto = window.visualViewport?.height || innerHeight;
+      raiz.style.maxHeight = Math.max(180, Math.min(alto * 0.94, alto - raiz.offsetTop - 8)) + 'px';
+    }
+    if (window.__botCalibiaCaber) { removeEventListener('resize', window.__botCalibiaCaber); window.visualViewport?.removeEventListener('resize', window.__botCalibiaCaber); }
+    window.__botCalibiaCaber = () => ['bot-calibia-janela-tom', 'bot-calibia-janela-anciao', 'bot-calibia-janela-guarda'].forEach((id) => caberNaTela(document.getElementById(id)));
+    addEventListener('resize', window.__botCalibiaCaber); window.visualViewport?.addEventListener('resize', window.__botCalibiaCaber);
     const HTML_JANELA_ANCIAO = `
       <style>
         .ja{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
@@ -6027,7 +6036,7 @@
         .ja .jc-sim{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--px))}.ja .jc-sim b{min-width:calc(30 * var(--px));text-align:center}
         .ja .jc-sim button{background:#2a2016;color:#f4efe6;border:1px solid #8a6a2f;border-radius:calc(6 * var(--px));font:inherit;font-size:calc(24 * var(--px));width:calc(34 * var(--px));line-height:1.1;cursor:pointer;padding:0}.ja .jc-sim button:disabled{opacity:.3;cursor:default}
         .ja .jc-l input.jc-pd{border-color:#5fb4ff;box-shadow:0 0 0 1px #5fb4ff66}
-        .ja .jc-ganho{display:grid;gap:calc(3 * var(--px));margin:calc(8 * var(--px)) 0}
+        .ja .jc-ganho{display:grid;gap:calc(3 * var(--px));margin:calc(8 * var(--px)) 0}.ja .jc-ganho>summary{cursor:pointer;list-style:none}.ja .jc-ganho>summary::-webkit-details-marker{display:none}.ja .jc-ganho>summary>span:first-child::after{content:' ▸ toque para ver';font-weight:normal;opacity:.75}.ja .jc-ganho[open]>summary>span:first-child::after{content:' ▾'}.ja .jc-ganho:not([open])>summary>span+span{visibility:hidden}
         .ja .jc-g{display:grid;grid-template-columns:1fr calc(160 * var(--px)) calc(160 * var(--px));align-items:center;gap:calc(8 * var(--px));font-size:calc(24 * var(--px));background:#0003;border-radius:calc(6 * var(--px));padding:calc(3 * var(--px)) calc(8 * var(--px))}
         .ja .jc-g>span:not(:first-child){text-align:right}.ja .jc-g small{display:block;font-size:calc(19 * var(--px));opacity:.7}.ja .jc-g.jc-h{background:none;font-size:calc(22 * var(--px));opacity:.8}
         .ja .jc-dados{border-left:3px solid #5fb4ff;padding-left:calc(8 * var(--px))}
@@ -6049,14 +6058,15 @@
       raiz.id = id;
       raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
       raiz.innerHTML = HTML_JANELA_ANCIAO;
-      document.body.appendChild(raiz);
+      document.body.appendChild(raiz); caberNaTela(raiz);
       janelaAnciao = { raiz };
+      raiz.addEventListener('toggle', (e) => { if (e.target.matches?.('details.jc-ganho')) calcGanhoAberto = e.target.open; }, true);
       const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
       raiz.querySelector('[data-ja-arrastar]').style.touchAction = 'none'; raiz.querySelector('[data-ja-arrastar]').addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
         const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); caberNaTela(raiz); };
         addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
       });
       let t = 0, w0 = raiz.offsetWidth;
@@ -6375,12 +6385,12 @@
       const nota = M?.amostra || (M && tipo !== 'tal') ? `Por hora: medido em ${fmt(M.minutos)} min de caça em ${esc(M.nomeArea)} (estimativa: o jogo arredonda e os monstros variam).` : 'Com o herói caçando por alguns minutos, aqui aparece também o efeito por hora (vida, mana e dano).';
       if (!L.length) return tipo === 'tal' ? '' : `<div class="ja-nota">📈 ${nota}</div>`;
       const v = (n) => Math.abs(n) >= 100 ? fmt(Math.round(n)) : fmtNum(Math.round(n * 10) / 10);
-      let h = `<div class="jc-ganho"><div class="jc-g jc-h"><span>📈 Na prática</span><span>agora</span><span>${P.simula ? 'simulado' : 'sugerido'}</span></div>`;
+      let h = `<details class="jc-ganho"${calcGanhoAberto ? ' open' : ''}><summary class="jc-g jc-h"><span>📈 Na prática</span><span>agora</span><span>${P.simula ? 'simulado' : 'sugerido'}</span></summary>`;
       for (const l of L) {
         const igual = Math.abs(l.y - l.x) < 1e-6, melhor = l.menos ? l.y < l.x : l.y > l.x;
         h += `<div class="jc-g"><span>${esc(l.nome)}${l.nota ? `<small>${esc(l.nota)}</small>` : ''}</span><span>${v(l.x)}${esc(l.un)}</span><span class="${igual ? '' : melhor ? 'jc-mais' : 'jc-menos'}">${v(l.y)}${esc(l.un)}</span></div>`;
       }
-      return h + `<div class="ja-nota">${nota}</div></div>`;
+      return h + `<div class="ja-nota">${nota}</div></details>`;
     }
     // ---------- ⚔️ equipamento e Ficha do herói (para a Calculadora) ----------
     // Ataque, Defesa e Poder mágico: a mesma conta da aba Herói do jogo (classe, nível e itens equipados).
@@ -6483,7 +6493,7 @@
       }
       return L;
     }
-    let calcSimOn = false, calcSim = { tal: null, dom: null, enc: null };
+    let calcSimOn = false, calcSim = { tal: null, dom: null, enc: null }, calcGanhoAberto = false;
     let calcSel = null, calcAba = 'tal', calcRodando = false;
     function calcSelecao(p) {
       if (!calcSel) calcSel = { obj: CONFIG.calcObjetivo || 'caca', classe: CALC_CLASSES[p?.classe] ? p.classe : 'mago', faixa: faixaDoNivel(+p?.nivel || 1), heroi: true };
@@ -6708,14 +6718,14 @@
       raiz.id = id;
       raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
       raiz.innerHTML = HTML_JANELA_GUARDA;
-      document.body.appendChild(raiz);
+      document.body.appendChild(raiz); caberNaTela(raiz);
       janelaGuarda = { raiz };
       const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
       raiz.querySelector('[data-jg-arrastar]').style.touchAction = 'none'; raiz.querySelector('[data-jg-arrastar]').addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
         const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); caberNaTela(raiz); };
         addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
       });
       let t = 0, w0 = raiz.offsetWidth;
