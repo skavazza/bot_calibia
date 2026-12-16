@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.62
+// @version      2.63
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2135,7 +2135,7 @@
         .jt button.jt-ch{width:100%;border:1px solid #0000;color:inherit;font:inherit;font-size:calc(26 * var(--px));text-align:left;cursor:pointer}.jt button.jt-ch:hover:not(:disabled){border-color:#ffd36b;background:#0008}.jt button.jt-ch:disabled{opacity:.5;cursor:default}.jt .jt-ch i{font-style:normal;color:#ffb347}.jt .jt-ch.tem{border-color:#ffb34766}
         .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
         .jt .jt-rec{display:flex;flex-direction:column;gap:calc(4 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.jt .jt-rc{background:#0005;border-radius:calc(10 * var(--px));border:1px solid #0000}.jt .jt-rc.on{border-color:#ffd36b66}.jt .jt-rc.ok{opacity:.6}
-        .jt .jt-rc-t{display:flex;align-items:center;gap:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(10 * var(--px));cursor:pointer}.jt .jt-rc-t:hover{background:#0004}.jt .jt-rc-n{flex:1;display:flex;flex-direction:column;min-width:0;font-size:calc(24 * var(--px));line-height:1.15}.jt .jt-rc-n b{font-weight:400;color:#f4efe6}.jt .jt-rc-n small{font-size:calc(21 * var(--px));color:#c9b48a}
+        .jt .jt-rc-t .slot img{object-fit:contain;width:100%;height:100%}.jt .jt-rc-t{display:flex;align-items:center;gap:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(10 * var(--px));cursor:pointer}.jt .jt-rc-t:hover{background:#0004}.jt .jt-rc-n{flex:1;display:flex;flex-direction:column;min-width:0;font-size:calc(24 * var(--px));line-height:1.15}.jt .jt-rc-n b{font-weight:400;color:#f4efe6}.jt .jt-rc-n small{font-size:calc(21 * var(--px));color:#c9b48a}
         .jt .jt-bar{display:block;height:calc(6 * var(--px));background:#0008;border-radius:3px;margin-top:2px;overflow:hidden}.jt .jt-bar i{display:block;height:100%;background:linear-gradient(90deg,#c98a2e,#ffd36b)}
         .jt .jt-estrela{background:none;border:0;font-size:calc(34 * var(--px));cursor:pointer;color:#c9b48a;padding:0 calc(4 * var(--px))}.jt .jt-estrela.on{color:#ffd36b}.jt .jt-rc-i{padding:0 calc(10 * var(--px)) calc(8 * var(--px)) calc(24 * var(--px));display:flex;flex-direction:column;gap:calc(4 * var(--px))}.jt .jt-it{display:flex;align-items:center;gap:calc(10 * var(--px))}
       </style>
@@ -2386,7 +2386,13 @@
           return { item: x.item, nome: F?.R?.[x.item]?.nome || nomeDoEspolio(x.item), q, ent, moch, falta: Math.max(0, q - ent - moch), origem: origemDoItem(x.item, F) };
         });
         const total = itens.reduce((t, x) => t + x.q, 0), feito = itens.reduce((t, x) => t + Math.min(x.q, x.ent + x.moch), 0), ent = itens.reduce((t, x) => t + x.ent, 0);
-        const img = cat === 'anel' && info.item ? imgItemJogo(info.item) : imgItemJogo((itens.find((x) => x.origem.tipo !== 'area') || itens[0])?.item);
+        // o mesmo ícone que o jogo mostra: anel = item; mascote = arte do monstro; aparência = rosto do herói nela; peça astral = item
+        const ap = p.aparencia || {};
+        const img = cat === 'anel' && info.item ? imgItemJogo(info.item)
+          : cat === 'mascote' ? `${location.origin}/assets/monstros/${info.monstro || info.mascote}.webp`
+          : cat === 'aparencia' ? `${location.origin}/assets/herois/${classe}-${ap.sexo || 'masculino'}-${info.aparencia}-rosto.webp?r=11`
+          : cat === 'astral' ? `${location.origin}/assets/itens/${id}.webp`
+          : imgItemJogo((itens.find((x) => x.origem.tipo !== 'area') || itens[0])?.item);
         lista.push({ id, cat, nome: nomeRecompensa(id, info, F, classe), img, itens, total, feito, ent, recebida: !!r.recebida, pronta: itens.every((x) => x.ent + x.moch >= x.q) });
       }
       return lista;
@@ -5439,7 +5445,7 @@
           // recompensas do Tom: anel (item), mascote ou aparência ({id:`chama-errante`,item:``,mascote:`chama-errante`,receita:…})
           const recompensasInfo = {};
           for (const m of t.matchAll(/\{id:`([\w-]+)`,item:`([\w-]*)`,(?:mascote:`([\w-]+)`,|aparencia:(\d+),)?receita:/g)) recompensasInfo[m[1]] = { item: m[2] || '', mascote: m[3] || '', aparencia: m[4] ? +m[4] : null };
-          for (const r of Object.values(recompensasInfo)) if (r.mascote) r.nome = t.match(new RegExp(`\\{id:\`${r.mascote}\`,nome:l\\(\`([^\`]+)\``))?.[1] || ''; // nome do mascote no jogo
+          for (const r of Object.values(recompensasInfo)) if (r.mascote) { const mm = t.match(new RegExp(`\\{id:\`${r.mascote}\`,nome:l\\(\`([^\`]+)\`[^}]*?monstro:\`([\\w-]+)\``)); r.nome = mm?.[1] || ''; r.monstro = mm?.[2] || r.mascote; } // nome e arte do mascote no jogo
           // nomes das peças do Conjunto Astral por classe ({guerreiro:[l(`Espada Astral`…),l(`Escudo Astral`…)]} e {guerreiro:{cabeca:l(`Elmo Astral`…),…}})
           const nomesAstral = {};
           try {
