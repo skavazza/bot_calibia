@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.64
+// @version      2.65
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -1816,7 +1816,7 @@
         const falta = (ped.espolios || []).reduce((t, e) => t + Math.max(0, e.quantidade - (k.entregues?.[e.item] || 0)), 0);
         return falta ? `faltam ${falta} espólios` : 'Pronto para lutar';
       };
-      guardarChefes(lista.map((c) => ({ nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: situacao(c), img: `/assets/monstros/${c.arte}.webp`, bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!p.chefes[c.id]?.contrato })));
+      guardarChefes(lista.map((c) => ({ nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: situacao(c), img: imgMonstro(c.arte), bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!p.chefes[c.id]?.contrato })));
       let alvo = lista.find((c) => p.chefes[c.id]?.contrato);
       if (!alvo) {
         const podeFazer = (c) => p.chefes[c.id] && c.nivelMinimo <= nv;
@@ -2656,7 +2656,7 @@
       const lista = (await carregarFichaDoJogo().catch(() => null))?.chefes, p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
       if (lista?.length && p?.chefes) {
         const cat = await lerCatalogo().catch(() => null), nomeArea = (a) => cat?.areas?.find((x) => x.id === a)?.nome || a;
-        guardarChefes(lista.map((c) => { const k = p.chefes[c.id]?.contrato, ped = k?.pedido || c.contrato || {}; return { nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: !k ? 'Sem contrato' : (k.abates || 0) < (ped.abates || 0) ? `${fmt(k.abates || 0)}/${fmt(ped.abates)} abates` : 'contrato ativo', img: `/assets/monstros/${c.arte}.webp`, bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!k }; }));
+        guardarChefes(lista.map((c) => { const k = p.chefes[c.id]?.contrato, ped = k?.pedido || c.contrato || {}; return { nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: !k ? 'Sem contrato' : (k.abates || 0) < (ped.abates || 0) ? `${fmt(k.abates || 0)}/${fmt(ped.abates)} abates` : 'contrato ativo', img: imgMonstro(c.arte), bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!k }; }));
         status('contratos: atualizados pelo servidor'); return;
       }
       status('contratos: lendo…');
@@ -3493,14 +3493,14 @@
     }
     let janelaConq = null;
     const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}.jc .abas{display:flex;gap:4px;margin-top:6px}.jc .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:12px;padding:5px 2px;cursor:pointer}.jc .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}.jc .fl{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0 2px}.jc .fl button{flex:1 0 auto;border:1px solid #8a6a2f66;border-radius:5px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11px;padding:3px 5px;cursor:pointer}.jc .fl button.on{border-color:#ffb347;color:#ffd36b;background:#3a2c1a}.jc input.bu{width:100%;box-sizing:border-box;margin-top:6px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 8px}.jc .cs{margin-top:6px;font-size:12px;text-align:center}.jc .bar{display:flex}.jc .bar i.mo{background:#7fe08a88}.jc .moTx{color:#7fe08a}.jc .ir{cursor:pointer;color:#ffb347;opacity:1}.jc .ir:hover{text-decoration:underline}.jc .ic.r-comum{box-shadow:inset 0 0 0 1px #8a8a8a88}.jc .ic.r-incomum{box-shadow:inset 0 0 0 1px #5fbf5f}.jc .ic.r-raro{box-shadow:inset 0 0 0 1px #5f8fff}.jc .rr-comum{color:#cfcfcf}.jc .rr-incomum{color:#7fe08a}.jc .rr-raro{color:#8fb0ff}</style>
-      <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div class="abas"><button data-jc-aba="resumo" class="on">✨ Resumo</button><button data-jc-aba="bestiario">🐾 Bestiário</button><button data-jc-aba="colecao">🧺 Coleção</button></div><input class="bu" data-jc="busca" placeholder="🔎 buscar pelo nome ou pela área…" autocomplete="off" style="display:none"><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div data-jc="bestiario" style="display:none"></div><div data-jc="colecao" style="display:none"></div><div class="st" data-jc="quando"></div></div>`;
+      <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div class="abas"><button data-jc-aba="resumo" class="on">✨ Resumo</button><button data-jc-aba="bestiario">🐾 Bestiário</button><button data-jc-aba="colecao">🧺 Coleção</button><button data-jc-aba="chefes">👹 Chefes</button></div><input class="bu" data-jc="busca" placeholder="🔎 buscar pelo nome ou pela área…" autocomplete="off" style="display:none"><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div data-jc="bestiario" style="display:none"></div><div data-jc="colecao" style="display:none"></div><div data-jc="chefes" style="display:none"></div><div class="st" data-jc="quando"></div></div>`;
     async function abrirJanelaConquistas() {
       if (janelaConq) { janelaConq.win?.focus(); return; }
       janelaConq = await criarJanela('bot-calibia-janela-conq', 400, 640, HTML_JANELA_CONQ, () => { janelaConq = null; });
       const bu = janelaConq.raiz.querySelector('[data-jc="busca"]'); bu.value = buscaConq;
       bu.addEventListener('input', () => { buscaConq = bu.value; renderJanelaConquistas(); });
       janelaConq.raiz.addEventListener('click', (e) => {
-        const ab = e.target.closest('[data-jc-aba],[data-jc-ir]'); if (ab) { abaConq = ab.dataset.jcAba || ab.dataset.jcIr; filtroConq = 'andamento'; if (abaConq === 'colecao') atualizarColecaoConq(0); return renderJanelaConquistas(); }
+        const ab = e.target.closest('[data-jc-aba],[data-jc-ir]'); if (ab) { abaConq = ab.dataset.jcAba || ab.dataset.jcIr; filtroConq = 'andamento'; if (abaConq === 'colecao' || abaConq === 'chefes') atualizarColecaoConq(0); return renderJanelaConquistas(); }
         const f = e.target.closest('[data-jc-f]'); if (f) { filtroConq = f.dataset.jcF; return renderJanelaConquistas(); }
         if (e.target.closest('[data-jc="doar"]')) return (async () => { if (!janelaTom) await abrirJanelaTom(); abrirEscolhaTom('doar'); })();
         const b = e.target.closest('[data-jc]'), linha = e.target.closest('[data-guia-conq]');
@@ -3537,6 +3537,23 @@
       for (const a of F.areasEspolios) { for (const id of a.itens) add(id, a.area); for (const c of F.chefes || []) if (c.area === a.area && c.premio?.espolio) add(c.premio.espolio, a.area, c.nome); }
       return lista;
     }
+    // 👹 Chefes do Tom: troféu de cada chefe pelas vitórias (bronze 1, prata 5, ouro 15 no jogo) e os pontos de Encanto
+    // que cada etapa dá (pontos do chefe × parte da etapa), com o que você já tem (personagem.chefes)
+    let chefesJogo = null;
+    const imgMonstro = (arte) => `/assets/monstros/${fichaJogo?.arteMonstro?.[arte] ?? arte}.webp`; // o jogo troca o arquivo de alguns
+    function chefesDoJogo(p) {
+      const F = fichaJogo; if (!F?.chefes?.length || !p?.chefes) return null;
+      const et = F.etapasChefes || [{ vitorias: 1, parte: 0.1 }, { vitorias: 5, parte: 0.3 }, { vitorias: 15, parte: 0.6 }];
+      return F.chefes.map((c) => {
+        const s = p.chefes[c.id] || {}, vit = +(s.contadas ?? s.vitorias) || 0, n = et.filter((e) => vit >= e.vitorias).length;
+        const pts = (k) => et.slice(0, k).reduce((t, e) => t + Math.round((+c.pontos || 0) * e.parte), 0);
+        return {
+          id: c.id, nome: c.nome, areaId: c.area, area: nomeDaArea(c.area) || c.area, img: imgMonstro(c.arte), nivel: c.nivelMinimo,
+          trancado: (+p.nivel || 0) < c.nivelMinimo, contrato: !!s.contrato, vit, tier: n ? ETAPAS_TROFEU[n - 1] : 'bloqueado',
+          meta: et[Math.min(n, et.length - 1)].vitorias, pontos: pts(n), pontosMax: pts(et.length),
+        };
+      });
+    }
     async function atualizarColecaoConq(idade = 30000) {
       if (lendoColecaoJogo) return;
       lendoColecaoJogo = true;
@@ -3544,6 +3561,8 @@
         await Promise.all([carregarFichaDoJogo(), lerCatalogo().catch(() => null), nomesDoJogo().catch(() => null)]);
         const p = (await lerEstadoDoJogo(idade))?.personagem, lista = colecaoDoJogo(p);
         colecaoJogo = lista ? { lista, em: Date.now() } : { lista: null, em: Date.now(), erro: fichaJogo?.erro || 'não consegui ler a coleção do jogo' };
+        const ch = chefesDoJogo(p);
+        chefesJogo = ch ? { lista: ch, em: Date.now() } : { lista: null, em: Date.now(), erro: fichaJogo?.erro || 'não consegui ler os chefes do jogo' };
       } catch (e) { colecaoJogo = { lista: null, em: Date.now(), erro: e.message }; }
       lendoColecaoJogo = false;
       renderJanelaConquistas();
@@ -3559,15 +3578,17 @@
       if (!lendoColecaoJogo && (!colecaoJogo || Date.now() - colecaoJogo.em > 30000)) atualizarColecaoConq(); // a cada 30 s com a janela aberta
       const CL = colecaoJogo?.lista || null;
       for (const bt of janelaConq.raiz.querySelectorAll('[data-jc-aba]')) bt.classList.toggle('on', bt.dataset.jcAba === abaConq);
-      for (const [k, sel] of [['resumo', ['enc', 'best', 'lista']], ['bestiario', ['bestiario']], ['colecao', ['colecao']]]) for (const s of sel) q(s).style.display = abaConq === k ? '' : 'none';
+      for (const [k, sel] of [['resumo', ['enc', 'best', 'lista']], ['bestiario', ['bestiario']], ['colecao', ['colecao']], ['chefes', ['chefes']]]) for (const s of sel) q(s).style.display = abaConq === k ? '' : 'none';
+      const CH = chefesJogo?.lista || null;
       q('busca').style.display = abaConq === 'resumo' ? 'none' : '';
-      const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, colecaoJogo?.em, CL?.length, aqui, abaConq, filtroConq, buscaConq]); if (chave === desenhouConq) return; desenhouConq = chave;
+      const chave = JSON.stringify([c?.encanto, c?.grupos || c?.itens, b?.monstros, colecaoJogo?.em, CL?.length, chefesJogo?.em, aqui, abaConq, filtroConq, buscaConq]); if (chave === desenhouConq) return; desenhouConq = chave;
       const pct = (tem, total) => (total ? Math.min(100, Math.round((tem / total) * 100)) : 0);
       const barra = (tem, total, extra = 0) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i>${extra ? `<i class="mo" style="width:${Math.max(0, pct(tem + extra, total) - pct(tem, total))}%"></i>` : ''}</div>` : '');
       const tierTx = (t) => `<span class="tier t-${t}">${t === 'bloqueado' ? 'sem troféu' : t}</span>`;
       const proxTx = (t) => (PROX_TIER[t] ? ` → <span class="tier t-${PROX_TIER[t].toLowerCase()}">${PROX_TIER[t]}</span>` : ' ✓');
       const linhaMonstro = (m) => `<div class="it${m.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-bestiario" title="Clique para abrir o Bestiário no jogo"><span class="ic"><img src="${esc(urlJogo(m.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(m.nome)}</b><b>${m.tier === 'ouro' ? `${fmt(m.tem)} ✓` : `${fmt(m.tem)}/${fmt(m.meta)}`}</b></span><small>${esc(m.area)} · ${tierTx(m.tier)}${m.tier === 'ouro' ? '' : proxTx(m.tier)}${m.area === aqui ? ' · <span class="aquiTx">🎯 caçando aqui</span>' : ''}</small>${m.tier === 'ouro' ? '' : barra(m.tem, m.meta)}</span></div>`;
       const linhaEspolio = (i) => { const da = Math.min(i.naMochila, Math.max(0, i.metaOuro - i.doado)); return `<div class="it${i.areaId === aqui || i.area === aqui ? ' aqui' : ''}" data-guia-conq="servico-colecao" title="Clique para abrir a Coleção no jogo"><span class="ic r-${i.raridade}"><img src="${esc(imgItemJogo(i.id))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.tier === 'ouro' ? `${fmt(i.doado)} ✓` : `${fmt(i.doado)}${da ? `<span class="moTx"> +${fmt(da)}</span>` : ''}/${fmt(i.meta)}`}</b></span><small>${i.chefe ? `👹 ${esc(i.chefe)} · ` : ''}<span class="rr-${i.raridade}">${{ comum: 'Comum', incomum: 'Incomum', raro: 'Raro' }[i.raridade]}</span> · ${tierTx(i.tier)}${i.tier === 'ouro' ? '' : proxTx(i.tier)}${da ? ` · <span class="moTx">${fmt(i.naMochila)} na mochila</span>` : ''}</small>${i.tier === 'ouro' ? '' : barra(i.doado, i.meta, da)}</span></div>`; };
+      const linhaChefe = (x) => `<div class="it${x.areaId === aqui || x.area === aqui ? ' aqui' : ''}" data-guia-conq="aba-conquistas-chefes" title="Clique para abrir os troféus dos chefes no jogo"><span class="ic"><img src="${esc(urlJogo(x.img))}" alt=""></span><span class="tx"><span class="top"><b style="color:inherit">${esc(x.nome)}</b><b>${x.tier === 'ouro' ? `${fmt(x.vit)} ✓` : `${fmt(x.vit)}/${fmt(x.meta)}`}</b></span><small>${esc(x.area)} · ${tierTx(x.tier)}${x.tier === 'ouro' ? '' : proxTx(x.tier)} · ✨ ${fmt(x.pontos)}/${fmt(x.pontosMax)}${x.contrato ? ' · <span class="aquiTx">📜 contrato aceito</span>' : ''}${x.trancado ? ` · 🔒 nível ${x.nivel}` : ''}</small>${x.tier === 'ouro' ? '' : barra(x.vit, x.meta)}</span></div>`;
       const contaTiers = (l, campo = 'tier') => ['ouro', 'prata', 'bronze', 'bloqueado'].map((t) => l.filter((x) => x[campo] === t).length);
       const resumoTiers = (l) => { const [o, p, br, s] = contaTiers(l); return `<span class="t-ouro">🥇 ${o}</span> · <span class="t-prata">🥈 ${p}</span> · <span class="t-bronze">🥉 ${br}</span> · ${s} sem troféu · ${l.length} no total`; };
       const filtros = (temMochila) => `<div class="fl">${[['andamento', 'Em andamento'], ...(temMochila ? [['mochila', 'Na mochila']] : []), ['sem', 'Sem troféu'], ['ouro', 'Completos'], ['todos', 'Todos']].map(([k, n]) => `<button data-jc-f="${k}" class="${filtroConq === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -3584,6 +3605,10 @@
       if (CL) {
         const andando = CL.filter((i) => i.tier !== 'ouro' && (i.doado > 0 || i.naMochila > 0)).sort((x, y) => (y.naMochila > 0) - (x.naMochila > 0) || (y.doado + y.naMochila) / y.meta - (x.doado + x.naMochila) / x.meta).slice(0, 5);
         hb += `<h4>🧺 Coleção · próximos troféus <span data-jc-ir="colecao" class="ir">ver todos ›</span></h4>` + (andando.length ? andando.map(linhaEspolio).join('') : '<div class="st">nenhum troféu em andamento</div>');
+      }
+      if (CH) {
+        const andando = CH.filter((x) => x.tier !== 'ouro' && (x.vit > 0 || x.contrato)).sort((x, y) => y.contrato - x.contrato || y.vit / y.meta - x.vit / x.meta).slice(0, 5);
+        hb += `<h4>👹 Chefes · próximos troféus <span data-jc-ir="chefes" class="ir">ver todos ›</span></h4>` + (andando.length ? andando.map(linhaChefe).join('') : '<div class="st">nenhum troféu de chefe em andamento</div>');
       }
       q('best').innerHTML = hb;
       const grupos = c?.grupos || (c?.itens ? [{ titulo: '', itens: c.itens }] : []);
@@ -3608,6 +3633,15 @@
         q('colecao').innerHTML = `<div class="cs">${resumoTiers(CL)}</div>`
           + `<div class="enc"><div class="top"><span>🎒 Dá para doar agora</span><b>${qtdDoar ? `${fmt(qtdDoar)} espólios · ${doaveis.length} tipos` : 'nada'}</b></div>${qtdDoar ? '<button class="tg on" data-jc="doar" style="margin-top:5px">🏆 Escolher o que doar (janela do Tom)</button>' : '<div class="st" style="margin-top:2px">os espólios vêm dos baús de madeira e das vitórias contra chefes</div>'}</div>`
           + filtros(true) + porArea(fl, linhaEspolio);
+      }
+      // 👹 Chefes do Tom, calculados com os dados do jogo
+      if (abaConq === 'chefes') {
+        if (!CH) { q('chefes').innerHTML = `<div class="st">${chefesJogo?.erro ? '❌ ' + esc(chefesJogo.erro) : 'lendo os chefes do jogo…'}</div>`; return; }
+        const ganhos = CH.reduce((t, x) => t + x.pontos, 0), max = CH.reduce((t, x) => t + x.pontosMax, 0);
+        const fl = CH.filter(casa).filter((x) => filtroConq === 'todos' || (filtroConq === 'ouro' ? x.tier === 'ouro' : filtroConq === 'sem' ? x.tier === 'bloqueado' : x.tier !== 'ouro' && (x.vit > 0 || x.contrato)));
+        q('chefes').innerHTML = `<div class="cs">${resumoTiers(CH)}</div>`
+          + `<div class="enc" title="Cada troféu de chefe dá uma parte dos pontos dele para a barra dos Encantos (bronze 10%, prata 30%, ouro 60%)"><div class="top"><span>✨ Pontos de troféu dos chefes</span><b>${fmt(ganhos)}/${fmt(max)}</b></div>${barra(ganhos, max)}<div class="st" style="margin-top:2px">bronze com 1 vitória, prata com 5 e ouro com 15 — as vitórias vêm dos contratos do Tom</div></div>`
+          + filtros(false) + porArea(fl, linhaChefe);
       }
     }
 
@@ -5396,7 +5430,7 @@
     function carregarFichaDoJogo() {
       if (fichaJogo || lendoFicha) return lendoFicha || Promise.resolve(fichaJogo);
       lendoFicha = (async () => {
-        let etapasTrofeu = null;
+        let etapasTrofeu = null, etapasChefes = null;
         try {
           const url = [...document.querySelectorAll('script[src]')].map((x) => x.src).find((u) => u.startsWith(location.origin) && /\/assets\/index-[\w-]+\.js/.test(u));
           if (!url) throw new Error('sem pacote');
@@ -5408,6 +5442,8 @@
           const nTom = t.match(/([\w$]+)=([\w$]+)\(e\),[\w$]+=Object\.keys\(\1\)\.filter\(e=>([\w$]+)\(e\)&&!([\w$]+)\(e\)\)\.map\(e=>[\w$]+\[e\]\)\.sort/)?.[4]; // venda do Tom: espólio && !especial(e)
           const et = t.match(/=\[`bronze`,`prata`,`ouro`\],[\w$]+=\{[^}]*\},[\w$]+=\{bronze:([\d.]+),prata:([\d.]+),ouro:([\d.]+)\}/); // pesos das metas dos troféus
           etapasTrofeu = et ? { bronze: +et[1], prata: +et[2], ouro: +et[3] } : null;
+          const ec = t.match(/=\[\{vitorias:(\d+),parte:([\d.]+)\},\{vitorias:(\d+),parte:([\d.]+)\},\{vitorias:(\d+),parte:([\d.]+)\}\]/); // troféus dos chefes do Tom
+          etapasChefes = ec ? [[+ec[1], +ec[2]], [+ec[3], +ec[4]], [+ec[5], +ec[6]]].map(([vitorias, parte]) => ({ vitorias, parte })) : null;
           const objNum = (k) => { const i = t.indexOf(`={"${k}":`); if (i < 0) return null; const m = t.slice(i + 1, i + 20000).match(/^\{[^}]*\}/); return m ? Object.fromEntries([...m[0].matchAll(/"?([\w-]+)"?:(\d+(?:\.\d+)?)/g)].map((x) => [x[1], +x[2]])) : null; }; // chaves com e sem aspas
           const bronzeColecao = { ...(objNum('rabo-de-rato') || {}), ...(objNum('rabo-do-munster') || {}) }; // espólios das áreas + prêmios dos chefes
           const M = await import(url);
@@ -5453,7 +5489,15 @@
             if (ia3 >= 0) for (const m of t.slice(ia3, ia3 + 1500).matchAll(/(guerreiro|arqueiro|mago):\[l\(`([^`]+)`[^\]]*?l\(`([^`]+)`/g)) { nomesAstral[`arma-${m[1]}`] = m[2]; nomesAstral[`mao-secundaria-${m[1]}`] = m[3]; }
             if (ib3 >= 0) for (const m of t.slice(ib3, ib3 + 3000).matchAll(/(guerreiro|arqueiro|mago):\{([^}]*)\}/g)) for (const x of m[2].matchAll(/(cabeca|armadura|pernas|pes):l\(`([^`]+)`/g)) nomesAstral[`${x[1]}-${m[1]}`] = x[2];
           } catch {}
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
+          // nomes de arquivo dos monstros que o jogo troca (latrivan → ignareth): Tabela={…},fn=e=>Tabela[e]??e,…/assets/cenarios/${fn(e)}
+          const arteMonstro = {};
+          try {
+            const fn = t.match(/\/assets\/cenarios\/\$\{([\w$]+)\(e\)\}/)?.[1], re = (x) => x.replace(/\$/g, '\\$');
+            const nT = fn && t.match(new RegExp(`[,;\\s]${re(fn)}=e=>([\\w$]+)\\[e\\]\\?\\?e`))?.[1];
+            const m = nT && t.match(new RegExp(`[,;\\s]${re(nT)}=(\\{[^{}]*\\})`));
+            if (m) for (const x of m[1].matchAll(/"?([\w-]+)"?:`([\w-]+)`/g)) arteMonstro[x[1]] = x[2];
+          } catch {}
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, etapasChefes, arteMonstro, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
@@ -7191,6 +7235,76 @@
     window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
     addEventListener('resize', window.__botCalibiaResize);
     aplicarTela();
+
+    // ---------- 🖥️ Painel de contas: ler e mudar as opções do bot de fora (bot sem janela, rodar.js) ----------
+    // Lê os mesmos controles do painel do bot e da janela de Configurações (rótulo, dica, tipo e valor) e muda
+    // um deles do mesmo jeito que um clique faria, para valerem as mesmas regras e o mesmo salvamento.
+    const SEL_PAINEL_EXTERNO = /^\[data-(cfg|t|sw|bau|o|q|r)="[A-Za-z0-9_-]{1,40}"\]$/;
+    function controlesParaPainel() {
+      const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+      const campo = (inp, sel, rotulo, dica) => {
+        const base = { sel, rotulo: rotulo || inp.placeholder || inp.dataset.cfg || sel, dica: dica || '' };
+        if (inp.matches('[data-t]')) return { ...base, tipo: 'checkbox', valor: inp.classList.contains('on') };
+        if (inp.matches('[data-sw]')) return { ...base, tipo: 'checkbox', valor: inp.classList.contains('on') };
+        if (inp.tagName === 'SELECT') return { ...base, tipo: 'select', valor: inp.value, opcoes: [...inp.options].map((o) => [o.value, txt(o)]) };
+        if (inp.type === 'checkbox') return { ...base, tipo: 'checkbox', valor: inp.checked };
+        return { ...base, tipo: ['number', 'time'].includes(inp.type) ? inp.type : 'text', lista: !!inp.dataset.lista || inp.type === 'hidden', valor: inp.value, min: inp.min || null, max: inp.max || null, step: inp.step || null };
+      };
+      const selDe = (inp) => { for (const a of ['cfg', 't', 'sw', 'bau', 'o', 'q', 'r']) if (inp.dataset[a] !== undefined) return `[data-${a}="${inp.dataset[a]}"]`; return null; };
+      try { preencherConfig(); } catch {} // a janela de Configurações só preenche os campos ao abrir
+      const secoes = [];
+      // painel principal: o que liga e desliga (baús, venda, espólios, coleção, módulos) e as escolhas de cada um
+      const corpo = painel.querySelector('.bc-corpo');
+      if (corpo) {
+        let grupo = null;
+        const principal = { titulo: '🤖 Ligar e desligar', grupos: [] };
+        for (const filho of corpo.children) {
+          if (filho.tagName === 'H4') { grupo = { nome: txt(filho), campos: [] }; principal.grupos.push(grupo); continue; }
+          if (!grupo) continue;
+          for (const inp of filho.matches('[data-t],[data-sw],input') ? [filho] : filho.querySelectorAll('[data-sw],input[data-bau],input[data-o],input[data-q],input[data-r]')) {
+            const sel = selDe(inp); if (!sel) continue;
+            const rot = inp.matches('[data-t]') ? 'Ligado' : inp.matches('[data-sw]') ? txt(inp.parentElement.querySelector('.bc-mn')?.firstChild) : txt(inp.closest('label')) || inp.closest('label')?.title;
+            grupo.campos.push(campo(inp, sel, rot, inp.closest('label')?.title || inp.title));
+          }
+        }
+        principal.grupos = principal.grupos.filter((g) => g.campos.length);
+        secoes.push(principal);
+      }
+      // janela de Configurações, com as mesmas abas e grupos
+      const raiz = cfgRaiz;
+      if (raiz) {
+        const titulos = Object.fromEntries([...raiz.querySelectorAll('[data-tab]')].map((b) => [b.dataset.tab, txt(b)]));
+        for (const sec of raiz.querySelectorAll('section[data-aba]')) {
+          if (['diag', 'backup'].includes(sec.dataset.aba)) continue;
+          const s = { titulo: titulos[sec.dataset.aba] || sec.dataset.aba, grupos: [] };
+          for (const gp of sec.querySelectorAll('.gp')) {
+            const g = { nome: txt(gp.querySelector('h5')), campos: [] };
+            for (const linha of gp.querySelectorAll('.bc-cf')) {
+              const span = linha.querySelector(':scope > span');
+              const inps = [...linha.querySelectorAll('[data-cfg]')].filter((i) => i.matches('input,select'));
+              const horario = inps.length === 2 && inps.every((i) => i.type === 'time');
+              inps.forEach((inp, n) => g.campos.push(campo(inp, `[data-cfg="${inp.dataset.cfg}"]`,
+                horario ? (n ? 'Até as' : 'Funcionar a partir das') : (txt(span) || g.nome) + (inps.length > 1 ? ` (${n + 1})` : ''), span?.title)));
+            }
+            if (g.campos.length) s.grupos.push(g);
+          }
+          if (s.grupos.length) secoes.push(s);
+        }
+      }
+      return { heroi: NOME_HEROI, versao: typeof GM_info !== 'undefined' ? GM_info.script?.version : null, secoes };
+    }
+    function mudarParaPainel(sel, valor) {
+      if (!SEL_PAINEL_EXTERNO.test(String(sel))) return false;
+      const inp = painel.querySelector(sel) || cfgRaiz?.querySelector(sel);
+      if (!inp) return false;
+      if (inp.matches('[data-t],[data-sw]')) { if (inp.classList.contains('on') !== !!valor) inp.click(); return true; }
+      if (inp.type === 'checkbox') { if (inp.checked !== !!valor) { inp.checked = !!valor; inp.dispatchEvent(new Event('change', { bubbles: true })); } return true; }
+      inp.value = String(valor ?? '');
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    api.paraPainel = { ler: controlesParaPainel, mudar: mudarParaPainel };
 
     window.botCalibia = api;
     window.botBaus = api; // compatibilidade
