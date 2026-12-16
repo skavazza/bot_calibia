@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.67
+// @version      2.68
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -736,12 +736,12 @@
       stats.pos = { x, y };
     };
     stats.pos ? posicionar(stats.pos.x, stats.pos.y) : posicionar(innerWidth - 240, 80);
-    el('.bc-topo').addEventListener('pointerdown', (e) => {
+    el('.bc-topo').style.touchAction = 'none'; el('.bc-topo').addEventListener('pointerdown', (e) => {
       if (e.target.closest('.bc-min, .bc-cfg, .bc-ico')) return;
       const dx = e.clientX - painel.offsetLeft, dy = e.clientY - painel.offsetTop;
       const mover = (ev) => posicionar(ev.clientX - dx, ev.clientY - dy);
-      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); persistir(); };
-      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); persistir(); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
     });
     el('.bc-min').addEventListener('click', () => {
       painel.classList.toggle('bc-minimizado');
@@ -2068,8 +2068,8 @@
         if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouTom = true;
         if (arrastouTom) posicionarTom(ev.clientX - dx, ev.clientY - dy);
       };
-      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouTom) persistir(); };
-      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); if (arrastouTom) persistir(); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
     });
 
     // está numa tela do Tom (ou de dentro dele): aba Mochila aberta, mas sem a tela principal da mochila
@@ -2236,19 +2236,19 @@
         raiz = document.createElement('div');
         raiz.id = 'bot-calibia-janela-tom';
         const p = stats.posJanelas?.['bot-calibia-janela-tom'];
-        raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 700)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+        raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 700)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
         document.body.appendChild(raiz);
       }
       raiz.innerHTML = HTML_JANELA_TOM;
       janelaTom = { raiz, win };
       if (!win) { // arrastar pelo título (e lembrar a posição e a largura)
         const guardar = () => { (stats.posJanelas ||= {})['bot-calibia-janela-tom'] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
-        raiz.querySelector('[data-jt-arrastar]').addEventListener('pointerdown', (e) => {
+        raiz.querySelector('[data-jt-arrastar]').style.touchAction = 'none'; raiz.querySelector('[data-jt-arrastar]').addEventListener('pointerdown', (e) => {
           if (e.target.closest('button')) return;
           const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
           const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
-          addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+          addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
         });
         let t = 0, w0 = raiz.offsetWidth;
         if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
@@ -2618,12 +2618,12 @@
       raiz.innerHTML = html;
       opcoes.preencher?.(raiz); // conteúdo que entra antes de medir (senão parece que você redimensionou a janela)
       if (!win) { // arrastar pela barra de título
-        raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
+        raiz.querySelector('h3').style.touchAction = 'none'; raiz.querySelector('h3').addEventListener('pointerdown', (e) => {
           if (e.target.closest('button') || raiz.dataset.fixo === '1') return; // 📌 fixada: não arrasta
           const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
           const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardarPos(); };
-          addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+          const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardarPos(); };
+          addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
         });
         const guardarPos = () => { if (!raiz.isConnected) return; stats.posJanelas[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, ...(raiz.dataset.redim ? { w: raiz.offsetWidth, h: raiz.offsetHeight } : (stats.posJanelas[id]?.w ? { w: stats.posJanelas[id].w, h: stats.posJanelas[id].h } : {})) }; persistir(); };
         const w0 = raiz.offsetWidth, h0 = raiz.offsetHeight; let tRed = 0;
@@ -2699,8 +2699,8 @@
         if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouChefes = true;
         if (arrastouChefes) posicionarChefes(ev.clientX - dx, ev.clientY - dy);
       };
-      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouChefes) persistir(); };
-      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); if (arrastouChefes) persistir(); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
     });
     atalhoChefes.addEventListener('click', () => { if (!arrastouChefes) abrirJanelaChefes(); });
     function atualizarAtalhoChefes() {
@@ -3034,8 +3034,8 @@
         if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastouChaves = true;
         if (arrastouChaves) posicionarChaves(ev.clientX - dx, ev.clientY - dy);
       };
-      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastouChaves) persistir(); };
-      addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+      const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); if (arrastouChaves) persistir(); };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
     });
     atalhoChaves.addEventListener('click', () => { if (!arrastouChaves) abrirJanelaChaves(); });
     const IMG_CHAVE_PADRAO = location.origin + '/assets/itens/chave-do-deserto.webp';
@@ -3165,8 +3165,8 @@
           if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 6) arrastou = true;
           if (arrastou) posic(ev.clientX - dx, ev.clientY - dy);
         };
-        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); if (arrastou) persistir(); };
-        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); if (arrastou) persistir(); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
       });
       b.addEventListener('click', () => { if (!arrastou) aoClicar(); });
       return b;
@@ -6047,17 +6047,17 @@
       document.getElementById(id)?.remove();
       const raiz = document.createElement('div');
       raiz.id = id;
-      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
       raiz.innerHTML = HTML_JANELA_ANCIAO;
       document.body.appendChild(raiz);
       janelaAnciao = { raiz };
       const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
-      raiz.querySelector('[data-ja-arrastar]').addEventListener('pointerdown', (e) => {
+      raiz.querySelector('[data-ja-arrastar]').style.touchAction = 'none'; raiz.querySelector('[data-ja-arrastar]').addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
         const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
-        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
       });
       let t = 0, w0 = raiz.offsetWidth;
       if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
@@ -6706,17 +6706,17 @@
       document.getElementById(id)?.remove();
       const raiz = document.createElement('div');
       raiz.id = id;
-      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 760)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
       raiz.innerHTML = HTML_JANELA_GUARDA;
       document.body.appendChild(raiz);
       janelaGuarda = { raiz };
       const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
-      raiz.querySelector('[data-jg-arrastar]').addEventListener('pointerdown', (e) => {
+      raiz.querySelector('[data-jg-arrastar]').style.touchAction = 'none'; raiz.querySelector('[data-jg-arrastar]').addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
         const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
-        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); guardar(); };
-        addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
       });
       let t = 0, w0 = raiz.offsetWidth;
       if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
