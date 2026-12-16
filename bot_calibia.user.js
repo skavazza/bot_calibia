@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.59
+// @version      2.60
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -578,7 +578,7 @@
           <div class="bc-cf"><span title="Avisa e antecipa a venda de equipamentos e espólios">Mochila quase cheia: até <small>espaços livres</small></span><input type="number" min="0" max="100" data-cfg="mochilaMinLivres"></div>
           <h5>🔔 Avisos</h5>
           <div class="bc-cf"><span title="Chefe vencido ou perdido, derrota em masmorra, erro repetido e sessão encerrada">Notificações do sistema</span><input type="checkbox" data-cfg="notificar"></div>
-          <div class="bc-diag-bloco"><style>.bc-diag-bloco .dg-l{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 2px;border-bottom:1px solid #8a6a2f33;font-size:12.5px}.bc-diag-bloco .dg-l b{white-space:nowrap}.bc-diag-bloco .dg-i{font-size:11.5px;opacity:.75;margin:6px 0}.bc-diag-bloco .bc-diag-lista{margin-top:4px}</style><div class="bc-dica">Testa as consultas públicas que o jogo faz ao servidor (só leitura) e mostra se respondem, o tempo e o tamanho. Serve para ver se o servidor está no ar ou lento.</div><div class="bc-acoes"><button class="bc-link" data-a="diag-testar">▶ Testar agora</button><button class="bc-link" data-a="diag-copiar">copiar relatório</button></div><div class="bc-diag-lista" data-diag="lista"><div class="dg-i">Clique em «Testar agora» para consultar o servidor.</div></div></div><h5>💾 Backup</h5>
+          <div class="bc-diag-bloco"><style>.bc-diag-bloco .dg-l{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 2px;border-bottom:1px solid #8a6a2f33;font-size:12.5px}.bc-diag-bloco .dg-l b{white-space:nowrap}.bc-diag-bloco .dg-i{font-size:11.5px;opacity:.75;margin:6px 0}.bc-diag-bloco .bc-diag-lista{margin-top:4px}.bc-diag-bloco .dg-g{font-size:12px;font-weight:bold;color:#e8c77a;margin:10px 0 2px}.bc-diag-bloco .dg-l span small{opacity:.65;margin-left:4px}</style><div class="bc-dica">Mostra como estão as rotinas do bot (ligadas, quando rodaram, erros) e as conexões ao vivo, e testa as consultas que o bot faz ao servidor, separadas por função (só leitura: nada é comprado nem mudado). Serve para ver o que está parado e se o servidor está no ar ou lento.</div><div class="bc-acoes"><button class="bc-link" data-a="diag-testar">▶ Testar agora</button><button class="bc-link" data-a="diag-copiar">copiar relatório</button></div><div data-diag="rotinas"></div><div class="bc-diag-lista" data-diag="lista"><div class="dg-i">Clique em «Testar agora» para consultar o servidor.</div></div></div><h5>💾 Backup</h5>
           <div class="bc-dica">Para passar as suas escolhas a <b>outro jogador</b>: <b>📤 compartilhar</b> copia um código curto só com o que serve para qualquer um (venda, baús, poções, equipar, caça, Mercado, Ferreiro…). Ficam de fora contadores, histórico, área de caça, horário, janelas, ícones, skins e módulos ligados. Quem recebe usa <b>📥 usar de outro jogador</b> e vê o que muda antes de aplicar.</div>
           <div class="bc-acoes"><button class="bc-link" data-a="cfg-compartilhar">📤 compartilhar</button><button class="bc-link" data-a="cfg-usar-outro">📥 usar de outro jogador</button></div>
           <div class="bc-dica">Para usar as mesmas configurações em outro navegador (ex.: Chrome ↔ navegador do app): <b>copiar</b> aqui e <b>colar</b> lá, no mesmo personagem.</div>
@@ -638,6 +638,7 @@
       const t = tarefas[nome];
       ocupado = true; tarefaAtual = nome; render();
       const abaOrigem = abaAtual();
+      const t0 = Date.now(); t.rodou = t0; t.erro = '';
       try {
         if (equiparDaAbertura()) await sleep(1200);
         if (clicavel(g('fechar-abertura'))) { g('fechar-abertura').click(); await sleep(500); }
@@ -645,7 +646,9 @@
       } catch (e) {
         console.error('[bot-calibia]', e);
         status(`erro (${nome}): ${e.message}`);
+        t.erro = e.message || 'erro'; t.erroEm = Date.now(); t.erros = (t.erros || 0) + 1;
       } finally {
+        t.durou = Date.now() - t0; t.vezes = (t.vezes || 0) + 1;
         await sairDeSubtelas();
         try {
           if (!emLuta() && !paradoPorVida && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) {
@@ -7029,7 +7032,7 @@
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Na Caça', ['semBotaoChatCaca', 'semAmigosCaca']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
-      ['diag', '🔌 Diagnóstico', [['Consultas ao servidor', ['diag']]]],
+      ['diag', '🔌 Diagnóstico', [['Rotinas, conexões e servidor', ['diag']]]],
         ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];
     const CSS_CFG = `<style>
@@ -7566,43 +7569,96 @@
       else if (t.matches('[data-of-sel]')) { if (t.value) oficiais[t.dataset.ofSel] = t.value; else delete oficiais[t.dataset.ofSel]; if (t.value) oficiais.ligado = true; mudouOficiais(`${NOMES_OFICIAIS[t.dataset.ofSel]}: ${t.selectedOptions[0]?.textContent || ''}`); }
     });
     renderOficiais();
+    // consultas de leitura que o bot faz, por função (as mesmas URLs do código; nada aqui muda o jogo)
     const APIS_DIAG = [
-      { nome: 'Jogadores online', url: () => '/api/v1/wiki/online' },
-      { nome: 'Presentes da loja', url: () => '/api/v1/loja/presentes/novos' },
-      { nome: 'Combate do herói', id: true, url: (id) => `/api/v1/personagens/${id}/combate` },
-      { nome: 'Amigos do grupo', id: true, url: (id) => `/api/v1/grupo/${id}/amigos` },
-      { nome: 'Novidades do Mercado', id: true, url: (id) => `/api/v1/mercado/novidades?personagem=${id}` },
-      { nome: 'Eventos', id: true, url: (id) => `/api/v1/eventos?personagem=${id}` },
-      { nome: 'Chefe do Mundo', id: true, url: (id) => `/api/v1/mundo/${id}` },
-      { nome: 'Devorador de Mundos', id: true, url: (id) => `/api/v1/devorador/${id}` },
+      { g: '🧍 Herói e caça', nome: 'Herói', id: true, url: (id) => `/api/v1/personagens/${id}` },
+      { g: '🧍 Herói e caça', nome: 'Estado da caça', id: true, url: (id) => `/api/v1/personagens/${id}/caca` },
+      { g: '🧍 Herói e caça', nome: 'Combate do herói', id: true, url: (id) => `/api/v1/personagens/${id}/combate` },
+      { g: '🧍 Herói e caça', nome: 'Catálogo de itens', url: () => '/api/v1/catalogo' },
+      { g: '🧪 Loja, poções e elixires', nome: 'Loja do herói (elixires guardados)', id: true, url: (id) => `/api/v1/loja?personagem=${id}` },
+      { g: '🧪 Loja, poções e elixires', nome: 'Presentes da loja', url: () => '/api/v1/loja/presentes/novos' },
+      { g: '🏷️ Mercado', nome: 'Novidades', id: true, url: (id) => `/api/v1/mercado/novidades?personagem=${id}` },
+      { g: '🏷️ Mercado', nome: 'Minhas ofertas', id: true, url: (id) => `/api/v1/mercado/ofertas?personagem=${id}` },
+      { g: '🏷️ Mercado', nome: 'Pedidos', id: true, url: (id) => `/api/v1/mercado/pedidos?personagem=${id}` },
+      { g: '🏷️ Mercado', nome: 'Ouro livre', id: true, url: (id) => `/api/v1/mercado/ouro-livre?personagem=${id}` },
+      { g: '🏷️ Mercado', nome: 'Preços sugeridos', url: () => '/api/v1/mercado/sugeridos' },
+      { g: '🎁 Eventos e passe', nome: 'Eventos', id: true, url: (id) => `/api/v1/eventos?personagem=${id}` },
+      { g: '🎁 Eventos e passe', nome: 'Passe de batalha', id: true, url: (id) => `/api/v1/passe?personagem=${id}` },
+      { g: '🎁 Eventos e passe', nome: 'Presentes do evento', id: true, url: (id) => `/api/v1/eventos/presentes?personagem=${id}` },
+      { g: '👹 Chefes', nome: 'Chefe do Mundo', id: true, url: (id) => `/api/v1/mundo/${id}` },
+      { g: '👹 Chefes', nome: 'Devorador de Mundos', id: true, url: (id) => `/api/v1/devorador/${id}` },
+      { g: '👥 Grupo e amigos', nome: 'Amigos do grupo', id: true, url: (id) => `/api/v1/grupo/${id}/amigos` },
+      { g: '👥 Grupo e amigos', nome: 'Amigos', id: true, url: (id) => `/api/v1/amigos?personagem=${id}` },
+      { g: '🧥 Guarda-roupa', nome: 'Guarda-roupa', id: true, url: (id) => `/api/v1/guarda-roupa/${id}` },
+      { g: '🌐 Servidor', nome: 'Jogadores online', url: () => '/api/v1/wiki/online' },
     ];
+    // 🤖 rotinas do bot (tarefas) e o que cada uma faz
+    const NOMES_ROTINAS = {
+      chave: '🗝️ Chaves', venda: '💰 Venda de itens', espolios: '🦴 Venda de espólios', colecao: '🧺 Coleção', contrato: '📜 Contratos do Tom',
+      masmorra: '🏰 Masmorras', conquistas: '🏆 Conquistas', diaria: '📅 Dia a dia', pocoes: '🧪 Compra de poções', grupo: '👥 Missões do Grupo',
+      mundo: '🌍 Chefe do Mundo', elixir: '🧴 Elixir do Caçador', ler: '🔄 Dados do Tom', chefes: '👹 Leitura dos chefes', chaves: '🗝️ Leitura das chaves',
+      masmorrasLer: '🏰 Leitura das masmorras', acomp: '📊 Acompanhamento', areas: '📍 Áreas do Mapa',
+    };
+    const haQuanto = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${+(s / 3600).toFixed(1)} h`; };
+    function linhasRotinas() {
+      const agora = Date.now(), lin = [];
+      for (const [k, t] of Object.entries(tarefas)) {
+        if (k === 'retomar' || (!t.ligada && !t.rodou)) continue;
+        const nome = NOMES_ROTINAS[k] || k;
+        const quando = tarefaAtual === k ? 'rodando agora' : t.ligada ? (t.proxima ? (t.proxima > agora ? `próxima em ${haQuanto(t.proxima - agora)}` : 'na fila') : 'ligada') : 'desligada';
+        const ult = t.rodou ? `rodou há ${haQuanto(agora - t.rodou)}${t.durou ? ` (${haQuanto(t.durou)})` : ''}` : 'ainda não rodou';
+        const ok = !t.erro, cor = !ok ? '#e89c9c' : t.ligada ? '#7fe08a' : '#c8b88a';
+        lin.push({ nome, ok, txt: `${quando} · ${ult}${t.erro ? ` · erro: ${t.erro}` : ''}${t.erros ? ` · ${t.erros} erro(s) na sessão` : ''}`, cor });
+      }
+      return lin;
+    }
+    function linhasConexoes() {
+      const est = (ws) => (!ws ? 'não aberta' : ['abrindo', 'aberta', 'fechando', 'fechada'][ws.readyState] || '?');
+      const cv = window.__botCalibiaAoVivo, lin = [];
+      lin.push({ nome: '⚔️ Caça ao vivo (jogo)', ok: cv?.readyState === 1, txt: est(cv) });
+      lin.push(chatWs?.readyState === 1 ? { nome: '💬 Chat ao vivo', ok: true, txt: `aberta · ${fmt(mensagensChat.length)} mensagens` } : { nome: '💬 Chat ao vivo', ok: true, cor: '#c8b88a', txt: `${est(chatWs)} (o bot pega quando o jogo abrir o chat) · ${fmt(mensagensChat.length)} mensagens` });
+      lin.push({ nome: '🧍 Herói desta aba', ok: !!idPersonagem(), txt: idPersonagem() ? `${NOME_HEROI || ''} ${idPersonagem().slice(0, 8)}…`.trim() : 'ainda não detectado' });
+      lin.push({ nome: '⏸️ Bot', ok: !pausado, txt: pausado ? 'pausado' : ocupado ? `ocupado (${NOMES_ROTINAS[tarefaAtual] || tarefaAtual || '…'})` : 'rodando' });
+      return lin;
+    }
+    const linhaSimples = (r) => `<div class="dg-l"><span>${esc(r.nome)}</span><b style="color:${r.cor || (r.ok ? '#7fe08a' : '#e89c9c')};white-space:normal;text-align:right">${esc(r.txt)}</b></div>`;
+    function renderRotinas() {
+      const cont = cfgRaiz.querySelector('[data-diag="rotinas"]'); if (!cont) return;
+      const rot = linhasRotinas();
+      cont.innerHTML = `<div class="dg-g">🔗 Conexões</div>${linhasConexoes().map(linhaSimples).join('')}<div class="dg-g">🤖 Rotinas do bot</div>${rot.length ? rot.map(linhaSimples).join('') : '<div class="dg-i">Nenhuma rotina ligada.</div>'}`;
+    }
     let testandoApis = false;
     async function testarUmaApi(api) {
       const id = idPersonagem();
-      if (api.id && !id) return { nome: api.nome, ok: false, txt: 'sem id do personagem ainda' };
+      if (api.id && !id) return { g: api.g, nome: api.nome, ok: false, txt: 'sem id do personagem ainda' };
       const t0 = performance.now();
       try {
         const r = await fetch(api.url(id), { credentials: 'include' });
         const corpo = await r.text();
-        return { nome: api.nome, ok: r.ok, code: r.status, ms: Math.round(performance.now() - t0), tam: corpo.length };
-      } catch (e) { return { nome: api.nome, ok: false, ms: Math.round(performance.now() - t0), txt: (e && e.message) || 'falhou' }; }
+        return { g: api.g, nome: api.nome, ok: r.ok, code: r.status, ms: Math.round(performance.now() - t0), tam: corpo.length };
+      } catch (e) { return { g: api.g, nome: api.nome, ok: false, ms: Math.round(performance.now() - t0), txt: (e && e.message) || 'falhou' }; }
     }
-    const linhaDiag = (r) => `<div class="dg-l"><span>${esc(r.nome)}</span><b style="color:${r.ok ? '#7fe08a' : '#e89c9c'}">${esc(r.code ? `${r.ok ? '✓' : '✗'} ${r.code} · ${fmt(r.ms)} ms · ${fmt(r.tam || 0)} B` : (r.txt || '—'))}</b></div>`;
-    const cabecalhoDiag = () => { const id = idPersonagem(); return `<div class="dg-i">Personagem: ${id ? esc(id.slice(0, 8)) + '…' : 'ainda não detectado — jogue alguns segundos e teste de novo'}</div>`; };
+    const linhaDiag = (r) => `<div class="dg-l"><span>${esc(r.nome)}</span><b style="color:${r.ok ? (r.ms > 1500 ? '#f0c060' : '#7fe08a') : '#e89c9c'}">${esc(r.code ? `${r.ok ? '✓' : '✗'} ${r.code} · ${fmt(r.ms)} ms · ${fmt(r.tam || 0)} B` : (r.txt || '—'))}</b></div>`;
+    const listaDiag = (res) => { let g = '', h = ''; for (const r of res) { if (r.g !== g) { g = r.g; h += `<div class="dg-g">${esc(g)}</div>`; } h += linhaDiag(r); } return h; };
     async function testarApis() {
       const cont = cfgRaiz.querySelector('[data-diag="lista"]'); if (!cont || testandoApis) return;
-      testandoApis = true;
-      const res = [];
-      cont.innerHTML = cabecalhoDiag() + '<div class="dg-l"><span>testando…</span><b>⏳</b></div>';
-      for (const api of APIS_DIAG) { res.push(await testarUmaApi(api)); cont.innerHTML = cabecalhoDiag() + res.map(linhaDiag).join('') + (res.length < APIS_DIAG.length ? '<div class="dg-l"><span>testando…</span><b>⏳</b></div>' : ''); }
+      testandoApis = true; renderRotinas();
+      const res = [], ini = Date.now();
+      cont.innerHTML = '<div class="dg-l"><span>testando…</span><b>⏳</b></div>';
+      for (const api of APIS_DIAG) { res.push(await testarUmaApi(api)); cont.innerHTML = listaDiag(res) + (res.length < APIS_DIAG.length ? `<div class="dg-l"><span>testando… ${res.length}/${APIS_DIAG.length}</span><b>⏳</b></div>` : ''); }
       const ok = res.filter((r) => r.ok).length, lentas = res.filter((r) => r.ms > 1500 && r.ok).length;
-      cont.dataset.relatorio = `Bot Calibia · diagnóstico de API\n${new Date().toLocaleString('pt-BR')}\n` + res.map((r) => `${r.ok ? 'OK ' : 'FALHA'} ${r.code || '-'} ${String(r.ms || '?').padStart(5)}ms ${r.nome}`).join('\n');
-      cont.insertAdjacentHTML('beforeend', `<div class="dg-i">${ok}/${res.length} responderam${lentas ? ` · ${lentas} lenta(s)` : ''} · só leitura, as mesmas consultas que o jogo já faz.</div>`);
+      const media = Math.round(res.filter((r) => r.ok).reduce((s, r) => s + r.ms, 0) / Math.max(1, ok));
+      const rel = [`Bot Calibia${(() => { try { return typeof GM_info !== 'undefined' && GM_info?.script?.version ? ` v${GM_info.script.version}` : ''; } catch { return ''; } })()} · diagnóstico`, new Date().toLocaleString('pt-BR'), '', '== Conexões ==', ...linhasConexoes().map((r) => `${r.ok ? 'OK   ' : 'ATENÇÃO'} ${r.nome}: ${r.txt}`), '', '== Rotinas ==', ...linhasRotinas().map((r) => `${r.ok ? 'OK   ' : 'ERRO '} ${r.nome}: ${r.txt}`), '', '== Consultas ao servidor ==', ...res.map((r) => `${r.ok ? 'OK   ' : 'FALHA'} ${r.code || '-'} ${String(r.ms || '?').padStart(5)}ms ${r.g.replace(/^\S+\s/, '')} · ${r.nome}${r.txt ? ` (${r.txt})` : ''}`)];
+      cont.dataset.relatorio = rel.join('\n');
+      cont.insertAdjacentHTML('beforeend', `<div class="dg-i">${ok}/${res.length} responderam${lentas ? ` · ${lentas} lenta(s)` : ''} · média ${fmt(media)} ms · total ${haQuanto(Date.now() - ini)} · só leitura.</div>`);
       testandoApis = false;
     }
     function montarDiagnostico() {
+      renderRotinas();
       const b = cfgRaiz.querySelector('[data-a="diag-testar"]'); if (!b || b.dataset.ligado) return; b.dataset.ligado = '1';
       b.addEventListener('click', () => testarApis());
+      clearInterval(window.__botCalibiaDiagTimer);
+      window.__botCalibiaDiagTimer = setInterval(() => { if (cfgRaiz.isConnected && cfgRaiz.querySelector('[data-diag="rotinas"]')?.offsetParent) renderRotinas(); }, 5000);
       cfgRaiz.querySelector('[data-a="diag-copiar"]')?.addEventListener('click', async () => {
         const txt = cfgRaiz.querySelector('[data-diag="lista"]')?.dataset.relatorio; if (!txt) { status('teste primeiro (▶ Testar agora)'); return; }
         try { await navigator.clipboard.writeText(txt); status('diagnóstico copiado'); } catch { status('não consegui copiar'); }
