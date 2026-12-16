@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.58
+// @version      2.59
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -562,7 +562,7 @@
           <div class="bc-cf"><span title="Enquanto o herói caça e não há Elixir do Caçador ligado, o bot liga um dos que você tem guardados na conta (Loja → Elixires). O tempo dele só corre caçando. Nunca compra elixir nem gasta Coroas. Também pega o presente de elixires da Loja quando houver.">🧴 Usar Elixir do Caçador ao caçar</span><input type="checkbox" data-cfg="elixirCacador"></div>
           <div class="bc-cf"><span title="Quantos Elixires do Caçador o bot deixa guardados sem usar (para você usar na mão quando quiser). 0 = usa todos.">🧴 Guardar elixires sem usar</span><input type="number" min="0" max="999" step="1" data-cfg="elixirReserva"></div>
           <div class="bc-cf"><span title="Se houver frascos de durações diferentes, qual usar primeiro.">🧴 Usar primeiro o elixir</span><select data-cfg="elixirDuracao"><option value="menor">Mais curto</option><option value="maior">Mais longo</option></select></div>
-          <div class="bc-cf"><span title="O bônus de XP do elixir só compensa onde os monstros dão bastante XP: o bot só liga o elixir numa área cuja faixa recomendada (Mapa) ainda cobre o nível do herói, ou numa área acima. Aqui você aceita alguns níveis a mais que o fim da faixa. Ex.: área Nv. 40 a 50 com 2 → liga até o nível 52.">🧴 Elixir: níveis além da faixa da área</span><input type="number" min="0" max="50" step="1" data-cfg="elixirFolgaNivel"></div>
+          <div class="bc-cf"><span title="O bônus de XP do elixir só compensa onde os monstros dão bastante XP: o bot só liga o elixir numa área cuja faixa recomendada (Mapa) ainda cobre o nível do herói, numa área acima, ou caçando com o botão Caçar no meu nível. Aqui você aceita alguns níveis a mais que o fim da faixa. Ex.: área Nv. 40 a 50 com 2 → liga até o nível 52.">🧴 Elixir: níveis além da faixa da área</span><input type="number" min="0" max="50" step="1" data-cfg="elixirFolgaNivel"></div>
           <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
           <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
           <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
@@ -4661,8 +4661,10 @@
       // o bônus de XP só compensa onde os monstros dão bastante XP: área da faixa do herói (ou acima)
       const aqui = lugarAtual(), faixa = faixaArea(areasMapa.find((a) => a.nome === aqui)), nv = +p.nivel || meuNivel();
       const folga = Math.max(0, +CONFIG.elixirFolgaNivel || 0);
-      if (!faixa || !nv || nv > faixa[1] + folga) {
-        const motivo = !faixa ? `não sei a faixa de nível de ${aqui || 'esta área'} (↻ ler as áreas do Mapa)` : `${aqui} é de Nv. ${faixa[0]} a ${faixa[1]} e o herói está no ${nv} — o XP não compensa`;
+      // "Caçar no meu nível" (Mapa): os monstros sobem até o nível do herói e dão XP perto da área dele; a barra mostra "No seu nível"
+      const noMeuNivel = /No seu nível/i.test($('.barra-lugar__estado')?.innerText || '');
+      if (!noMeuNivel && (!faixa || !nv || nv > faixa[1] + folga)) {
+        const motivo = !faixa ? `não sei a faixa de nível de ${aqui || 'esta área'} (↻ ler as áreas do Mapa)` : `${aqui} é de Nv. ${faixa[0]} a ${faixa[1]} e o herói está no ${nv} — o XP não compensa (no "Caçar no meu nível" do Mapa, liga)`;
         if (motivo !== elixirMotivo) { status(`🧴 Elixir do Caçador guardado: ${motivo}`); elixirMotivo = motivo; }
         return;
       }
