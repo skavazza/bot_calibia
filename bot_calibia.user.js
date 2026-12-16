@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.66
+// @version      2.67
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -233,6 +233,7 @@
       pocaoTipo: 'normal',           // normal | forte | grande (se ainda trancada para o nível, compra a de baixo)
       calcObjetivo: 'caca',          // 🧮 calculadora do Ancião: objetivo escolhido por último
       calcPesos: {},                 // 🧮 pesos mudados na calculadora, por objetivo|classe|faixa
+      calcUsarCaca: true,            // 🧮 calculadora: ajusta os pesos pelo que a caça mostra (falta de mana, dano recebido…)
       recompensasSeguir: [],         // 🎁 recompensas do Tom que você segue: os itens que elas ainda pedem não são vendidos nem doados
       pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
       elixirCacador: false,          // 🧴 caçando sem Elixir do Caçador ligado: liga um dos frascos guardados na conta (nunca compra)
@@ -1096,6 +1097,7 @@
       estadoJogo = j; estadoJogoEm = Date.now();
       try { calcularFaltaChave(j.personagem); } catch (e) { console.error('[bot-calibia]', e); }
       try { mochilaPeloServidor(j.personagem); } catch (e) { console.error('[bot-calibia]', e); }
+      try { amostrarCaca(j); } catch (e) { console.error('[bot-calibia]', e); }
       return j;
     }
     // catálogo do jogo (áreas com nome e níveis): não muda durante a sessão
@@ -3969,7 +3971,7 @@
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
     // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
-    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'retomarOutraSessaoMin', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'calcUsarCaca', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'retomarOutraSessaoMin', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
     const PREFIXO_COMP = 'BOTCALIBIA1:';
     function codigoCompartilhar() {
       const config = {};
@@ -6014,7 +6016,7 @@
         .ja .jc-sel select,.ja .jc-l input{background:#1a140e;color:#f4efe6;border:1px solid #8a6a2f;border-radius:calc(6 * var(--px));font:inherit;font-size:calc(24 * var(--px));padding:calc(2 * var(--px)) calc(4 * var(--px));min-width:0}
         .ja .jc-calc .categorias{margin:calc(8 * var(--px)) 0}
         .ja .jc-tab{display:grid;gap:calc(3 * var(--px));margin:calc(6 * var(--px)) 0}
-        .ja .jc-l{display:grid;grid-template-columns:calc(44 * var(--px)) 1fr calc(70 * var(--px)) calc(70 * var(--px)) calc(110 * var(--px));align-items:center;gap:calc(8 * var(--px));font-size:calc(26 * var(--px));background:#0003;border-radius:calc(6 * var(--px));padding:calc(3 * var(--px)) calc(6 * var(--px))}
+        .ja .jc-l{display:grid;grid-template-columns:calc(44 * var(--px)) 1fr calc(70 * var(--px)) calc(70 * var(--px)) calc(150 * var(--px));align-items:center;gap:calc(8 * var(--px));font-size:calc(26 * var(--px));background:#0003;border-radius:calc(6 * var(--px));padding:calc(3 * var(--px)) calc(6 * var(--px))}
         .ja .jc-l img{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated}
         .ja .jc-l.jc-h{background:none;font-size:calc(20 * var(--px));opacity:.7}
         .ja .jc-l.jc-muda{background:#3a2c1a99}
@@ -6022,6 +6024,15 @@
         .ja .jc-l input{width:100%;text-align:center}.ja .jc-l small{font-size:calc(19 * var(--px));opacity:.75}
         .ja .jc-mais{color:#7ddc85}.ja .jc-menos{color:#ff8a7a}
         .ja .jc-acoes{display:flex;gap:calc(8 * var(--px))}.ja .jc-acoes .botao{flex:1}
+        .ja .jc-sim{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--px))}.ja .jc-sim b{min-width:calc(30 * var(--px));text-align:center}
+        .ja .jc-sim button{background:#2a2016;color:#f4efe6;border:1px solid #8a6a2f;border-radius:calc(6 * var(--px));font:inherit;font-size:calc(24 * var(--px));width:calc(34 * var(--px));line-height:1.1;cursor:pointer;padding:0}.ja .jc-sim button:disabled{opacity:.3;cursor:default}
+        .ja .jc-l input.jc-pd{border-color:#5fb4ff;box-shadow:0 0 0 1px #5fb4ff66}
+        .ja .jc-ganho{display:grid;gap:calc(3 * var(--px));margin:calc(8 * var(--px)) 0}
+        .ja .jc-g{display:grid;grid-template-columns:1fr calc(160 * var(--px)) calc(160 * var(--px));align-items:center;gap:calc(8 * var(--px));font-size:calc(24 * var(--px));background:#0003;border-radius:calc(6 * var(--px));padding:calc(3 * var(--px)) calc(8 * var(--px))}
+        .ja .jc-g>span:not(:first-child){text-align:right}.ja .jc-g small{display:block;font-size:calc(19 * var(--px));opacity:.7}.ja .jc-g.jc-h{background:none;font-size:calc(22 * var(--px));opacity:.8}
+        .ja .jc-dados{border-left:3px solid #5fb4ff;padding-left:calc(8 * var(--px))}
+        .ja .bc-link{background:none;border:0;color:#ffd36b;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+        .ja .jc-acoes{flex-wrap:wrap}.ja .jc-acoes .botao{flex:1 1 28%}
         .ja .ja-maestria{display:flex;gap:calc(8 * var(--px));flex-wrap:wrap;font-size:calc(24 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.ja .ja-maestria span{background:#0005;border-radius:calc(8 * var(--px));padding:calc(2 * var(--px)) calc(10 * var(--px))}
       </style>
       <div class="ja"><main class="tela__conteudo tela__conteudo--paineis">
@@ -6102,6 +6113,7 @@
           + `</div><div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>`
           + `<button type="button" class="card servico texto-contornado" data-ja="jogo"><span class="servico__icone"><img alt="" src="${IMG_ANCIAO}"></span><span class="servico__texto"><span class="servico__linha"><span class="servico__nome">Abrir o Ancião no jogo</span></span><span class="servico__curto">Missões, Guia do Ancião, trilhas e redefinir</span></span></button></div></div>`;
       } else if (vistaAnciao === 'calc') {
+        await lerFichaSomada(p).catch(() => null);
         h += htmlCalculadora(p);
       } else if (vistaAnciao === 'mag') {
         const mg = Array.isArray(p.magias) ? p.magias : [], ms = p.maestria || {};
@@ -6192,13 +6204,17 @@
       return w;
     }
     const calcChave = (s) => `${s.obj}|${s.classe}|${s.faixa}`;
-    function calcPesos(tipo, s) { return { ...calcPesosBase(tipo, s.obj, s.classe, s.faixa), ...(CONFIG.calcPesos?.[calcChave(s)]?.[tipo] || {}) }; }
+    function calcPesos(tipo, s, sin) {
+      const w = calcPesosBase(tipo, s.obj, s.classe, s.faixa);
+      for (const [op, v] of Object.entries(sin?.aj?.[tipo] || {})) w[op] = Math.max(0, Math.min(9, Math.round(((w[op] || 0) + v) * 10) / 10));
+      return s.semVoce ? w : { ...w, ...(CONFIG.calcPesos?.[calcChave(s)]?.[tipo] || {}) };
+    }
     // distribui N pontos em proporção aos pesos (sempre no que está mais abaixo da sua parte), respeitando os limites
     function calcDistribuir(tipo, total, pesos, limites) {
       const r = {}; const ops = CALC_TODOS(tipo);
       for (const op of ops) r[op] = 0;
       for (let k = 0; k < total; k++) {
-        const cabe = (op) => !(limites[op] && r[op] >= limites[op]);
+        const cabe = (op) => !(limites[op] != null && r[op] >= limites[op]);
         let cand = ops.filter((op) => pesos[op] > 0 && cabe(op));
         if (!cand.length) cand = ops.filter(cabe); // tudo cheio: o resto vai por igual
         if (!cand.length) break;
@@ -6217,6 +6233,257 @@
       if (tipo === 'enc') { let s = 0; for (let k = 0; k < n; k++) s += d[0] * Math.pow(0.97, k); return `≈${d[1]}${fmtNum(s)}% ${d[2]}`; } // rende um pouco menos a cada ponto (estimativa)
       return `${d[1]}${fmtNum(d[0] * n)}% ${d[2]}`;
     }
+    // ---------- 📊 dados da caça para a Calculadora ----------
+    // Os eventos que o jogo manda na caça (os mesmos que a tela mostra) viram uma amostra da última hora:
+    // acertos, golpes recebidos, abates, avisos de "sem mana" e quantos acertos cada monstro leva.
+    const amostrasCaca = []; let seqCaca = 0, idCacaAmostra = null;
+    function amostrarCaca(j) {
+      const c = j?.caca, ev = c?.eventos, heroi = j?.personagem?.id;
+      if (!Array.isArray(ev) || !ev.length || c.dungeon || !c.areaId) return;
+      if (c.id !== idCacaAmostra) { idCacaAmostra = c.id; seqCaca = 0; }
+      const novos = ev.filter((e) => +e.seq > seqCaca).sort((x, y) => x.seq - y.seq);
+      if (!novos.length) return;
+      seqCaca = +novos.at(-1).seq;
+      const a = { heroi, area: c.areaId, t: Date.now(), seg: 0, basico: 0, magia: 0, danoBasico: 0, danoMagia: 0, recebidos: 0, danoRecebido: 0, abates: 0, semMana: 0, curas: 0 };
+      let ant = null;
+      for (const e of novos) {
+        if (ant != null) a.seg += Math.min(10, Math.max(0, (+e.t - ant) / 1000)); // pausas longas (luta parada, cidade) não contam
+        ant = +e.t;
+        const dano = +e.dano || 0;
+        if (e.tipo === 'golpe' && e.de === 'jogador') { if (dano > 0) { if (String(e.acao).startsWith('magia:')) { a.magia++; a.danoMagia += dano; } else { a.basico++; a.danoBasico += dano; } } }
+        else if (e.tipo === 'golpe' && e.de === 'monstro') { a.recebidos++; a.danoRecebido += dano; }
+        else if (e.tipo === 'abate') a.abates++;
+        else if (e.tipo === 'aviso' && e.codigo === 'sem-mana') a.semMana++;
+        else if (e.tipo === 'cura') a.curas++;
+      }
+      if (a.seg < 5) return;
+      amostrasCaca.push(a);
+      while (amostrasCaca.length && (Date.now() - amostrasCaca[0].t > 60 * 60000 || amostrasCaca.length > 300)) amostrasCaca.shift();
+    }
+    // medidas por hora: dano causado/recebido e abates pelo resumo da caçada (mais longo); acertos e avisos pela amostra
+    function medidasCaca(j, p) {
+      const c = j?.caca, area = c?.areaId || amostrasCaca.filter((a) => a.heroi === p?.id).at(-1)?.area;
+      if (!p || !area || c?.dungeon) return null;
+      const s = { seg: 0, basico: 0, magia: 0, danoBasico: 0, danoMagia: 0, recebidos: 0, danoRecebido: 0, abates: 0, semMana: 0 };
+      for (const a of amostrasCaca) if (a.heroi === p.id && a.area === area) for (const k in s) s[k] += a[k] || 0;
+      const r = c?.areaId === area ? c.resumo : null;
+      const horasR = r?.inicio && r?.fim ? (r.fim - r.inicio) / 3.6e6 : 0, comR = horasR >= 0.1, segA = s.seg, comA = segA >= 60;
+      if (!comR && !comA) return null;
+      const porH = (n) => n / segA * 3600;
+      const abatesR = Object.values(r?.abates || {}).reduce((x, v) => x + (+v || 0), 0);
+      const ult = j?.ultima;
+      const M = {
+        area, nomeArea: nomeDaArea(area) || area, minutos: Math.max(1, Math.round(Math.max(horasR * 60, segA / 60))), amostra: comA,
+        causadoH: comR ? (+r.danoCausado || 0) / horasR : porH(s.danoBasico + s.danoMagia),
+        recebidoH: comR ? (+r.danoRecebido || 0) / horasR : porH(s.danoRecebido),
+        abatesH: comR ? abatesR / horasR : porH(s.abates),
+        acertosH: comA ? porH(s.basico + s.magia) : 0,
+        recebidosH: comA ? porH(s.recebidos) : 0,
+        semManaMin: comA ? s.semMana / segA * 60 : 0,
+        parteBasico: s.danoBasico + s.danoMagia > 0 ? s.danoBasico / (s.danoBasico + s.danoMagia) : null,
+        acertosPorAbate: s.abates >= 10 ? (s.basico + s.magia) / s.abates : null,
+        semPocaoMana: r?.semPocoes?.recurso === 'mana', semPocaoVida: ['hp', 'vida'].includes(r?.semPocoes?.recurso),
+        morreu: ult?.motivo === 'morreu' && ult?.areaId === area && Date.now() - (+ult.fim || 0) < 3 * 3.6e6,
+      };
+      M.pressao = p.hpMax ? M.recebidoH / p.hpMax : 0; // quantas vidas cheias o herói perde por hora
+      return M;
+    }
+    // 📊 o que a caça mostra vira ajuste nos pesos (só em Caça, Economia e Equilíbrio, e só com o seu herói)
+    const CALC_OBJ_CACA = ['caca', 'economia', 'equilibrio'];
+    function calcSinais(p, s) {
+      if (!p || CONFIG.calcUsarCaca === false || !s?.heroi || !CALC_OBJ_CACA.includes(s.obj)) return null;
+      const M = medidasCaca(estadoJogo, p); if (!M) return null;
+      const aj = { tal: {}, dom: {}, enc: {} }, txt = [], g = s.classe === 'guerreiro', um = (n) => fmtNum(Math.round(n * 10) / 10);
+      const mais = (tipo, ops, v) => { for (const op of ops) aj[tipo][op] = (aj[tipo][op] || 0) + v; };
+      if (M.semManaMin >= 0.5 || M.semPocaoMana) {
+        const forte = M.semManaMin >= 3;
+        mais('tal', ['mana-por-golpe'], forte ? 4 : 2); mais('tal', ['recuperacao-mana'], forte ? 3 : 2); if (!g) mais('tal', ['mana-maxima'], 1);
+        mais('dom', ['gasto-mana'], 3); mais('dom', ['recuperacao', 'roubo'], 1); mais('enc', ['roubo-mana'], 2);
+        txt.push(M.semManaMin >= 0.5 ? `fica sem mana (${um(M.semManaMin)} avisos por minuto): mais peso no que devolve mana` : 'a mana acabou durante a caça: mais peso no que devolve mana');
+      }
+      if (M.morreu || M.pressao >= 3 || M.semPocaoVida) {
+        mais('tal', ['vida-por-golpe', 'defesa'], 2); mais('tal', ['vida-maxima', 'recuperacao-vida'], 1);
+        mais('dom', ['dano-recebido'], 3); mais('dom', ['esquiva', 'roubo'], 1); mais('enc', ['menos-dano'], 2); mais('enc', ['roubo-vida'], 1);
+        txt.push(M.morreu ? 'morreu nesta área há pouco: mais peso em vida e defesa' : M.semPocaoVida ? 'a vida apertou na caça: mais peso em vida e defesa' : `perde ${um(M.pressao)}× a vida máxima por hora: mais peso em vida e defesa`);
+      } else if (M.pressao < 0.5 && M.minutos >= 10) {
+        mais('tal', ['defesa', 'vida-maxima'], -9); mais('dom', ['dano-recebido', 'esquiva'], -9); mais('enc', ['menos-dano', 'esquiva'], -9);
+        txt.push('quase não apanha aqui: defesa e vida máxima saem da conta');
+      }
+      if (M.acertosPorAbate && M.acertosPorAbate <= 1.5) {
+        mais('tal', ['dano-basico', 'poder-magias'], -2); mais('dom', ['dano-basico', 'dano-magias', 'critico'], -2); mais('enc', ['mais-dano', 'critico'], -2); mais('enc', ['dano-em-area'], 1);
+        txt.push(`cada monstro cai com ${um(M.acertosPorAbate)} acerto(s): mais dano quase não acelera a caça`);
+      }
+      return { M, aj, txt };
+    }
+    function htmlDadosCaca(sin, s) {
+      if (!CALC_OBJ_CACA.includes(s.obj) || !s.heroi) return '';
+      if (CONFIG.calcUsarCaca === false) return `<div class="ja-nota jc-dados">📊 Os dados da caça estão desligados: os pesos seguem só a trilha. <button type="button" class="bc-link" data-calc-acao="caca-on">usar os dados da caça</button></div>`;
+      if (!sin) return `<div class="ja-nota jc-dados">📊 Ainda sem dados da caça nesta área: o bot junta enquanto o herói caça (alguns minutos) e ajusta os pesos ao que acontece com o seu herói.</div>`;
+      return `<div class="ja-nota jc-dados">📊 Pela sua caça em <b>${esc(sin.M.nomeArea)}</b> (${fmt(sin.M.minutos)} min): ${sin.txt.length ? esc(sin.txt.join('; ')) + '. Os pesos com borda azul já vêm ajustados.' : 'nada fora do normal, os pesos seguem a trilha.'} <button type="button" class="bc-link" data-calc-acao="caca-off">não usar</button></div>`;
+    }
+    // 📈 o que a sugestão (ou a simulação) muda na prática, com os números do herói e da caça
+    const valTal = (op, n, classe) => { const d = CALC_TAL[op]; if (!d || !n) return 0; const i = Object.keys(CALC_CLASSES).indexOf(classe); return d[0][Math.max(0, i)] * n; };
+    function pctDe(tipo, op, n) { const d = CALC_PCT[tipo]?.[op]; if (!d || !n) return 0; if (tipo !== 'enc') return d[0] * n; let s = 0; for (let k = 0; k < n; k++) s += d[0] * Math.pow(0.97, k); return s * fatorEncanto(op); }
+    function calcGanho(tipo, P, p, s, M) {
+      const L = [], a = P.atual, b = P.sug, cl = s.classe;
+      const linha = (nome, x, y, un = '', nota = '', menos = false) => { if (Math.abs(x) < 1e-9 && Math.abs(y) < 1e-9) return; L.push({ nome, x, y, un, nota, menos }); };
+      const umAcerto = M?.acertosPorAbate && M.acertosPorAbate <= 1.5;
+      if (tipo === 'tal') {
+        const t = (op, o) => valTal(op, +o[op] || 0, cl);
+        if (p?.hpMax) linha('Vida máxima', p.hpMax, p.hpMax - t('vida-maxima', a) + t('vida-maxima', b));
+        if (p?.manaMax) linha('Mana máxima', p.manaMax, p.manaMax - t('mana-maxima', a) + t('mana-maxima', b));
+        const atr = atributosDoHeroi(p);
+        if (atr) {
+          linha('Ataque por golpe (ataque básico)', atr.ataque + t('dano-basico', a), atr.ataque + t('dano-basico', b), '', `${atr.arma ? atr.arma + ' e nível' : 'nível'}: ${fmt(atr.ataque)}; o resto é dos talentos` + (umAcerto ? ' · os monstros daqui já caem com 1 acerto' : ''));
+          linha('Defesa por golpe de perto', atr.defesa + t('defesa', a), atr.defesa + t('defesa', b), '', `itens: ${fmt(atr.defesa)}; o resto é dos talentos`);
+          if (atr.poderMagico) linha('Poder mágico (força das magias)', atr.poderMagico, atr.poderMagico, '', `${atr.livro ? atr.livro + ', ' : ''}itens e nível; os talentos de magia somam dano à parte`);
+        } else linha('Dano a mais no ataque básico', t('dano-basico', a), t('dano-basico', b), ' /acerto', umAcerto ? 'os monstros daqui já caem com 1 acerto' : '');
+        linha('Dano a mais nas magias', t('poder-magias', a), t('poder-magias', b), ' /acerto');
+        if (M?.amostra) {
+          const vida = (o) => M.acertosH * t('vida-por-golpe', o) + M.abatesH * t('vida-por-abate', o) + 3600 * t('recuperacao-vida', o);
+          const mana = (o) => M.acertosH * t('mana-por-golpe', o) + 3600 * t('recuperacao-mana', o);
+          linha('Vida que volta por hora', vida(a), vida(b), '', `dos talentos; você perde ~${fmt(Math.round(M.recebidoH))}/h`);
+          linha('Mana que volta por hora', mana(a), mana(b), '', M.semManaMin >= 0.5 ? `dos talentos; fica sem mana ${fmtNum(Math.round(M.semManaMin * 10) / 10)}×/min` : 'dos talentos');
+          linha('Dano que a defesa segura por hora', M.recebidosH * t('defesa', a), M.recebidosH * t('defesa', b), '', 'no máximo: golpe que já não tira vida não conta');
+        } else {
+          linha('Vida por acerto', t('vida-por-golpe', a), t('vida-por-golpe', b));
+          linha('Mana por acerto', t('mana-por-golpe', a), t('mana-por-golpe', b));
+          linha('Vida por abate', t('vida-por-abate', a), t('vida-por-abate', b));
+          linha('Recuperação de vida', t('recuperacao-vida', a), t('recuperacao-vida', b), ' /s');
+          linha('Recuperação de mana', t('recuperacao-mana', a), t('recuperacao-mana', b), ' /s');
+          linha('Defesa por golpe recebido', t('defesa', a), t('defesa', b));
+        }
+        linha('Vida a mais em cada poção', t('pocoes', a), t('pocoes', b));
+        linha('Cura a mais na magia de cura', t('forca-cura', a), t('forca-cura', b));
+      } else if (M) {
+        const pc = (op, o) => pctDe(tipo, op, +o[op] || 0), pb = M.parteBasico ?? 0.5;
+        const fDano = (o) => tipo === 'dom' ? pb * (1 + pc('dano-basico', o) / 100) + (1 - pb) * (1 + pc('dano-magias', o) / 100) : 1 + pc('mais-dano', o) / 100;
+        const fRec = (o) => Math.max(0.05, 1 - pc(tipo === 'dom' ? 'dano-recebido' : 'menos-dano', o) / 100);
+        const rv = (o) => pc(tipo === 'dom' ? 'roubo' : 'roubo-vida', o), rm = (o) => tipo === 'dom' ? (+o.roubo || 0) * 0.025 : pc('roubo-mana', o);
+        const da = M.causadoH, db = M.causadoH * fDano(b) / fDano(a);
+        linha('Dano causado por hora', da, db, '', umAcerto ? 'os monstros daqui já caem com 1 acerto: dano a mais pouco vira XP' : '');
+        linha('Dano recebido por hora', M.recebidoH, M.recebidoH * fRec(b) / fRec(a), '', '', true);
+        linha('Vida do roubo por hora', da * rv(a) / 100, db * rv(b) / 100);
+        linha('Mana do roubo por hora', da * rm(a) / 100, db * rm(b) / 100);
+      }
+      for (const l of linhasDaFicha(tipo, P, p, cl)) L.push(l);
+      return L;
+    }
+    function htmlGanho(tipo, P, p, s, M) {
+      if (!P.total) return '';
+      const L = calcGanho(tipo, P, p, s, M);
+      const nota = M?.amostra || (M && tipo !== 'tal') ? `Por hora: medido em ${fmt(M.minutos)} min de caça em ${esc(M.nomeArea)} (estimativa: o jogo arredonda e os monstros variam).` : 'Com o herói caçando por alguns minutos, aqui aparece também o efeito por hora (vida, mana e dano).';
+      if (!L.length) return tipo === 'tal' ? '' : `<div class="ja-nota">📈 ${nota}</div>`;
+      const v = (n) => Math.abs(n) >= 100 ? fmt(Math.round(n)) : fmtNum(Math.round(n * 10) / 10);
+      let h = `<div class="jc-ganho"><div class="jc-g jc-h"><span>📈 Na prática</span><span>agora</span><span>${P.simula ? 'simulado' : 'sugerido'}</span></div>`;
+      for (const l of L) {
+        const igual = Math.abs(l.y - l.x) < 1e-6, melhor = l.menos ? l.y < l.x : l.y > l.x;
+        h += `<div class="jc-g"><span>${esc(l.nome)}${l.nota ? `<small>${esc(l.nota)}</small>` : ''}</span><span>${v(l.x)}${esc(l.un)}</span><span class="${igual ? '' : melhor ? 'jc-mais' : 'jc-menos'}">${v(l.y)}${esc(l.un)}</span></div>`;
+      }
+      return h + `<div class="ja-nota">${nota}</div></div>`;
+    }
+    // ---------- ⚔️ equipamento e Ficha do herói (para a Calculadora) ----------
+    // Ataque, Defesa e Poder mágico: a mesma conta da aba Herói do jogo (classe, nível e itens equipados).
+    const ATR_CLASSE = { guerreiro: { ataque: [10, 1.2], defesa: [10, 3.5], magia: [0, 0.3] }, arqueiro: { ataque: [10, 1.2], defesa: [10, 1.2], magia: [0, 1] }, mago: { ataque: [10, 0], defesa: [10, 0.5], magia: [0, 0.9] } };
+    const ATR_MULT_ATAQUE = { guerreiro: 1, arqueiro: 0.72, mago: 1.65 }, ATR_MULT_ESCUDO = { guerreiro: 1, arqueiro: 0.7, mago: 0 };
+    function atributosDoHeroi(p) {
+      const R = fichaJogo?.R, cl = p?.classe, n = +p?.nivel || 1, A = ATR_CLASSE[cl];
+      if (!R || !A || !p.equipamento) return null;
+      const arred = (e) => Math.ceil(e - 0.5 - 1e-9) || 0, porNivel = ([b, k], nv) => arred(b + k * (nv - 1));
+      const base = { ataque: porNivel(A.ataque, n), defesa: porNivel(A.defesa, n), magia: porNivel(A.magia, n) };
+      const serve = (d) => d && (!d.classes || d.classes.includes(cl));
+      const itens = Object.values(p.equipamento).map((id) => id && R[id]).filter(serve);
+      const arma = serve(p.equipamento.arma && R[p.equipamento.arma]) ? R[p.equipamento.arma] : null;
+      let ataque = 0;
+      if (arma) {
+        if (arma.dano) { const r = (nv) => porNivel(ATR_CLASSE.arqueiro.ataque, nv) + 4, f = r(n) / r(arma.nivel ?? 1); ataque = (Math.floor(arma.dano.min * f) + Math.floor(arma.dano.max * f)) / 2; }
+        else { const t = n + 7, k = Math.floor((Math.sqrt(2 * t + 2025) + 5) / 10); ataque = Math.floor((t + 1000) / k) + 50 * k - 450 + Math.floor(1.2 * (arma.ataque ?? 0) * (base.ataque + 4) / 28); }
+        ataque *= ATR_MULT_ATAQUE[cl];
+      }
+      const mao = itens.find((d) => d.slot === 'mao-secundaria');
+      let bloq = 0;
+      if (mao?.defesa) bloq = Math.floor((mao.defesa + (arma?.modDefesa ?? 0)) * (base.defesa + 10) / 40);
+      else if (arma?.defesa && arma.familia === 'corpo-a-corpo') bloq = Math.floor(arma.defesa * (base.ataque + 10) / 40);
+      bloq = Math.floor(bloq * ATR_MULT_ESCUDO[cl]);
+      const arm = itens.reduce((s, d) => s + (d.armadura ?? 0), 0);
+      return {
+        ataque: Math.round(ataque), defesa: Math.round((Math.floor(bloq / 2) + bloq) / 2 + (arm / 2 + Math.max(arm / 2, arm - 1)) / 2),
+        poderMagico: Math.round(base.magia + itens.reduce((s, d) => s + (d.poderMagico ?? 0), 0)), arma: arma?.nome || null, livro: mao?.poderMagico ? mao.nome : null,
+      };
+    }
+    // a Ficha do herói do jogo (só leitura): cada atributo somado de itens, gemas, talentos, Domínio e Encantos, com o teto
+    let calcFicha = null;
+    async function lerFichaSomada(p) {
+      if (!p?.id) return null;
+      if (calcFicha?.heroi === p.id && Date.now() - calcFicha.em < 60000) return calcFicha;
+      const j = await lerJson(`/api/v1/personagens/${encodeURIComponent(p.id)}/tudo-somado`).catch(() => null);
+      if (Array.isArray(j?.linhas)) calcFicha = { heroi: p.id, em: Date.now(), linhas: j.linhas };
+      return calcFicha;
+    }
+    const SISTEMA_FICHA = { tal: 'talentos', dom: 'dominio', enc: 'encantos' };
+    const FICHA_IDS = {
+      tal: { 'dano-basico': ['dano-basico'], 'poder-magias': ['poder-magias'], 'vida-por-golpe': ['vida-por-golpe'], 'mana-por-golpe': ['mana-por-golpe'], 'vida-maxima': ['vida-maxima'], 'mana-maxima': ['mana-maxima'],
+        defesa: ['defesa'], 'vida-por-abate': ['vida-por-abate'], 'recuperacao-vida': ['vida-por-segundo'], 'recuperacao-mana': ['mana-por-segundo'], pocoes: ['pocao-vida'], 'forca-cura': ['forca-cura'] },
+      dom: { velocidade: ['velocidade'], critico: ['critico'], 'dano-basico': ['dano-basico-pct'], 'golpe-duplo': ['golpe-duplo'], recarga: ['recarga'], 'dano-magias': ['dano-magias'], 'gasto-mana': ['gasto-mana'],
+        'pocoes-e-cura': ['forca-pocoes', 'forca-cura-pct'], 'dano-recebido': ['pele-grossa'], esquiva: ['esquiva'], roubo: ['roubo-vida', 'roubo-mana'], recuperacao: ['recuperacao-vida', 'recuperacao-mana'] },
+    };
+    const idsFicha = (tipo, op) => FICHA_IDS[tipo]?.[op] || (tipo === 'enc' ? ['encanto-' + op] : []);
+    const NOMES_FICHA = { 'dano-basico': 'Dano do ataque básico', 'dano-basico-pct': 'Dano do ataque', critico: 'Crítico', velocidade: 'Velocidade', 'golpe-duplo': 'Golpe duplo', 'poder-magias': 'Poder das magias', 'dano-magias': 'Dano das magias',
+      recarga: 'Recarga', 'gasto-mana': 'Gasto de mana', defesa: 'Defesa por golpe', 'pele-grossa': 'Pele grossa', esquiva: 'Esquiva', 'roubo-vida': 'Roubo de vida', 'roubo-mana': 'Roubo de mana', 'vida-por-golpe': 'Vida por acerto',
+      'mana-por-golpe': 'Mana por acerto', 'vida-por-segundo': 'Recuperação de vida', 'mana-por-segundo': 'Recuperação de mana', 'recuperacao-vida': 'Tiques de vida mais rápidos', 'recuperacao-mana': 'Tiques de mana mais rápidos',
+      'vida-por-abate': 'Vida por abate', 'vida-maxima': 'Vida máxima', 'mana-maxima': 'Mana máxima', 'pocao-vida': 'Poção de vida', 'forca-pocoes': 'Força das poções', 'forca-cura': 'Força da cura', 'forca-cura-pct': 'Força da cura',
+      'encanto-mais-dano': 'Mais dano (encanto)', 'encanto-critico': 'Crítico (encanto)', 'encanto-dano-em-area': 'Dano em área (encanto)', 'encanto-paralisar': 'Paralisar (encanto)', 'encanto-menos-dano': 'Menos dano (encanto)',
+      'encanto-esquiva': 'Esquiva (encanto)', 'encanto-devolver': 'Devolver dano (encanto)', 'encanto-roubo-vida': 'Roubo de vida (encanto)', 'encanto-roubo-mana': 'Roubo de mana (encanto)' };
+    const FONTES_FICHA = { talentos: 'talentos', dominio: 'Domínio', itens: 'itens', gemas: 'gemas', anel: 'Anel do Caçador', encantos: 'Encantos' };
+    const linhaFicha = (p, id) => (calcFicha?.heroi === p?.id ? calcFicha.linhas.find((l) => l.id === id) : null) || null;
+    const parteFicha = (L, fonte) => (L?.partes || []).filter((x) => x.fonte === fonte).reduce((s, x) => s + (+x.valor || 0), 0);
+    const brutoFicha = (L) => (L?.partes || []).reduce((s, x) => s + (+x.valor || 0), 0);
+    // quanto N pontos de uma opção somam numa linha da Ficha (na unidade da Ficha: % viram fração)
+    function contribFicha(tipo, op, n, id, cl) {
+      if (!n) return 0;
+      if (tipo === 'tal') return valTal(op, n, cl);
+      if (tipo === 'dom') return n * (id === 'roubo-mana' ? 0.025 : CALC_PCT.dom[op]?.[0] || 0) / 100;
+      return pctDe('enc', op, n) / 100;
+    }
+    // encantos: a calculadora estima a curva; com a Ficha, acerta a escala pelo valor exato dos pontos que você tem
+    function fatorEncanto(op) {
+      const p = estadoJogo?.personagem, a = +p?.encantos?.pontos?.[op] || 0, d = CALC_PCT.enc[op];
+      const parte = parteFicha(linhaFicha(p, 'encanto-' + op), 'encantos');
+      if (!a || !parte || !d) return 1;
+      let s = 0; for (let k = 0; k < a; k++) s += d[0] * Math.pow(0.97, k);
+      return s ? (parte * 100) / s : 1;
+    }
+    // teto da Ficha: quantos pontos ainda valem antes de a soma (itens, gemas e o resto) passar do teto
+    function maxPeloTeto(tipo, op, p, cl) {
+      const ids = idsFicha(tipo, op); if (ids.length !== 1) return null;
+      const L = linhaFicha(p, ids[0]); if (!L || L.teto == null) return null;
+      const sobra = L.teto - (brutoFicha(L) - parteFicha(L, SISTEMA_FICHA[tipo]));
+      let n = 0; while (n < 300 && contribFicha(tipo, op, n + 1, ids[0], cl) <= sobra + 1e-9) n++;
+      return n >= 300 ? null : n;
+    }
+    // linhas da Ficha que a aba mexe: agora × com a sugestão/simulação, com o teto
+    function linhasDaFicha(tipo, P, p, cl, pular) {
+      const L = [], vistos = new Set(), v = (n, pct) => pct ? fmtNum(Math.round(n * 1000) / 10) + '%' : (Math.abs(n) >= 100 ? fmt(Math.round(n)) : fmtNum(Math.round(n * 100) / 100));
+      for (const [op] of OPCOES_ANCIAO[tipo]) {
+        const na = +P.atual[op] || 0, nb = +P.sug[op] || 0;
+        if (!na && !nb) continue;
+        for (const id of idsFicha(tipo, op)) {
+          if (vistos.has(id) || pular?.has(id)) continue;
+          const F = linhaFicha(p, id);
+          if (tipo === 'tal' && F?.teto == null) continue; // nos talentos, só as linhas com teto (o resto já está acima)
+          vistos.add(id);
+          const pct = F ? F.unidade === 'porcento' : tipo !== 'tal';
+          const minha = F ? parteFicha(F, SISTEMA_FICHA[tipo]) : contribFicha(tipo, op, na, id, cl);
+          const bruto = F ? brutoFicha(F) : minha, novo = bruto - minha + contribFicha(tipo, op, nb, id, cl), teto = F?.teto;
+          const x = teto != null ? Math.min(teto, bruto) : bruto, y = teto != null ? Math.min(teto, novo) : novo;
+          const de = F ? [...new Set(F.partes.map((q) => FONTES_FICHA[q.fonte] || q.fonte))].join(', ') : '';
+          const nota = [de && `de ${de}`, teto != null && `teto ${v(teto, pct)}`, teto != null && novo > teto + 1e-9 && `passa do teto: ${v(novo - teto, pct)} não vale`].filter(Boolean).join(' · ');
+          L.push({ nome: NOMES_FICHA[id] || id, x: pct ? x * 100 : x, y: pct ? y * 100 : y, un: pct ? '%' : '', nota, menos: false });
+        }
+      }
+      return L;
+    }
+    let calcSimOn = false, calcSim = { tal: null, dom: null, enc: null };
     let calcSel = null, calcAba = 'tal', calcRodando = false;
     function calcSelecao(p) {
       if (!calcSel) calcSel = { obj: CONFIG.calcObjetivo || 'caca', classe: CALC_CLASSES[p?.classe] ? p.classe : 'mago', faixa: faixaDoNivel(+p?.nivel || 1), heroi: true };
@@ -6224,7 +6491,8 @@
       return calcSel;
     }
     // o plano: pontos de cada sistema (os do herói) distribuídos pelos pesos
-    function calcPlano(p, s, info) {
+    function calcPlano(p, s, info, usarSim = true) {
+      const sin = calcSinais(p, s);
       const ap = p?.aperfeicoamentos || {}, dm = p?.dominio || {}, en = p?.encantos || {};
       const soma = (o) => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
       const atual = { tal: { ...(ap.graus || {}) }, dom: { ...(dm.pontos || {}) }, enc: { ...(en.pontos || {}) } };
@@ -6233,12 +6501,16 @@
       for (const tipo of ['tal', 'dom', 'enc']) {
         const total = soma(atual[tipo]) + livres[tipo];
         const limites = {}; for (const [op, , , lim0] of OPCOES_ANCIAO[tipo]) { const l = info?.[tipo]?.[op]?.limite || lim0; if (l) limites[op] = l; }
-        const pesos = calcPesos(tipo, s);
-        const sug = tipo === 'enc' && s.obj === 'arena' ? { ...atual.enc } : calcDistribuir(tipo, total, pesos, limites);
+        for (const [op] of OPCOES_ANCIAO[tipo]) { const m = maxPeloTeto(tipo, op, p, s.classe); if (m != null && (limites[op] == null || m < limites[op])) limites[op] = m; } // 🧱 teto da Ficha do herói
+        const pesos = calcPesos(tipo, s, sin);
+        const sugCalc = tipo === 'enc' && s.obj === 'arena' ? { ...atual.enc } : calcDistribuir(tipo, total, pesos, limites);
+        const simula = !!(usarSim && calcSimOn && calcSim[tipo] && !(tipo === 'enc' && s.obj === 'arena'));
+        const sug = simula ? Object.fromEntries(Object.entries(calcSim[tipo]).filter(([, n]) => n > 0)) : sugCalc;
         const tirar = {}, por = {};
         for (const op of CALC_TODOS(tipo)) { const d = (sug[op] || 0) - (+atual[tipo][op] || 0); if (d < 0) tirar[op] = -d; if (d > 0) por[op] = d; }
-        plano[tipo] = { total, livres: livres[tipo], atual: atual[tipo], sug, pesos, limites, tirar, por, nTirar: soma(tirar), nPor: soma(por) };
+        plano[tipo] = { total, livres: livres[tipo], atual: atual[tipo], sug, pesos, limites, tirar, por, nTirar: soma(tirar), nPor: soma(por), simula, soma: soma(sug), dados: sin?.aj?.[tipo] || {} };
       }
+      plano.sin = sin;
       return plano;
     }
     function htmlCalculadora(p) {
@@ -6252,24 +6524,28 @@
         + `<div class="ja-nota">${s.heroi && p ? `Do seu herói: ${esc(CALC_CLASSES[p.classe] || p.classe || '?')}, nível ${fmt(+p.nivel || 0)}. ` : '<button type="button" class="bc-link" data-calc-heroi>↺ usar o meu herói</button> '}Os pesos começam pelas trilhas do próprio Ancião (medidas pelo jogo); mude o peso de qualquer linha (0 = não põe ponto). A faixa de nível ajusta o que recupera sozinho (mais no começo, menos do 130 em diante).</div>`;
       h += `<div class="categorias" role="tablist" style="grid-template-columns:repeat(3,1fr)">${['tal', 'dom', 'enc'].map((k) => `<button type="button" role="tab" aria-selected="${k === calcAba}" class="categorias__item texto-contornado" data-calc-aba="${k}"><img class="categorias__icone" alt="" src="${O}${ABAS_ANCIAO[k].img}"><span class="categorias__nome">${ABAS_ANCIAO[k].nome}${plano[k].nTirar + plano[k].nPor ? ' •' : ' ✓'}</span></button>`).join('')}</div>`;
       const A = ABAS_ANCIAO[calcAba];
-      h += `<div class="oficina__topo oficina__topo--linha"><span class="oficina__rotulo">Pontos: <span class="texto-ouro">${fmt(P.total)}</span>${P.livres ? ` · ${fmt(P.livres)} livre${P.livres > 1 ? 's' : ''}` : ''}</span><span class="oficina__rotulo texto-apagado">${P.nTirar + P.nPor ? `muda ${fmt(Math.max(P.nTirar, P.nPor))}` : 'igual à sugestão ✓'}</span></div>`;
+      h += `<div class="oficina__topo oficina__topo--linha"><span class="oficina__rotulo">Pontos: <span class="texto-ouro">${fmt(P.total)}</span>${P.livres ? ` · ${fmt(P.livres)} livre${P.livres > 1 ? 's' : ''}` : ''}</span><span class="oficina__rotulo texto-apagado">${P.simula && P.total !== P.soma ? `${P.total > P.soma ? 'sobram' : 'passou'} ${fmt(Math.abs(P.total - P.soma))} · ` : ''}${P.nTirar + P.nPor ? `muda ${fmt(Math.max(P.nTirar, P.nPor))}` : P.simula ? 'igual ao que você tem' : 'igual à sugestão ✓'}</span></div>`;
       if (calcAba === 'enc') h += `<div class="ja-nota">${s.obj === 'arena' ? '⚔️ Os encantos valem só contra a área e o chefe escolhidos no Ancião — na Arena não contam, então a calculadora não mexe neles.' : 'Os encantos valem só contra a área e o chefe escolhidos no Ancião, e cada ponto no mesmo encanto rende um pouco menos (o efeito é estimado).'}</div>`;
       if (calcAba === 'dom' && !P.total) h += `<div class="ja-nota">Você ainda não tem pontos de Domínio: eles vêm das 5 primeiras masmorras, até o nível 90.</div>`;
-      h += `<div class="jc-tab"><div class="jc-l jc-h"><span></span><span>Opção</span><span title="0 = não põe ponto">Peso</span><span>Atual</span><span>Sugerido</span></div>`;
+      h += htmlDadosCaca(plano.sin, s);
+      h += `<div class="jc-tab"><div class="jc-l jc-h"><span></span><span>Opção</span><span title="0 = não põe ponto">Peso</span><span>Atual</span><span>${P.simula ? 'Simulado' : 'Sugerido'}</span></div>`;
       for (const [op, nome] of OPCOES_ANCIAO[calcAba]) {
         const a = +P.atual[op] || 0, sg = P.sug[op] || 0, lim = P.limites[op], d = sg - a;
         h += `<div class="jc-l${d ? ' jc-muda' : ''}"><img alt="" src="${O}/assets/${A.pasta}/${op}.webp"><span class="jc-n">${esc(info[calcAba]?.[op]?.nome || nome)}<small>${esc(calcEfeito(calcAba, op, sg, s.classe)) || '—'}</small></span>`
-          + `<input type="number" min="0" max="9" step="1" data-calc-peso="${op}" value="${P.pesos[op] || 0}"${calcAba === 'enc' && s.obj === 'arena' ? ' disabled' : ''}>`
-          + `<span>${a}${lim ? `<small>/${lim}</small>` : ''}</span><span class="${d > 0 ? 'jc-mais' : d < 0 ? 'jc-menos' : ''}">${sg}${d ? ` <small>(${d > 0 ? '+' : '−'}${Math.abs(d)})</small>` : ''}</span></div>`;
+          + `<input type="number" min="0" max="9" step="1"${P.dados[op] ? ` class="jc-pd" title="📊 peso ${P.dados[op] > 0 ? 'aumentado' : 'diminuído'} pelos dados da caça"` : ''} data-calc-peso="${op}" value="${P.pesos[op] || 0}"${calcAba === 'enc' && s.obj === 'arena' ? ' disabled' : ''}>`
+          + `<span>${a}${lim ? `<small>/${lim}</small>` : ''}</span>${P.simula ? `<span class="jc-sim"><button type="button" data-calc-sim="${op}" data-d="-1"${sg <= 0 ? ' disabled' : ''}>−</button><b class="${d > 0 ? 'jc-mais' : d < 0 ? 'jc-menos' : ''}">${sg}</b><button type="button" data-calc-sim="${op}" data-d="1"${P.soma >= P.total || (lim != null && sg >= lim) ? ' disabled' : ''}>+</button></span>` : `<span class="${d > 0 ? 'jc-mais' : d < 0 ? 'jc-menos' : ''}">${sg}${d ? ` <small>(${d > 0 ? '+' : '−'}${Math.abs(d)})</small>` : ''}</span>`}</div>`;
       }
       h += `</div>`;
+      h += htmlGanho(calcAba, P, p, s, plano.sin?.M || (s.heroi ? medidasCaca(estadoJogo, p) : null));
       const livresTot = ['tal', 'dom', 'enc'].reduce((a, k) => a + plano[k].livres, 0);
       const pontosPor = ['tal', 'dom', 'enc'].reduce((a, k) => a + Math.min(plano[k].livres, plano[k].nPor), 0);
       const P2 = plano[calcAba];
       h += `<div class="bancada__botoes jc-acoes">`
         + `<button type="button" class="botao botao--secundario" data-calc-acao="pesos" title="Volta os pesos desta combinação para os da trilha">↺ Pesos</button>`
+        + `<button type="button" class="botao botao--secundario" data-calc-acao="simular" title="Escolha à mão quantos pontos vão em cada opção (com − e +) e veja o efeito antes de aplicar">${calcSimOn ? '✏️ Parar' : '✏️ Simular'}</button>`
+        + (calcSimOn ? `<button type="button" class="botao botao--secundario" data-calc-acao="sugestao" title="Começa a simulação desta aba pela sugestão da calculadora">↺ Sugestão</button>` : '')
         + `<button type="button" class="botao" data-calc-acao="livres"${!pontosPor || calcRodando || !p ? ' disabled' : ''} title="Põe os pontos livres onde a sugestão pede mais (não tira nada, não custa ouro)">${calcRodando ? '⏳' : pontosPor ? `Pôr ${fmt(pontosPor)} livre${pontosPor === 1 ? '' : 's'}` : 'Sem pontos livres'}</button>`
-        + `<button type="button" class="botao bancada__acao" data-calc-acao="refazer"${!(P2.nTirar + P2.nPor) || calcRodando || !p || (calcAba === 'enc' && s.obj === 'arena') ? ' disabled' : ''} title="Tira e põe pontos até ficar igual à sugestão (tirar pode custar ouro; pede confirmação)">${calcRodando ? '⏳' : `Refazer ${A.nome}`}</button></div>`;
+        + `<button type="button" class="botao bancada__acao" data-calc-acao="refazer"${(P2.simula && P2.soma !== P2.total) || !(P2.nTirar + P2.nPor) || calcRodando || !p || (calcAba === 'enc' && s.obj === 'arena') ? ' disabled' : ''} title="Tira e põe pontos até ficar igual à sugestão (tirar pode custar ouro; pede confirmação)">${calcRodando ? '⏳' : `Refazer ${A.nome}`}</button></div>`;
       if (!livresTot && !(P2.nTirar + P2.nPor)) h += `<div class="ja-nota">Os seus ${A.nome.toLowerCase()} já estão como a sugestão para este objetivo.</div>`;
       h += `</div>`;
       return h;
@@ -6292,7 +6568,7 @@
         const P = plano[calcAba], A = ABAS_ANCIAO[calcAba], nome = (op) => OPCOES_ANCIAO[calcAba].find((o) => o[0] === op)?.[1] || op;
         const gratis = calcAba === 'tal' ? !p.aperfeicoamentos?.tirouGratis : calcAba === 'dom' ? !p.dominio?.tirouGratis : !!p.encantos?.refazerGratis;
         const lista = (o, sinal) => Object.entries(o).map(([op, n]) => `  ${sinal}${n} ${nome(op)}`).join('\n');
-        if (!confirm(`Refazer ${A.nome} para «${CALC_OBJ[s.obj].replace(/^\S+\s/, '')}»?\n\n${P.nTirar ? `Tirar:\n${lista(P.tirar, '−')}\n\n` : ''}${P.nPor ? `Pôr:\n${lista(P.por, '+')}\n\n` : ''}${P.nTirar ? (calcAba === 'enc' ? (gratis ? 'O jogo deixa refazer os encantos de graça desta vez.' : 'Refazer os encantos pode custar — o jogo desconta o que cobrar.') : `${gratis ? 'O primeiro ponto tirado é de graça; os outros custam' : 'Cada ponto tirado custa'} ouro (o jogo desconta do seu ouro; o valor sobe com o nível).`) : 'Só põe pontos livres, sem custo.'}`)) return;
+        if (!confirm(`Refazer ${A.nome} para ${calcSimOn ? 'a sua simulação' : '«' + CALC_OBJ[s.obj].replace(/^\S+\s/, '') + '»'}?\n\n${P.nTirar ? `Tirar:\n${lista(P.tirar, '−')}\n\n` : ''}${P.nPor ? `Pôr:\n${lista(P.por, '+')}\n\n` : ''}${P.nTirar ? (calcAba === 'enc' ? (gratis ? 'O jogo deixa refazer os encantos de graça desta vez.' : 'Refazer os encantos pode custar — o jogo desconta o que cobrar.') : `${gratis ? 'O primeiro ponto tirado é de graça; os outros custam' : 'Cada ponto tirado custa'} ouro (o jogo desconta do seu ouro; o valor sobe com o nível).`) : 'Só põe pontos livres, sem custo.'}`)) return;
       }
       calcRodando = true; let feitos = 0, erro = '';
       msgAnciao = '⏳ aplicando os pontos…'; renderJanelaAnciao(Infinity);
@@ -6314,7 +6590,7 @@
           for (const [op, n] of Object.entries(P.por).sort((a, b) => b[1] - a[1])) for (let k = 0; k < n && livres > 0; k++, livres--) { await calcPost(rotaPor, { [campo]: op }); feitos++; await sleep(150); }
         }
       } catch (e) { erro = e.message; }
-      calcRodando = false; estadoJogo = null;
+      calcRodando = false; estadoJogo = null; calcFicha = null;
       msgAnciao = erro ? `❌ parou depois de ${feitos} mudança${feitos === 1 ? '' : 's'}: ${erro}` : feitos ? `✅ pronto: ${feitos} mudança${feitos === 1 ? '' : 's'} aplicada${feitos === 1 ? '' : 's'}` : 'nada para mudar';
       status('🧮 calculadora: ' + msgAnciao.slice(2));
       await renderJanelaAnciao(0);
@@ -6325,18 +6601,26 @@
         if (el.dataset.calc) { const s = calcSel; s[el.dataset.calc] = el.value; if (el.dataset.calc !== 'obj') s.heroi = false; else { CONFIG.calcObjetivo = el.value; guardarCfg('calcObjetivo'); } return renderJanelaAnciao(Infinity); }
         if (el.dataset.calcPeso) {
           const s = calcSel, k = calcChave(s), v = Math.max(0, Math.min(9, +el.value || 0));
-          const base = calcPesosBase(calcAba, s.obj, s.classe, s.faixa)[el.dataset.calcPeso];
+          const base = calcPesos(calcAba, { ...s, semVoce: true }, calcSinais(estadoJogo?.personagem, s))[el.dataset.calcPeso];
           CONFIG.calcPesos = { ...(CONFIG.calcPesos || {}) }; const c = (CONFIG.calcPesos[k] = { ...(CONFIG.calcPesos[k] || {}) }); c[calcAba] = { ...(c[calcAba] || {}) };
           if (v === base) delete c[calcAba][el.dataset.calcPeso]; else c[calcAba][el.dataset.calcPeso] = v;
           guardarCfg('calcPesos'); return renderJanelaAnciao(Infinity);
         }
       });
       raiz.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-calc-aba],[data-calc-acao],[data-calc-heroi]'); if (!b || b.disabled) return;
+        const b = e.target.closest('[data-calc-aba],[data-calc-acao],[data-calc-heroi],[data-calc-sim]'); if (!b || b.disabled) return;
         e.stopPropagation();
         if (b.dataset.calcAba) { calcAba = b.dataset.calcAba; return renderJanelaAnciao(Infinity); }
         if (b.hasAttribute('data-calc-heroi')) { calcSel.heroi = true; return renderJanelaAnciao(Infinity); }
+        if (b.dataset.calcSim) { const o = (calcSim[calcAba] = { ...(calcSim[calcAba] || {}) }); o[b.dataset.calcSim] = Math.max(0, (o[b.dataset.calcSim] || 0) + (+b.dataset.d || 0)); return renderJanelaAnciao(Infinity); }
         const a = b.dataset.calcAcao;
+        if (a === 'simular' || a === 'sugestao') {
+          const pl = calcPlano(estadoJogo?.personagem, calcSel, infoAnciao, false);
+          if (a === 'simular') { calcSimOn = !calcSimOn; if (calcSimOn) for (const t of ['tal', 'dom', 'enc']) calcSim[t] = { ...pl[t].sug }; }
+          else calcSim[calcAba] = { ...pl[calcAba].sug };
+          return renderJanelaAnciao(Infinity);
+        }
+        if (a === 'caca-on' || a === 'caca-off') { CONFIG.calcUsarCaca = a === 'caca-on'; guardarCfg('calcUsarCaca'); return renderJanelaAnciao(Infinity); }
         if (a === 'pesos') { const k = calcChave(calcSel); if (CONFIG.calcPesos?.[k]) { CONFIG.calcPesos = { ...CONFIG.calcPesos }; const c = { ...CONFIG.calcPesos[k] }; delete c[calcAba]; CONFIG.calcPesos[k] = c; guardarCfg('calcPesos'); } return renderJanelaAnciao(Infinity); }
         if (a === 'livres' || a === 'refazer') calcAplicar(a);
       }, true);
