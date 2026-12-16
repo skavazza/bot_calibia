@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.61
+// @version      2.62
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -2843,7 +2843,17 @@
     var areasDeChave = new Set(salvo.areasDeChave || []); // eslint-disable-line no-var -- áreas onde o bot já caçou para chaves: não viram a sua área de caça
     var faltaChave = null, faltaChaveSemArea = null, faltaChaveLida = false, inicioFaltaChave = Date.now();      // eslint-disable-line no-var -- usados pela escolha da área, declarada antes
     const itemDaColecao = (id) => stats.colecaoTrofeus?.itens?.find((i) => i.id === id) || null;
-    const areaDoEspolio = (id) => itemDaColecao(id)?.area || areasDosEspolios[id] || null;
+    const areaDoEspolio = (id) => itemDaColecao(id)?.area || areasDosEspolios[id] || areaDoEspolioNoJogo(id);
+    // sem a Coleção nem a tela da chave: a área vem dos dados do próprio jogo (espólios de cada área); prêmio de masmorra = '-'
+    function areaDoEspolioNoJogo(id) {
+      let F = null; try { F = fichaJogo; } catch { return null; }
+      if (!F) { carregarFichaDoJogo().catch(() => null); return null; }
+      if (!catalogoJogo) { lerCatalogo().catch(() => null); return null; }
+      const a = F.areasEspolios?.find((x) => x.itens.includes(id));
+      if (a) return nomeDaArea(a.area) || null;
+      try { if (F.dungeons?.some((d) => JSON.stringify(d.premio || '').includes(`"${id}"`))) return '-'; } catch {}
+      return null;
+    }
     const nomeDoEspolio = (id) => itemDaColecao(id)?.nome || areasDosEspolios['nome:' + id] || id.replace(/-/g, ' ');
     // espólios de "chave em cadeia": não caem na caça, são o prêmio de vencer uma masmorra (dados do jogo)
     const ESPOLIO_DA_MASMORRA = { 'selo-do-deserto': 'masmorra-ankra', 'pedra-das-almas': 'masmorra-ghostlands', 'ficha-do-lorde-vampiro': 'masmorra-drefia' };
