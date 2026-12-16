@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.56
+// @version      2.57
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -234,6 +234,9 @@
       calcObjetivo: 'caca',          // 🧮 calculadora do Ancião: objetivo escolhido por último
       calcPesos: {},                 // 🧮 pesos mudados na calculadora, por objetivo|classe|faixa
       pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
+      elixirCacador: false,          // 🧴 caçando sem Elixir do Caçador ligado: liga um dos frascos guardados na conta (nunca compra)
+      elixirReserva: 0,              // 🧴 quantos Elixires do Caçador deixar guardados sem usar
+      elixirDuracao: 'menor',        // 🧴 menor | maior: qual frasco usar primeiro
       passeBatalha: true,            // 🎁 abre os baús do passe de batalha da temporada e pega os prêmios grátis, pela API (nunca compra passe nem fichas)
       pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
       voltarHpPct: 90,               // ❤️ volta a caçar quando a vida se recuperar até esta %
@@ -555,6 +558,9 @@
           <div class="bc-cf"><span>Poções de mana para manter</span><input type="number" min="0" max="5000" step="10" data-cfg="pocoesMana"></div>
           <div class="bc-cf"><span title="Forte (nível 50) e Grande (nível 100) recuperam mais e custam mais. Se a escolhida ainda estiver trancada para o seu nível, compra a de baixo.">Tipo de poção</span><select data-cfg="pocaoTipo"><option value="normal">Normal</option><option value="forte">Forte (nível 50)</option><option value="grande">Grande (nível 100)</option></select></div>
           <div class="bc-cf"><span title="Antes de entrar numa masmorra, lutar com o chefe do contrato ou atacar o Devorador, confere as poções de vida e de mana e compra o que faltar para chegar nas quantidades acima (se uma estiver em 0, usa 100). Funciona mesmo com a compra sozinha desligada. Confere o ouro antes; dentro da masmorra não compra.">🧪 Completar poções antes de chefe e masmorra</span><input type="checkbox" data-cfg="pocoesAntesDaLuta"></div>
+          <div class="bc-cf"><span title="Enquanto o herói caça e não há Elixir do Caçador ligado, o bot liga um dos que você tem guardados na conta (Loja → Elixires). O tempo dele só corre caçando. Nunca compra elixir nem gasta Coroas. Também pega o presente de elixires da Loja quando houver.">🧴 Usar Elixir do Caçador ao caçar</span><input type="checkbox" data-cfg="elixirCacador"></div>
+          <div class="bc-cf"><span title="Quantos Elixires do Caçador o bot deixa guardados sem usar (para você usar na mão quando quiser). 0 = usa todos.">🧴 Guardar elixires sem usar</span><input type="number" min="0" max="999" step="1" data-cfg="elixirReserva"></div>
+          <div class="bc-cf"><span title="Se houver frascos de durações diferentes, qual usar primeiro.">🧴 Usar primeiro o elixir</span><select data-cfg="elixirDuracao"><option value="menor">Mais curto</option><option value="maior">Mais longo</option></select></div>
           <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
           <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
           <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
@@ -621,6 +627,7 @@
       pocoes: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => comprarPocoes() },
       grupo: { ligada: false, proxima: null, aCadaMin: () => CONFIG.grupoACadaMin, fn: () => cuidarDoGrupo() },
       mundo: { ligada: false, proxima: null, aCadaMin: () => 60, fn: () => cuidarDoChefeDoMundo() },
+      elixir: { ligada: false, proxima: null, aCadaMin: () => 3, fn: () => cuidarDoElixir() },
       retomar: { ligada: false, proxima: null, aCadaMin: () => 0, fn: async () => {} },
     };
 
@@ -4632,6 +4639,48 @@
     for (const k of ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => { tarefas.pocoes.ligada = false; ligarPocoes(); });
     ligarPocoes();
 
+    // ---------- 🧴 Elixir do Caçador: liga um dos frascos guardados na conta quando o herói caça sem ele ----------
+    // No jogo, o "Elixir do Caçador" é um kit: um frasco de cada elixir de caça abaixo, todos da mesma duração
+    // (Loja → estoque {pocao, minutos, quantidade}); usar = POST /pocoes/usar {itens:[{pocao, minutos}×6]}. O tempo só corre caçando.
+    const ELIXIRES_DO_CACADOR = ['furia', 'redemoinho', 'chamado', 'sabedoria', 'golpe-certeiro', 'pele-de-pedra'];
+    const fmtMin = (m) => (m >= 60 ? `${+(m / 60).toFixed(1)} h` : `${m} min`);
+    // quantos kits completos há de cada duração
+    function kitsDoCacador(estoque) {
+      const dur = [...new Set((estoque || []).filter((e) => ELIXIRES_DO_CACADOR.includes(e.pocao) && e.minutos > 0).map((e) => e.minutos))];
+      return dur.map((minutos) => ({ minutos, kits: Math.min(...ELIXIRES_DO_CACADOR.map((x) => (estoque.find((e) => e.pocao === x && e.minutos === minutos)?.quantidade) || 0)) })).filter((k) => k.kits > 0);
+    }
+    async function cuidarDoElixir() {
+      if (!CONFIG.elixirCacador || !estaCacando()) return;
+      const id = idPersonagem(); if (!id) return;
+      const p = (await lerEstadoDoJogo(0))?.personagem;
+      if (!p || p.naDungeon) return;
+      const ativos = (p.pocoesDeCaca || []).filter((e) => ELIXIRES_DO_CACADOR.includes(e.id) && !(e.restanteMs <= 0));
+      if (ativos.length) return;                                           // já tem elixir de caça ligado (ou o Pacto)
+      let loja = await lerJson(`/api/v1/loja?personagem=${encodeURIComponent(id)}`).catch(() => null);
+      if (!loja?.pocoes) return;
+      if (loja.pocoes.presente && !loja.pocoes.presenteBloqueado) {        // o presente de elixires da Loja é grátis
+        try {
+          const r = await fetch('/api/v1/loja/pocoes/presente', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chaveUnica() } });
+          const j = await r.json().catch(() => null);
+          if (r.ok && j?.pocoes) { loja = { ...loja, pocoes: j.pocoes }; status('🧴 peguei o presente de elixires da Loja'); }
+        } catch {}
+      }
+      const kits = kitsDoCacador(loja.pocoes.estoque).sort((a, b) => (CONFIG.elixirDuracao === 'maior' ? b.minutos - a.minutos : a.minutos - b.minutos));
+      const total = kits.reduce((s, k) => s + k.kits, 0);
+      if (total <= (CONFIG.elixirReserva || 0)) { if (total || !elixirAvisado) status(`🧴 Elixir do Caçador: ${total ? `${total} guardado${total > 1 ? 's' : ''} (reserva de ${CONFIG.elixirReserva})` : 'nenhum na conta'}`); elixirAvisado = true; return; }
+      const k = kits[0];
+      const j = await postJogo('pocoes/usar', { itens: ELIXIRES_DO_CACADOR.map((pocao) => ({ pocao, minutos: k.minutos })) });
+      const ligou = (j?.personagem?.pocoesDeCaca || []).some((e) => ELIXIRES_DO_CACADOR.includes(e.id));
+      if (!ligou) { status('🧴 Elixir do Caçador: o jogo não confirmou'); return; }
+      elixirAvisado = false;
+      stats.elixires = (stats.elixires || 0) + 1; persistir();
+      status(`🧴 liguei um Elixir do Caçador de ${fmtMin(k.minutos)} (sobram ${total - 1})`);
+    }
+    let elixirAvisado = false;
+    const ligarElixir = () => { if (CONFIG.elixirCacador) ligar('elixir', 20000); else desligar('elixir', true); };
+    painel.querySelector('[data-cfg="elixirCacador"]').addEventListener('change', () => { tarefas.elixir.ligada = false; ligarElixir(); });
+    ligarElixir();
+
     // ---------- 👥 Missões do Grupo: entrega o que já tem, recebe prêmios e caça na área das missões ----------
     // Tela do Grupo (botão ao lado do chat no lugar): "Abates de X — Em <área>", "Entrega: <espólio> — Sai em <área>", "Cace 2 h hoje".
     function grupoAtivo() { return !!(CONFIG.missaoGrupo && missaoGrupo?.area && Date.now() - missaoGrupo.quando < 20 * 3600000); }
@@ -6962,7 +7011,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
