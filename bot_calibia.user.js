@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.57
+// @version      2.58
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -237,6 +237,7 @@
       elixirCacador: false,          // 🧴 caçando sem Elixir do Caçador ligado: liga um dos frascos guardados na conta (nunca compra)
       elixirReserva: 0,              // 🧴 quantos Elixires do Caçador deixar guardados sem usar
       elixirDuracao: 'menor',        // 🧴 menor | maior: qual frasco usar primeiro
+      elixirFolgaNivel: 0,           // 🧴 só liga o elixir em área do nível do herói: aceita até N níveis acima do fim da faixa da área
       passeBatalha: true,            // 🎁 abre os baús do passe de batalha da temporada e pega os prêmios grátis, pela API (nunca compra passe nem fichas)
       pararHpPct: 20,                // ❤️ para a caça quando a vida chegar a esta % (0 = desliga)
       voltarHpPct: 90,               // ❤️ volta a caçar quando a vida se recuperar até esta %
@@ -561,6 +562,7 @@
           <div class="bc-cf"><span title="Enquanto o herói caça e não há Elixir do Caçador ligado, o bot liga um dos que você tem guardados na conta (Loja → Elixires). O tempo dele só corre caçando. Nunca compra elixir nem gasta Coroas. Também pega o presente de elixires da Loja quando houver.">🧴 Usar Elixir do Caçador ao caçar</span><input type="checkbox" data-cfg="elixirCacador"></div>
           <div class="bc-cf"><span title="Quantos Elixires do Caçador o bot deixa guardados sem usar (para você usar na mão quando quiser). 0 = usa todos.">🧴 Guardar elixires sem usar</span><input type="number" min="0" max="999" step="1" data-cfg="elixirReserva"></div>
           <div class="bc-cf"><span title="Se houver frascos de durações diferentes, qual usar primeiro.">🧴 Usar primeiro o elixir</span><select data-cfg="elixirDuracao"><option value="menor">Mais curto</option><option value="maior">Mais longo</option></select></div>
+          <div class="bc-cf"><span title="O bônus de XP do elixir só compensa onde os monstros dão bastante XP: o bot só liga o elixir numa área cuja faixa recomendada (Mapa) ainda cobre o nível do herói, ou numa área acima. Aqui você aceita alguns níveis a mais que o fim da faixa. Ex.: área Nv. 40 a 50 com 2 → liga até o nível 52.">🧴 Elixir: níveis além da faixa da área</span><input type="number" min="0" max="50" step="1" data-cfg="elixirFolgaNivel"></div>
           <div class="bc-cf"><span title="Durante a caça, se a vida do herói cair até esta porcentagem, o bot clica em Parar e não volta a caçar até a vida se recuperar. 0 = desliga.">❤️ Parar a caça com a vida em (%)</span><input type="number" min="0" max="95" step="5" data-cfg="pararHpPct"></div>
           <div class="bc-cf"><span title="Depois de parar por vida baixa, o bot volta para a área de caça quando a vida chegar a esta porcentagem.">❤️ Voltar a caçar com a vida em (%)</span><input type="number" min="10" max="100" step="5" data-cfg="voltarHpPct"></div>
           <div class="bc-cf"><span title="Abre o Grupo, entrega os espólios/peças que já estão na mochila, recebe os prêmios do dia e caça na área das missões (depois do contrato e da tarefa do dia). Os espólios das entregas não são vendidos.">👥 Fazer as missões do Grupo</span><input type="checkbox" data-cfg="missaoGrupo"></div>
@@ -4656,6 +4658,15 @@
       if (!p || p.naDungeon) return;
       const ativos = (p.pocoesDeCaca || []).filter((e) => ELIXIRES_DO_CACADOR.includes(e.id) && !(e.restanteMs <= 0));
       if (ativos.length) return;                                           // já tem elixir de caça ligado (ou o Pacto)
+      // o bônus de XP só compensa onde os monstros dão bastante XP: área da faixa do herói (ou acima)
+      const aqui = lugarAtual(), faixa = faixaArea(areasMapa.find((a) => a.nome === aqui)), nv = +p.nivel || meuNivel();
+      const folga = Math.max(0, +CONFIG.elixirFolgaNivel || 0);
+      if (!faixa || !nv || nv > faixa[1] + folga) {
+        const motivo = !faixa ? `não sei a faixa de nível de ${aqui || 'esta área'} (↻ ler as áreas do Mapa)` : `${aqui} é de Nv. ${faixa[0]} a ${faixa[1]} e o herói está no ${nv} — o XP não compensa`;
+        if (motivo !== elixirMotivo) { status(`🧴 Elixir do Caçador guardado: ${motivo}`); elixirMotivo = motivo; }
+        return;
+      }
+      elixirMotivo = '';
       let loja = await lerJson(`/api/v1/loja?personagem=${encodeURIComponent(id)}`).catch(() => null);
       if (!loja?.pocoes) return;
       if (loja.pocoes.presente && !loja.pocoes.presenteBloqueado) {        // o presente de elixires da Loja é grátis
@@ -4676,7 +4687,7 @@
       stats.elixires = (stats.elixires || 0) + 1; persistir();
       status(`🧴 liguei um Elixir do Caçador de ${fmtMin(k.minutos)} (sobram ${total - 1})`);
     }
-    let elixirAvisado = false;
+    let elixirAvisado = false, elixirMotivo = '';
     const ligarElixir = () => { if (CONFIG.elixirCacador) ligar('elixir', 20000); else desligar('elixir', true); };
     painel.querySelector('[data-cfg="elixirCacador"]').addEventListener('change', () => { tarefas.elixir.ligada = false; ligarElixir(); });
     ligarElixir();
@@ -7011,7 +7022,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao', 'elixirFolgaNivel']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
