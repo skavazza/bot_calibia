@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.65
+// @version      2.66
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -247,6 +247,7 @@
       chefeMundo: false,             // 🌍 acompanha o Chefe do Mundo (sala/preparação) e avisa antes da trava
       devoradorAtacar: false,        // 🌍 Devorador de Mundos: faz o ataque do dia e pega o prêmio
       vigiarOutroBot: true,          // 🤖 pausa se outro bot (outra aba/navegador) estiver mexendo no mesmo personagem
+      retomarOutraSessaoMin: 15,     // 🔁 herói aberto em outra aba/aparelho: volta a jogar aqui depois de N min (0 = nunca)
       forjarSobras: false,           // Ferreiro: junta 8 sobras do mesmo nível em 1 item do nível seguinte
     };
 
@@ -573,6 +574,7 @@
           <div class="bc-cf"><span title="Cidade → Vigia da Fenda: mostra no painel o chefe da semana, a sua sala e a preparação, e avisa no fim de semana se faltar sala ou heróis antes da trava (domingo 20h).">🌍 Acompanhar o Chefe do Mundo</span><input type="checkbox" data-cfg="chefeMundo"></div>
           <div class="bc-cf"><span title="Quando houver o Devorador de Mundos, faz o ataque do dia e pega o prêmio.">🌍 Devorador: atacar todo dia</span><input type="checkbox" data-cfg="devoradorAtacar"></div>
           <div class="bc-cf"><span title="Se outra aba ou outro navegador estiver rodando o bot no mesmo personagem (o herói muda de lugar sem este bot e sem você), este bot pausa e avisa.">🤖 Pausar se houver outro bot no personagem</span><input type="checkbox" data-cfg="vigiarOutroBot"></div>
+          <div class="bc-cf"><span title="O jogo deixa o herói conectado num lugar só. Se você abrir o herói em outra aba, navegador ou no celular, esta aba mostra &quot;Jogar aqui&quot; e o bot para. Depois destes minutos o bot clica &quot;Jogar aqui&quot; sozinho (e o outro lugar é desconectado). 0 = nunca: o bot espera você clicar.">🔁 Herói aberto em outro lugar: voltar a jogar aqui depois de <small>min</small></span><input type="number" min="0" max="1440" step="5" data-cfg="retomarOutraSessaoMin"></div>
           <div class="bc-cf"><span title="Onde o bot caça quando não está fazendo contrato de chefe, masmorra ou outra tarefa. Automática = a última área onde você caçou. A lista vem do Mapa (↻ lê de novo).">📍 Área de caça</span><span style="display:flex;gap:4px;align-items:center"><select data-cfg="areaFixa"><option value="">Automática</option></select><button type="button" class="bc-ler-areas" title="Ler as áreas do Mapa">↻</button></span></div>
           <div class="bc-cf"><span title="Com a área em Automática: o bot escolhe sozinho a área recomendada para o nível do herói (a mais alta cuja faixa 'Nv. A a B' já foi alcançada) e troca quando você sobe de nível.">🔼 Trocar de área conforme o nível</span><input type="checkbox" data-cfg="areaPorNivel"></div>
           <div class="bc-cf"><span title="Só passa para uma área nova quando o nível do herói estiver N níveis acima do mínimo recomendado dela (0 = assim que alcançar).">Folga de níveis para trocar <small>níveis</small></span><input type="number" min="0" max="30" data-cfg="areaNivelFolga"></div>
@@ -637,7 +639,7 @@
     };
 
     async function executar(nome) {
-      if (ocupado) return;
+      if (ocupado || outraSessaoDesde) return;
       const t = tarefas[nome];
       ocupado = true; tarefaAtual = nome; render();
       const abaOrigem = abaAtual();
@@ -680,6 +682,7 @@
       if (ocupado) return;
       if (pausado || foraDoHorario() || trocouHeroi) return; // ⏸️ pausado, fora do horário ou personagem trocado
       if (esperandoPresente()) return;                    // 🎁 você está na tela de presentear
+      if (outraSessaoDesde) return;                       // 🔁 o herói está aberto em outra aba ou aparelho
       lembrarAreaDeCaca();
       if (emLuta()) return; // masmorra/luta em andamento (ex.: página recarregada no meio)
       if (!paradoPorVida && (retomarCaca || precisaTrocarArea()) && Date.now() >= esperaRetomar) { executar('retomar'); return; }
@@ -1159,7 +1162,7 @@
     }
 
     function tickBaus() {
-      if (ocupado || pausado || trocouHeroi || foraDoHorario() || emLuta() || Date.now() < esperaBaus || esperandoPresente()) return;
+      if (ocupado || pausado || trocouHeroi || outraSessaoDesde || foraDoHorario() || emLuta() || Date.now() < esperaBaus || esperandoPresente()) return;
       if (abaAntesDoTom || emTom()) { abaAnterior = null; return; } // você está no Tom: não mexe na tela
       try {
         if (equiparDaAbertura()) return; // saiu algo melhor do baú: equipa em vez de fechar
@@ -3966,7 +3969,7 @@
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
     // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
-    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'retomarOutraSessaoMin', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
     const PREFIXO_COMP = 'BOTCALIBIA1:';
     function codigoCompartilhar() {
       const config = {};
@@ -5048,6 +5051,31 @@
         if (m.tipo !== 'bot' || m.heroi !== NOME_HEROI || m.id === ID_BOT || !NOME_HEROI) return;
         if (m.ativo && !pausado && m.inicio < INICIO_BOT) pausarPorOutroBot('outra aba deste navegador já roda o bot');
       };
+    }
+    // 🔁 o jogo deixa o herói conectado num lugar só: aberto em outra aba ou aparelho, esta aba mostra "Jogar aqui"
+    // e a tela para de responder. O bot avisa, não mexe em nada e, depois do tempo escolhido, clica "Jogar aqui".
+    let outraSessaoDesde = 0, outraSessaoTentou = 0;
+    const telaOutraSessao = () => $$('.tela--centro').find((t) => visivel(t) && /aberto em outra aba ou aparelho/i.test(t.innerText)) || null;
+    function vigiarOutraSessao() {
+      const tela = telaOutraSessao();
+      if (!tela) {
+        if (outraSessaoDesde) { outraSessaoDesde = 0; outraSessaoTentou = 0; status('voltou a jogar nesta aba'); }
+        return;
+      }
+      const min = Math.max(0, +CONFIG.retomarOutraSessaoMin || 0);
+      if (!outraSessaoDesde) {
+        outraSessaoDesde = Date.now();
+        status(`⚠️ ${NOME_HEROI || 'o herói'} foi aberto em outra aba ou aparelho: o bot parou` + (min ? ` e volta a jogar aqui em ${min} min` : '; clique "Jogar aqui" para voltar'));
+        avisar('🔁 Herói aberto em outro lugar', `${NOME_HEROI || 'Herói'}: o jogo passou para outra aba ou aparelho. ` + (min ? `O bot volta a jogar aqui em ${min} min.` : 'Clique "Jogar aqui" para o bot voltar.'));
+        return;
+      }
+      if (!min || pausado) return;
+      if (Date.now() - (outraSessaoTentou || outraSessaoDesde) < min * 60000) return;
+      const botao = [...tela.querySelectorAll('button')].find((b) => /jogar aqui/i.test(b.innerText) && clicavel(b));
+      if (!botao) return;
+      outraSessaoTentou = Date.now();
+      status('🔁 voltando a jogar nesta aba (Jogar aqui)');
+      botao.click();
     }
     function vigiarOutroBot() {
       if (!CONFIG.vigiarOutroBot) return;
@@ -7313,7 +7341,7 @@
     // As linhas de configuração (com os seus eventos) saem do painel e vão para abas por assunto. Uma linha nova que
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
-      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
+      ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot', 'retomarOutraSessaoMin']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
       ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao', 'elixirFolgaNivel']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
@@ -7974,7 +8002,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); vigiarOutroBot(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); vigiarOutroBot(); vigiarOutraSessao(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
 
     // religa o que estava ligado da última vez
