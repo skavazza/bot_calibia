@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.60
+// @version      2.61
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -233,6 +233,7 @@
       pocaoTipo: 'normal',           // normal | forte | grande (se ainda trancada para o nível, compra a de baixo)
       calcObjetivo: 'caca',          // 🧮 calculadora do Ancião: objetivo escolhido por último
       calcPesos: {},                 // 🧮 pesos mudados na calculadora, por objetivo|classe|faixa
+      recompensasSeguir: [],         // 🎁 recompensas do Tom que você segue: os itens que elas ainda pedem não são vendidos nem doados
       pocoesAntesDaLuta: true,       // 🧪 antes de masmorra, chefe de contrato ou Devorador: completa as poções de vida e de mana
       elixirCacador: false,          // 🧴 caçando sem Elixir do Caçador ligado: liga um dos frascos guardados na conta (nunca compra)
       elixirReserva: 0,              // 🧴 quantos Elixires do Caçador deixar guardados sem usar
@@ -307,6 +308,8 @@
       for (const k of ['resgatarDiaria', 'missaoDeCaca', 'equiparMelhor', 'comprarPocoes', 'missaoGrupo', 'chefeMundo', 'devoradorAtacar']) if (!(k in configSalva)) configSalva[k] = true;
     }
     Object.assign(CONFIG, configSalva);
+    // grava uma configuração mudada fora do painel (janelas do bot): só o que difere do padrão
+    const guardarCfg = (k) => { if (JSON.stringify(CONFIG[k]) === JSON.stringify(CONFIG_PADRAO[k])) delete configSalva[k]; else configSalva[k] = CONFIG[k]; persistir(); };
     const stats = {
       baus: salvo.baus || 0, bausSessao: 0,
       vendidos: salvo.vendidos || 0, ouro: salvo.ouro || 0,
@@ -1467,7 +1470,7 @@
     }
 
     // o que o bot nunca vende nem doa sozinho: os protegidos, os do contrato, as entregas do Grupo e os espólios das chaves
-    const protegidosDoBot = () => new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => String(n).toLowerCase()));
+    const protegidosDoBot = () => new Set([...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves(), ...itensDasRecompensasSeguidas()].map((n) => String(n).toLowerCase()));
     // 📡 vende ao Tom pelo servidor, a mesma chamada que a tela dele faz (POST /tom/vender {itens:[{item, quantidade}]}).
     // A raridade vem da lista de itens do jogo; os protegidos são comparados pelo id e pelo nome do jogo.
     // Devolve null se não deu para usar a API (aí vende pela tela, como antes).
@@ -2131,6 +2134,10 @@
         .jt .jt-aviso{font-size:calc(24 * var(--px));line-height:1.2}.jt .jt-tag{color:#ffb347}.jt .jt-proc{color:#7dff9a}.jt .linha-espolio:disabled{opacity:.45;cursor:default}
         .jt button.jt-ch{width:100%;border:1px solid #0000;color:inherit;font:inherit;font-size:calc(26 * var(--px));text-align:left;cursor:pointer}.jt button.jt-ch:hover:not(:disabled){border-color:#ffd36b;background:#0008}.jt button.jt-ch:disabled{opacity:.5;cursor:default}.jt .jt-ch i{font-style:normal;color:#ffb347}.jt .jt-ch.tem{border-color:#ffb34766}
         .jt .jt-ch span{flex:1}.jt .jt-ch b{color:#c9b48a;font-weight:400}.jt .jt-ch.ok b{color:#7dff9a}
+        .jt .jt-rec{display:flex;flex-direction:column;gap:calc(4 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.jt .jt-rc{background:#0005;border-radius:calc(10 * var(--px));border:1px solid #0000}.jt .jt-rc.on{border-color:#ffd36b66}.jt .jt-rc.ok{opacity:.6}
+        .jt .jt-rc-t{display:flex;align-items:center;gap:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(10 * var(--px));cursor:pointer}.jt .jt-rc-t:hover{background:#0004}.jt .jt-rc-n{flex:1;display:flex;flex-direction:column;min-width:0;font-size:calc(24 * var(--px));line-height:1.15}.jt .jt-rc-n b{font-weight:400;color:#f4efe6}.jt .jt-rc-n small{font-size:calc(21 * var(--px));color:#c9b48a}
+        .jt .jt-bar{display:block;height:calc(6 * var(--px));background:#0008;border-radius:3px;margin-top:2px;overflow:hidden}.jt .jt-bar i{display:block;height:100%;background:linear-gradient(90deg,#c98a2e,#ffd36b)}
+        .jt .jt-estrela{background:none;border:0;font-size:calc(34 * var(--px));cursor:pointer;color:#c9b48a;padding:0 calc(4 * var(--px))}.jt .jt-estrela.on{color:#ffd36b}.jt .jt-rc-i{padding:0 calc(10 * var(--px)) calc(8 * var(--px)) calc(24 * var(--px));display:flex;flex-direction:column;gap:calc(4 * var(--px))}.jt .jt-it{display:flex;align-items:center;gap:calc(10 * var(--px))}
       </style>
       <div class="jt"><main class="tela__conteudo tela__conteudo--paineis">
         <header class="painel titulo-tela titulo-tela--ouro" data-jt-arrastar><button type="button" class="jt-x" data-jt="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">Tom</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Suas Marcas"><span data-jt="marcasTom">—</span><img alt="" src="${location.origin}/assets/ui/marca.webp"><button type="button" class="jt-x" data-jt="atualizar" title="Ler de novo">↻</button></span></header>
@@ -2147,6 +2154,9 @@
             ${cartaoTom('masmorra', location.origin + '/assets/dungeon/deserto-tumba.webp', 'Entrar na masmorra', 'O bot entra agora na masmorra marcada no painel')}
             ${cartaoTom('chave', location.origin + '/assets/itens/chave-do-deserto.webp', 'Entregar chave', 'O bot entrega ao Tom os espólios da chave')}
             <div class="jt-chaves" data-jt="chaves"></div>
+          </div>
+          <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">Recompensas</h3>
+            ${cartaoTom('recompensas', location.origin + '/assets/itens/anel-da-fortuna.webp', 'Recompensas do Tom', 'Anéis, mascotes e aparências: o que cada uma pede, de onde vem e quanto falta')}
           </div>
           <div class="servicos__grupo"><h3 class="servicos__titulo texto-contornado">No jogo</h3>
             ${cartaoTom('abrir', IMG_TOM, 'Abrir o Tom no jogo', 'Vai para a tela do Tom, com a Loja das Marcas e as Recompensas')}
@@ -2259,6 +2269,7 @@
       if (acao === 'abrir') return abrirTomNoJogo();
       if (acao === 'atualizar') { if (escolhaTom) carregarEscolhaTom(); return lerTomPelaApi(0); } // lê da API, sem abrir telas
       if (acao === 'espolios' || acao === 'colecao') return abrirEscolhaTom(acao === 'espolios' ? 'vender' : 'doar');
+      if (acao === 'recompensas') return abrirEscolhaTom('recompensas');
       if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
       const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, contrato: api.contratoAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
       await fns[acao]?.();
@@ -2329,13 +2340,130 @@
       if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
       troca('[data-jt="lido"]', t ? `lido do jogo às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : 'lendo do jogo…');
       troca('[data-jt="status"]', el('.bc-status')?.textContent || '—');
-      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && !['abrir', 'espolios', 'colecao'].includes(b.dataset.jt);
+      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && !['abrir', 'espolios', 'colecao', 'recompensas'].includes(b.dataset.jt);
       renderEscolhaTom();
     }
     // 🦴 escolher o que vender ao Tom ou doar à coleção, na própria janela do Tom, como a tela do jogo:
     // a lista dos espólios da mochila (imagem, raridade, quantos, Marcas de cada um ou quanto a coleção aceita),
     // filtros por raridade, Marcar os comuns / todos / como o bot, e a confirmação. Vende por POST tom/vender e doa por POST tom/doar.
-    let escolhaTom = null; // { modo: 'vender'|'doar', lista, marcados:Set, filtro, confirmar, msg, carregando, enviando }
+
+    // ---------- 🎁 Recompensas do Tom: o que cada anel, mascote, aparência e peça astral pede e de onde vem ----------
+    // O servidor manda personagem.recompensas {id: {receita:[{item, quantidade}], entregues:{item: n}}}; a origem de cada item
+    // vem dos dados do jogo: espólio de área, prêmio de chefe do Tom, prêmio de masmorra ou a loja do Chefe do Mundo.
+    const CATS_RECOMPENSA = [['anel', '💍 Anéis'], ['mascote', '🐾 Mascotes'], ['aparencia', '👤 Aparências'], ['astral', '✨ Conjunto Astral']];
+    const LUGARES_ASTRAL = { arma: 'Arma', 'mao-secundaria': 'Mão secundária', cabeca: 'Elmo', armadura: 'Armadura', pernas: 'Calça', pes: 'Botas' };
+    let recompensasCache = null; // { em, lista } — a última leitura (a proteção usa as seguidas)
+    function origemDoItem(id, F) {
+      const a = F?.areasEspolios?.find((x) => x.itens.includes(id));
+      if (a) { const k = a.itens.indexOf(id), rar = a.itens.length === 6 ? (k < 3 ? 'comum' : k < 5 ? 'incomum' : 'raro') : (F.R?.[id]?.raridade || 'comum'); return { tipo: 'area', area: a.area, texto: `caça em ${nomeDaArea(a.area) || a.area}`, rar }; }
+      const tem = (x) => { try { return JSON.stringify(x || '').includes(`"${id}"`); } catch { return false; } };
+      const c = F?.chefes?.find((x) => tem(x.premio));
+      if (c) return { tipo: 'chefe', area: c.area, texto: `prêmio do chefe ${c.nome} (contrato do Tom${c.area ? `, ${nomeDaArea(c.area) || c.area}` : ''})` };
+      const d = F?.dungeons?.find((x) => tem(x.premio));
+      if (d) return { tipo: 'masmorra', texto: `prêmio da masmorra ${d.nome}` };
+      if (F?.lojaMundo?.includes(id)) return { tipo: 'mundo', texto: 'loja do Chefe do Mundo (Tesouros, por Insígnias)' };
+      return { tipo: '?', texto: 'origem não encontrada nos dados do jogo' };
+    }
+    function nomeRecompensa(id, info, F, classe) {
+      const R = F?.R || {};
+      if (/^astral-/.test(id)) { const resto = id.replace(/^astral-/, ''), lugar = resto.replace(/-(guerreiro|arqueiro|mago)$/, ''); return F?.nomesAstral?.[resto] || R[id]?.nome || `${LUGARES_ASTRAL[lugar] || lugar} (Conjunto Astral)`; }
+      if (info?.item && R[info.item]?.nome) return R[info.item].nome;
+      if (info?.aparencia != null) { const v = (typeof OFICIAIS !== 'undefined' ? OFICIAIS.visual : []).find(([n]) => +n === info.aparencia); if (v) return v[1]; }
+      if (info?.nome) return info.nome;
+      if (info?.mascote) { const m = (typeof OFICIAIS !== 'undefined' ? OFICIAIS.mascote : []).find(([k]) => k === info.mascote); if (m) return m[1]; }
+      return id.replace(/-/g, ' ').replace(/^\w/, (x) => x.toUpperCase());
+    }
+    function montarRecompensas(p, F) {
+      const lista = [], classe = p.classe || minhaClasse(), bolsa = p.bolsa || {};
+      for (const [id, r] of Object.entries(p.recompensas || {})) {
+        if (!Array.isArray(r?.receita)) continue;
+        const m = id.match(/^astral-.+-(guerreiro|arqueiro|mago)$/);
+        if (m && classe && m[1] !== classe) continue;                       // só as peças da classe do herói
+        const info = F?.recompensasInfo?.[id] || {};
+        const cat = m ? 'astral' : info.mascote ? 'mascote' : info.aparencia != null ? 'aparencia' : 'anel';
+        const itens = r.receita.map((x) => {
+          const q = +x.quantidade || 0, ent = Math.min(q, +r.entregues?.[x.item] || 0), moch = +bolsa[x.item] || 0;
+          return { item: x.item, nome: F?.R?.[x.item]?.nome || nomeDoEspolio(x.item), q, ent, moch, falta: Math.max(0, q - ent - moch), origem: origemDoItem(x.item, F) };
+        });
+        const total = itens.reduce((t, x) => t + x.q, 0), feito = itens.reduce((t, x) => t + Math.min(x.q, x.ent + x.moch), 0), ent = itens.reduce((t, x) => t + x.ent, 0);
+        const img = cat === 'anel' && info.item ? imgItemJogo(info.item) : imgItemJogo((itens.find((x) => x.origem.tipo !== 'area') || itens[0])?.item);
+        lista.push({ id, cat, nome: nomeRecompensa(id, info, F, classe), img, itens, total, feito, ent, recebida: !!r.recebida, pronta: itens.every((x) => x.ent + x.moch >= x.q) });
+      }
+      return lista;
+    }
+    function itensDasRecompensasSeguidas() {
+      const seg = new Set(CONFIG.recompensasSeguir || []); if (!seg.size) return [];
+      const rec = estadoJogo?.personagem?.recompensas;
+      if (rec) { // o que as seguidas ainda pedem (o que já foi entregue sai da proteção)
+        const out = [];
+        for (const id of seg) for (const x of rec[id]?.receita || []) if ((+rec[id].entregues?.[x.item] || 0) < (+x.quantidade || 0)) out.push(x.item);
+        stats.recProtegidos = out; return out;
+      }
+      return stats.recProtegidos || [];
+    }
+    async function carregarRecompensasTom() {
+      const E = escolhaTom; if (!E) return;
+      E.carregando = true; renderEscolhaTom();
+      try {
+        const [F] = await Promise.all([carregarFichaDoJogo(), lerCatalogo().catch(() => null)]);
+        const p = (await lerEstadoDoJogo(0))?.personagem;
+        if (!p?.recompensas) throw new Error('não deu para ler as recompensas do herói');
+        E.lista = montarRecompensas(p, F); recompensasCache = { em: Date.now(), lista: E.lista };
+        itensDasRecompensasSeguidas();
+      } catch (e) { E.lista = E.lista || []; E.msg = '❌ ' + e.message; }
+      E.carregando = false; renderEscolhaTom();
+    }
+    function renderRecompensasTom(box) {
+      const E = escolhaTom, seg = new Set(CONFIG.recompensasSeguir || []), aberto = E.aberto || '';
+      const filtro = E.filtro || '', vis = (E.lista || []).filter((x) => !filtro || (filtro === 'seguidas' ? seg.has(x.id) : x.cat === filtro));
+      const pct = (x) => (x.total ? Math.floor((100 * x.feito) / x.total) : 0);
+      const corOrigem = { area: '#7fe08a', chefe: '#ffb347', masmorra: '#9fc6ff', mundo: '#d9a6ff', '?': '#e89c9c' };
+      let h = `<div class="oficina__topo oficina__topo--linha"><button type="button" class="botao botao--secundario botao--pequeno" data-jte="voltar">‹ Voltar</button><span class="oficina__rotulo">Toque numa recompensa para ver os itens</span></div>`;
+      h += `<div class="jt-filtros" style="flex-wrap:wrap">${[['', 'Todas'], ...CATS_RECOMPENSA, ['seguidas', '⭐ Seguidas']].map(([k, n]) => `<button type="button" class="botao botao--secundario botao--pequeno${filtro === k ? ' on' : ''}" data-jtr-f="${k}">${n} (${(E.lista || []).filter((x) => !k || (k === 'seguidas' ? seg.has(x.id) : x.cat === k)).length})</button>`).join('')}</div>`;
+      if (E.carregando && !E.lista) h += '<div class="procurados__sub">lendo as recompensas…</div>';
+      else if (!vis.length) h += `<div class="procurados__sub">${filtro === 'seguidas' ? 'Nenhuma seguida: toque em ☆ numa recompensa para o bot guardar os itens dela.' : 'nenhuma recompensa aqui'}</div>`;
+      for (const [cat, titulo] of CATS_RECOMPENSA) {
+        const doGrupo = vis.filter((x) => x.cat === cat); if (!doGrupo.length) continue;
+        h += `<div class="oficina__topo"><span class="oficina__rotulo">${titulo}</span></div><div class="jt-rec">`;
+        for (const x of doGrupo) {
+          const on = aberto === x.id, s = seg.has(x.id);
+          h += `<div class="jt-rc${on ? ' on' : ''}${x.recebida ? ' ok' : ''}"><div class="jt-rc-t" data-jtr-abrir="${esc(x.id)}"><span class="slot slot--mini"><img alt="" src="${esc(x.img)}"></span><span class="jt-rc-n"><b>${esc(x.nome)}</b><small>${x.recebida ? '✅ recebida' : x.pronta ? '📦 tudo na mochila: entregue ao Tom' : `${pct(x)}% · ${fmt(x.ent)} entregues de ${fmt(x.total)}`}</small><i class="jt-bar"><i style="width:${pct(x)}%"></i></i></span><button type="button" class="jt-estrela${s ? ' on' : ''}" data-jtr-seguir="${esc(x.id)}" title="${s ? 'Deixar de seguir' : 'Seguir: o bot não vende nem doa os itens que ela ainda pede'}">${s ? '⭐' : '☆'}</button></div>`;
+          if (on) h += `<div class="jt-rc-i">${x.itens.map((i) => `<div class="jt-it"><span class="slot slot--mini slot--${i.origem.rar || 'comum'}"><img alt="" src="${esc(imgItemJogo(i.item))}"></span><span class="jt-rc-n"><b>${esc(i.nome)}</b><small style="color:${corOrigem[i.origem.tipo] || '#ccc'}">${esc(i.origem.texto)}</small><small>${fmt(i.ent)}/${fmt(i.q)} entregues · ${fmt(i.moch)} na mochila${i.falta ? ` · <span class="jt-tag">faltam ${fmt(i.falta)}</span>` : ' · <span class="jt-proc">✓</span>'}</small></span></div>`).join('')}</div>`;
+          h += '</div>';
+        }
+        h += '</div>';
+      }
+      // onde caçar: o que falta das seguidas (ou de todas, sem nenhuma seguida), por área
+      const base = (E.lista || []).filter((x) => !x.recebida && (!seg.size || seg.has(x.id)));
+      const porArea = {}, outros = {};
+      for (const x of base) for (const i of x.itens) {
+        if (!i.falta) continue;
+        if (i.origem.tipo === 'area') { const k = i.origem.area; (porArea[k] ||= { nome: nomeDaArea(k) || k, itens: {} }).itens[i.nome] = (porArea[k].itens[i.nome] || 0) + i.falta; }
+        else { const k = i.origem.tipo === 'chefe' ? 'Chefes do Tom (contratos)' : i.origem.texto.replace(/ \(.*\)$/, ''); (outros[k] ||= {})[i.nome] = (outros[k][i.nome] || 0) + i.falta; }
+      }
+      const areas = Object.values(porArea).sort((a, b) => Object.values(b.itens).reduce((s, v) => s + v, 0) - Object.values(a.itens).reduce((s, v) => s + v, 0));
+      if (areas.length || Object.keys(outros).length) {
+        h += `<div class="oficina__topo"><span class="oficina__rotulo">🗺️ O que falta, por lugar${seg.size ? ' (seguidas)' : ' (todas)'}</span></div><div class="jt-chaves">`;
+        h += areas.map((a) => `<div class="jt-ch"><span>${esc(a.nome)}</span><b>${Object.entries(a.itens).map(([n, v]) => `${esc(n)} ×${fmt(v)}`).join(' · ')}</b></div>`).join('');
+        h += Object.entries(outros).map(([o, l]) => `<div class="jt-ch"><span>${esc(o)}</span><b>${Object.entries(l).map(([n, v]) => `${esc(n)} ×${fmt(v)}`).join(' · ')}</b></div>`).join('');
+        h += '</div>';
+      }
+      if (E.msg) h += `<div class="jt-aviso">${esc(E.msg)}</div>`;
+      h += `<div class="procurados__sub" style="margin-top:6px">⭐ Seguir protege da venda e da doação os itens que a recompensa ainda pede. A entrega é no Tom do jogo (Recompensas).</div>`;
+      if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+    }
+    function cliqueRecompensasTom(ev) {
+      const E = escolhaTom, b = ev.target.closest('[data-jtr-f],[data-jtr-abrir],[data-jtr-seguir]'); if (!b) return false;
+      if (b.dataset.jtrSeguir) {
+        const id = b.dataset.jtrSeguir, l = new Set(CONFIG.recompensasSeguir || []);
+        l.has(id) ? l.delete(id) : l.add(id);
+        CONFIG.recompensasSeguir = [...l]; guardarCfg('recompensasSeguir'); itensDasRecompensasSeguidas();
+        status(l.has(id) ? `⭐ seguindo ${E.lista?.find((x) => x.id === id)?.nome || id}: o bot guarda os itens dela` : 'recompensa deixada de seguir');
+      } else if (b.dataset.jtrAbrir) E.aberto = E.aberto === b.dataset.jtrAbrir ? '' : b.dataset.jtrAbrir;
+      else if (b.dataset.jtrF != null) E.filtro = b.dataset.jtrF;
+      renderEscolhaTom(); return true;
+    }
+    let escolhaTom = null; // { modo: 'vender'|'doar'|'recompensas', lista, marcados:Set, filtro, confirmar, msg, carregando, enviando }
     const RARIDADES_TOM = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro' };
     function abrirEscolhaTom(modo) {
       escolhaTom = { modo, lista: null, marcados: new Set(), filtro: '', confirmar: false, msg: '', carregando: false, enviando: false };
@@ -2344,6 +2472,7 @@
     }
     async function carregarEscolhaTom() {
       const E = escolhaTom; if (!E) return;
+      if (E.modo === 'recompensas') return carregarRecompensasTom();
       E.carregando = true; renderEscolhaTom();
       try {
         const F = await carregarFichaDoJogo(), p = (await lerEstadoDoJogo(0))?.personagem;
@@ -2381,9 +2510,10 @@
       const E = escolhaTom;
       if (box) box.style.display = E ? '' : 'none';
       if (serv) serv.style.display = E ? 'none' : '';
-      if (procBox) procBox.style.display = E?.modo === 'doar' ? 'none' : '';
-      const tit = R.querySelector('.titulo-tela__texto'); if (tit) tit.textContent = E ? (E.modo === 'vender' ? 'Vender espólios' : 'Coleção de espólios') : 'Tom';
+      if (procBox) procBox.style.display = E && E.modo !== 'vender' ? 'none' : '';
+      const tit = R.querySelector('.titulo-tela__texto'); if (tit) tit.textContent = E ? (E.modo === 'vender' ? 'Vender espólios' : E.modo === 'doar' ? 'Coleção de espólios' : 'Recompensas do Tom') : 'Tom';
       if (!E || !box) return;
+      if (E.modo === 'recompensas') return renderRecompensasTom(box);
       const vender = E.modo === 'vender', marca = `<img alt="marcas" src="${location.origin}/assets/ui/marca.webp">`;
       const vis = (E.lista || []).filter((x) => !E.filtro || x.raridade === E.filtro);
       const sel = (E.lista || []).filter((x) => E.marcados.has(x.item));
@@ -2414,6 +2544,7 @@
     }
     function cliqueEscolhaTom(ev) {
       const E = escolhaTom; if (!E) return;
+      if (E.modo === 'recompensas' && cliqueRecompensasTom(ev)) return;
       const b = ev.target.closest('[data-jte],[data-jte-f],[data-jte-item]'); if (!b || b.disabled) return;
       const livres = () => (E.lista || []).filter((x) => !x.travado && (!E.filtro || x.raridade === E.filtro));
       const mudou = () => { E.confirmar = false; E.msg = ''; renderEscolhaTom(); };
@@ -3785,7 +3916,7 @@
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
     // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
-    const CFG_PESSOAIS = new Set(['calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
     const PREFIXO_COMP = 'BOTCALIBIA1:';
     function codigoCompartilhar() {
       const config = {};
@@ -5280,7 +5411,33 @@
               if (itens.length) areasEspolios.push({ area: m[1], itens });
             });
           }
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios };
+          // áreas mais novas: o jogo monta os espólios por código, 6 por área (3 comuns, 2 incomuns, 1 raro) na ordem de uma lista
+          try {
+            const rx = (v) => v.replace(/\$/g, '\\$');
+            for (const m of t.matchAll(/function ([\w$]+)\(e,t,n\)\{let r=([\w$]+)\.slice\(e\*6,e\*6\+6\)/g)) {
+              const ma = t.match(new RegExp(`Object\\.fromEntries\\(([\\w$]+)\\.map\\(\\(e,t\\)=>\\[e\\.id,${rx(m[1])}\\(t,e,`)); if (!ma) continue;
+              const ia2 = t.search(new RegExp(`[,;{ ]${rx(m[2])}=\\[\\[`)), is2 = t.search(new RegExp(`[,;{ ]${rx(ma[1])}=\\[\\{id:`));
+              if (ia2 < 0 || is2 < 0) continue;
+              const itensA = [...t.slice(ia2, t.indexOf(']]', ia2) + 2).matchAll(/\[`([\w-]+)`,/g)].map((x) => x[1]);
+              const ids = [...t.slice(is2, is2 + 200000).matchAll(/\{id:`([\w-]+)`,nome:/g)].slice(0, Math.floor(itensA.length / 6)).map((x) => x[1]);
+              ids.forEach((area, k) => { if (!areasEspolios.some((a) => a.area === area)) areasEspolios.push({ area, itens: itensA.slice(k * 6, k * 6 + 6) }); });
+            }
+          } catch {}
+          // loja do Chefe do Mundo (Tesouros, por Insígnias): os estilhaços das recompensas saem dela
+          const il = t.indexOf('=[{id:`bau-azul`,preco:');
+          const lojaMundo = il >= 0 ? [...t.slice(il, t.indexOf(']', il)).matchAll(/id:`([\w-]+)`/g)].map((x) => x[1]) : [];
+          // recompensas do Tom: anel (item), mascote ou aparência ({id:`chama-errante`,item:``,mascote:`chama-errante`,receita:…})
+          const recompensasInfo = {};
+          for (const m of t.matchAll(/\{id:`([\w-]+)`,item:`([\w-]*)`,(?:mascote:`([\w-]+)`,|aparencia:(\d+),)?receita:/g)) recompensasInfo[m[1]] = { item: m[2] || '', mascote: m[3] || '', aparencia: m[4] ? +m[4] : null };
+          for (const r of Object.values(recompensasInfo)) if (r.mascote) r.nome = t.match(new RegExp(`\\{id:\`${r.mascote}\`,nome:l\\(\`([^\`]+)\``))?.[1] || ''; // nome do mascote no jogo
+          // nomes das peças do Conjunto Astral por classe ({guerreiro:[l(`Espada Astral`…),l(`Escudo Astral`…)]} e {guerreiro:{cabeca:l(`Elmo Astral`…),…}})
+          const nomesAstral = {};
+          try {
+            const ia3 = t.search(/=\{guerreiro:\[l\(`[^`]*Astral/), ib3 = t.search(/=\{guerreiro:\{cabeca:l\(`[^`]*Astral/);
+            if (ia3 >= 0) for (const m of t.slice(ia3, ia3 + 1500).matchAll(/(guerreiro|arqueiro|mago):\[l\(`([^`]+)`[^\]]*?l\(`([^`]+)`/g)) { nomesAstral[`arma-${m[1]}`] = m[2]; nomesAstral[`mao-secundaria-${m[1]}`] = m[3]; }
+            if (ib3 >= 0) for (const m of t.slice(ib3, ib3 + 3000).matchAll(/(guerreiro|arqueiro|mago):\{([^}]*)\}/g)) for (const x of m[2].matchAll(/(cabeca|armadura|pernas|pes):l\(`([^`]+)`/g)) nomesAstral[`${x[1]}-${m[1]}`] = x[2];
+          } catch {}
+          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
@@ -6077,13 +6234,13 @@
     function calcEventos(raiz) {
       raiz.addEventListener('change', (e) => {
         const el = e.target;
-        if (el.dataset.calc) { const s = calcSel; s[el.dataset.calc] = el.value; if (el.dataset.calc !== 'obj') s.heroi = false; else { CONFIG.calcObjetivo = el.value; persistir(); } return renderJanelaAnciao(Infinity); }
+        if (el.dataset.calc) { const s = calcSel; s[el.dataset.calc] = el.value; if (el.dataset.calc !== 'obj') s.heroi = false; else { CONFIG.calcObjetivo = el.value; guardarCfg('calcObjetivo'); } return renderJanelaAnciao(Infinity); }
         if (el.dataset.calcPeso) {
           const s = calcSel, k = calcChave(s), v = Math.max(0, Math.min(9, +el.value || 0));
           const base = calcPesosBase(calcAba, s.obj, s.classe, s.faixa)[el.dataset.calcPeso];
           CONFIG.calcPesos = { ...(CONFIG.calcPesos || {}) }; const c = (CONFIG.calcPesos[k] = { ...(CONFIG.calcPesos[k] || {}) }); c[calcAba] = { ...(c[calcAba] || {}) };
           if (v === base) delete c[calcAba][el.dataset.calcPeso]; else c[calcAba][el.dataset.calcPeso] = v;
-          persistir(); return renderJanelaAnciao(Infinity);
+          guardarCfg('calcPesos'); return renderJanelaAnciao(Infinity);
         }
       });
       raiz.addEventListener('click', (e) => {
@@ -6092,7 +6249,7 @@
         if (b.dataset.calcAba) { calcAba = b.dataset.calcAba; return renderJanelaAnciao(Infinity); }
         if (b.hasAttribute('data-calc-heroi')) { calcSel.heroi = true; return renderJanelaAnciao(Infinity); }
         const a = b.dataset.calcAcao;
-        if (a === 'pesos') { const k = calcChave(calcSel); if (CONFIG.calcPesos?.[k]) { CONFIG.calcPesos = { ...CONFIG.calcPesos }; const c = { ...CONFIG.calcPesos[k] }; delete c[calcAba]; CONFIG.calcPesos[k] = c; persistir(); } return renderJanelaAnciao(Infinity); }
+        if (a === 'pesos') { const k = calcChave(calcSel); if (CONFIG.calcPesos?.[k]) { CONFIG.calcPesos = { ...CONFIG.calcPesos }; const c = { ...CONFIG.calcPesos[k] }; delete c[calcAba]; CONFIG.calcPesos[k] = c; guardarCfg('calcPesos'); } return renderJanelaAnciao(Infinity); }
         if (a === 'livres' || a === 'refazer') calcAplicar(a);
       }, true);
     }
