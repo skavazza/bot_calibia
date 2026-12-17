@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.74
+// @version      2.75
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -8219,6 +8219,7 @@
     // Junta as imagens já carregadas na página, os caminhos fixos do código do jogo, os itens (ficha do jogo),
     // os monstros e os cenários (catálogo). As que não existem no servidor somem da lista sozinhas.
     const PASTAS_IMG = { itens: '🎒 Itens', monstros: '👾 Monstros', cenarios: '🏞️ Cenários', herois: '🧙 Heróis', baus: '🎁 Baús', cidade: '🏘️ Cidade', ui: '🖼️ Interface', magias: '✨ Magias', encantos: '💎 Encantos', gemas: '💠 Gemas', dominio: '🏅 Domínio', 'talentos-v2': '🌟 Talentos', efeitos: '🔥 Efeitos', dungeon: '🏰 Masmorras', noticias: '📰 Notícias' };
+    let secImagensCfg = null;
     let imagensJogo = null, lendoImagens = null, filtroImg = { q: '', pasta: '' }, limiteImg = 240, confirmarImgAte = 0;
     const caminhoImg = (u) => { try { const x = new URL(u, location.origin); return x.origin === location.origin && /^\/assets\/.+\.(webp|png|jpe?g|gif|svg)$/i.test(x.pathname) ? x.pathname : null; } catch { return null; } };
     async function juntarImagensDoJogo() {
@@ -8337,7 +8338,7 @@
       return { n: arquivos.length, falhas, nomeZip };
     }
     function renderImagens() {
-      const sec = cfgOrganizada.querySelector('section[data-aba="imagens"]'); if (!sec) return;
+      const sec = secImagensCfg; if (!sec) return;
       const caixa = sec.querySelector('.ji-lista'), info = sec.querySelector('.ji-info'), sel = sec.querySelector('[data-ji="pasta"]');
       if (!imagensJogo) { caixa.innerHTML = '<div class="vazio">Procurando as imagens do jogo e conferindo as skins…</div>'; return; }
       const cont = {}; for (const i of imagensJogo) if (!i.falhou) cont[i.pasta] = (cont[i.pasta] || 0) + 1;
@@ -8356,7 +8357,7 @@
     }
     (function montarAbaImagens() {
       const navBox = cfgOrganizada.querySelector('[data-nav]'); if (!navBox) return;
-      const sec = document.createElement('section'); sec.dataset.aba = 'imagens';
+      const sec = document.createElement('div'); sec.className = 'ji-sec'; secImagensCfg = sec; // fica dentro da 🔒 Área protegida
       sec.innerHTML = `<style>
         .jc .ji-barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
         .jc .ji-barra input,.jc .ji-barra select{background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:4px 8px}
@@ -8378,9 +8379,6 @@
         <div class="ji-barra"><input data-ji="busca" placeholder="🔎 nome do item, monstro ou arquivo…" autocomplete="off"><select data-ji="pasta"></select></div>
         <div class="ji-barra"><button type="button" class="bc-link" data-ji="todas">📥 Baixar</button><button type="button" class="bc-link" data-ji="zip" title="Junta todas as da lista filtrada num único arquivo .zip (separadas em pastas)">🗜️ Baixar em .zip</button><button type="button" class="bc-link" data-ji="copiar">📋 Copiar links</button><button type="button" class="bc-link" data-ji="reler" title="Procura de novo (inclui as imagens carregadas desde a última vez)">↻</button></div>
         <p class="ji-info"></p><div class="ji-lista"></div></div>`;
-      cfgOrganizada.querySelector('[data-jcfg="nada"]').before(sec);
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.tab = 'imagens'; b.textContent = '🖼️ Imagens do jogo';
-      navBox.appendChild(b); botoesAbasCfg.push(b);
       sec.querySelector('[data-ji="busca"]').addEventListener('input', (e) => { filtroImg.q = e.target.value; limiteImg = 240; confirmarImgAte = 0; renderImagens(); });
       sec.querySelector('[data-ji="pasta"]').addEventListener('change', (e) => { filtroImg.pasta = e.target.value; limiteImg = 240; confirmarImgAte = 0; renderImagens(); });
       sec.addEventListener('click', async (e) => {
@@ -8510,7 +8508,8 @@
       lendoImagens = juntarImagensDoJogo().then((l) => { imagensJogo = l; }).catch(() => { imagensJogo = []; }).finally(() => { lendoImagens = null; renderImagens(); });
     }
     function mostrarAbaCfg(id) {
-      if (id === 'imagens') abrirImagens(); else fecharPreviaImg();
+      if (id === 'imagens') id = 'oficiais'; // as imagens do jogo agora ficam na área protegida
+      if (id === 'oficiais' && oficiaisLiberadas()) abrirImagens(); else fecharPreviaImg();
       abaCfg = id;
       for (const b of botoesAbasCfg) b.classList.toggle('on', b.dataset.tab === id);
       for (const s of cfgOrganizada.querySelectorAll('section')) s.classList.toggle('on', s.dataset.aba === id);
@@ -8540,7 +8539,14 @@
     // ---------- 🔒 Skins oficiais: visual, mascote, aura, ultimate e moldura do jogo, só na sua tela (aba com senha) ----------
     // O bot troca, nas respostas do servidor que chegam ao jogo, o que o SEU herói está usando. Nada é enviado ao servidor:
     // os outros jogadores continuam vendo o herói como ele é, e ao desligar tudo volta ao normal na próxima atualização.
-    const SENHA_OFICIAIS = 'skavazza';
+    // a senha da área protegida não fica escrita no bot: só o código (SHA-256) dela; o que for digitado é conferido contra ele
+    const CODIGO_SENHA_OFICIAIS = '7c34f7b6ba28041ad1039548c503ce9f6a846cacff4be1ba3a24b575599f59a8';
+    async function senhaOficiaisCerta(txt) {
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('calibia-oficiais:' + String(txt || '').trim()));
+        return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('') === CODIGO_SENHA_OFICIAIS;
+      } catch { return false; }
+    }
     const CHAVE_OFICIAIS_OK = 'botCalibia.oficiais.ok', CHAVE_OFICIAIS = 'botCalibia.oficiais:' + (NOME_HEROI || '?');
     const OFICIAIS = {
       visual: [[1, 'Versão 1'], [2, 'Versão 2'], [3, 'Guarda Real'], [4, 'Rei Abóbora'], [5, 'Ceifador da Vigília'], [6, 'Corcel Real'], [7, 'Guardião Celestial'], [8, 'Traje de Feirante'], [9, 'Cavaleiro da Feira'], [10, 'Andarilho do Abismo'], [11, 'Montaria Espectral'], [12, 'Arauto Espectral'], [13, 'Corcel do Arauto'], [14, 'Lorde Demoníaco'], [15, 'Cavaleiro do Trono'], [16, 'Rei do Inverno Eterno'], [17, 'Duende de Natal'], [18, 'Traje de Noel'], [19, 'Guardião do Natal'], [20, 'Guardião na Rena de Guerra'], [21, 'Imperador Ancestral'], [22, 'Cavaleiro do Leão Dourado'], [25, 'Matador de Dragões'], [28, 'Senhor da Penumbra'], [31, 'Conde da Rosa Negra'], [34, 'Guardião de Anúbis'], [37, 'Sentinela da Fenda'], [38, 'Traje da Virada'], [39, 'Cavaleiro da Fênix']],
@@ -8556,7 +8562,7 @@
     };
     const LUGARES_DO_CONJUNTO = ['arma', 'mao-secundaria', 'cabeca', 'armadura', 'pernas', 'pes'];
     const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura', conjunto: '🛡️ Peças', arma: '🗡️ Arma' };
-    const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '1'; } catch { return false; } };
+    const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '2'; /* '2' = liberada com a senha nova: a antiga não vale mais */ } catch { return false; } };
     let oficiais = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_OFICIAIS) || 'null') || {}; } catch { return {}; } })();
     const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
     const tipoDoEnfeite = (id) => (/^aura/.test(id) ? 'aura' : /^ultimate/.test(id) ? 'ultimate' : /^moldura/.test(id) ? 'moldura' : null);
@@ -8635,17 +8641,18 @@
       } });
     }
     const secOficiais = document.createElement('section'); secOficiais.dataset.aba = 'oficiais';
-    cfgOrganizada.querySelector('[data-nav]').insertAdjacentHTML('beforeend', '<button type="button" data-tab="oficiais">🔒 Skins oficiais</button>');
+    cfgOrganizada.querySelector('[data-nav]').insertAdjacentHTML('beforeend', '<button type="button" data-tab="oficiais">🔒 Área protegida</button>');
     botoesAbasCfg = [...cfgOrganizada.querySelectorAll('[data-nav] [data-tab]')];
     cfgOrganizada.querySelector('[data-jcfg="nada"]').before(secOficiais);
     function renderOficiais() {
       if (!oficiaisLiberadas()) {
-        secOficiais.innerHTML = `<div class="gp"><h5>🔒 Área protegida</h5><div class="bc-dica">Digite a senha para liberar as skins oficiais do jogo.</div><div class="bc-cf"><input type="password" data-of="senha" placeholder="senha" autocomplete="off" style="flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px"><button type="button" data-of="entrar">Entrar</button></div><div class="bc-dica" data-of="erro" style="color:#e89c9c"></div></div>`;
+        secOficiais.innerHTML = `<div class="gp"><h5>🔒 Área protegida</h5><div class="bc-dica">Digite a senha para liberar as skins oficiais e as imagens do jogo para ver e baixar.</div><div class="bc-cf"><input type="password" data-of="senha" placeholder="senha" autocomplete="off" style="flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px"><button type="button" data-of="entrar">Entrar</button></div><div class="bc-dica" data-of="erro" style="color:#e89c9c"></div></div>`;
         return;
       }
       const sel = (t) => `<div class="bc-cf"><span>${NOMES_OFICIAIS[t]}</span><select data-of-sel="${t}"><option value="">do jogo (o que você usa)</option>${t === 'visual' ? '' : '<option value="nenhum">nenhum</option>'}${OFICIAIS[t].filter((x) => !x[2] || !minhaClasse() || x[2] === minhaClasse()).map(([v, n]) => `<option value="${esc(String(v))}"${String(oficiais[t] || '') === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
       secOficiais.innerHTML = `<div class="gp"><h5>✨ Skins oficiais do jogo</h5><div class="bc-dica">Seu herói aparece com o que você escolher <b>só na sua tela</b> (caça, masmorras, retrato, tela do Herói). Os outros jogadores continuam vendo o herói normal. Nada é comprado nem enviado ao jogo. Se uma skin do bot (🧙 Skins) estiver escolhida, ela aparece no lugar do visual.</div><div class="bc-cf"><span>Usar as skins oficiais</span><input type="checkbox" data-of="ligado"${oficiais.ligado ? ' checked' : ''}></div>${['visual', 'mascote', 'aura', 'ultimate', 'moldura', 'conjunto', 'arma'].map((t) => sel(t)).join('')}</div><div class="bc-acoes"><button type="button" class="bc-link" data-of="limpar">voltar tudo para o do jogo</button><button type="button" class="bc-link" data-of="trancar">🔒 trancar a aba</button></div>`;
       secOficiais.querySelectorAll('[data-of-sel]').forEach((s) => { s.value = String(oficiais[s.dataset.ofSel] || ''); });
+      if (secImagensCfg) secOficiais.appendChild(secImagensCfg); // 🖼️ imagens do jogo (ver e baixar), só com a área liberada
     }
     function mudouOficiais(msg) { salvarOficiais(); renderOficiais(); status(msg); recarregarHeroiNaTela(); }
     function recarregarHeroiNaTela() { // fecha a conexão ao vivo da caça: o jogo reconecta sozinho em ~1 s e recebe o herói inteiro de novo
@@ -8655,8 +8662,10 @@
       const b = e.target.closest('[data-of]'); if (!b) return;
       if (b.dataset.of === 'entrar') {
         const campo = secOficiais.querySelector('[data-of="senha"]');
-        if ((campo.value || '').trim().toLowerCase() === SENHA_OFICIAIS) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '1'); } catch {} renderOficiais(); status('🔓 skins oficiais liberadas'); }
-        else { secOficiais.querySelector('[data-of="erro"]').textContent = 'Senha errada.'; campo.select(); }
+        senhaOficiaisCerta(campo.value).then((ok) => {
+          if (ok) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '2'); } catch {} renderOficiais(); if (abaCfg === 'oficiais') abrirImagens(); status('🔓 área protegida liberada'); }
+          else { secOficiais.querySelector('[data-of="erro"]').textContent = 'Senha errada.'; campo.select(); }
+        });
       } else if (b.dataset.of === 'limpar') { oficiais = { ligado: oficiais.ligado }; mudouOficiais('skins oficiais: tudo como no jogo'); }
       else if (b.dataset.of === 'trancar') { try { localStorage.removeItem(CHAVE_OFICIAIS_OK); } catch {} renderOficiais(); status('🔒 aba das skins oficiais trancada'); recarregarHeroiNaTela(); }
     });
@@ -8781,8 +8790,10 @@
       const d = b.dataset, R = janelaGuarda.raiz;
       if (d.jv === 'entrar') {
         const campo = R.querySelector('[data-jv="senha"]');
-        if ((campo?.value || '').trim().toLowerCase() === SENHA_OFICIAIS) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '1'); } catch {} renderOficiais(); renderImagensJogo(); aplicarImagensJogo(); status('🔓 imagens do jogo liberadas'); }
-        else { const er = R.querySelector('[data-jv="erro"]'); if (er) er.textContent = 'Senha errada.'; campo?.select(); }
+        senhaOficiaisCerta(campo?.value).then((ok) => {
+          if (ok) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '2'); } catch {} renderOficiais(); renderImagensJogo(); aplicarImagensJogo(); status('🔓 imagens do jogo liberadas'); }
+          else { const er = R.querySelector('[data-jv="erro"]'); if (er) er.textContent = 'Senha errada.'; campo?.select(); }
+        });
         return;
       }
       if (d.jv === 'trancar') { try { localStorage.removeItem(CHAVE_OFICIAIS_OK); } catch {} escolhendoImg = null; renderOficiais(); aplicarSkin(); aplicarImagensJogo(); recarregarHeroiNaTela(); status('🔒 imagens do jogo trancadas'); return renderVisualGuarda(true); }
