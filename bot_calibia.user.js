@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.78
+// @version      2.79
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6687,6 +6687,11 @@
         .jg .jg-l.jg-uso{outline:2px solid #6fbf5a}
         .jg .jg-img{width:calc(64 * var(--px));height:calc(64 * var(--px));display:grid;place-items:center;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));position:relative}
         .jg .jg-img img{max-width:88%;max-height:88%;image-rendering:pixelated}
+        .jg [data-jg-vis] .jg-l{padding:calc(6 * var(--px)) calc(8 * var(--px));gap:calc(10 * var(--px))}
+        .jg [data-jg-vis] .jg-img{width:calc(84 * var(--px));height:calc(84 * var(--px))}
+        .jg [data-jg-vis] .jg-img img{width:92%;height:92%;max-width:none;max-height:none;object-fit:contain}
+        .jg [data-jg-vis] .jg-bt{display:grid;grid-auto-rows:1fr;gap:calc(4 * var(--px));min-width:calc(118 * var(--px))}
+        .jg [data-jg-vis] .jg-bt .botao{font-size:calc(20 * var(--px));line-height:1.15;min-height:0;height:auto;padding:calc(5 * var(--px)) calc(10 * var(--px));width:100%;box-sizing:border-box}
         .jg .jg-img b{position:absolute;right:2px;bottom:0;font-size:calc(22 * var(--px));text-shadow:0 1px 2px #000,0 0 3px #000}
         .jg .jg-t{display:grid;gap:calc(3 * var(--px));min-width:0;font-size:calc(26 * var(--px))}
         .jg .jg-t small{font-size:calc(22 * var(--px));opacity:.75}
@@ -7723,8 +7728,12 @@
       status(id ? `${LUGARES_JOIA[lugar]} na sua tela: ${defJogo(id)?.nome || id}` : `${LUGARES_JOIA[lugar]}: volta a mostrar o equipado de verdade`);
     }
     // 🎭 conjuntos: o visual inteiro (skin + anel, amuleto e acessórios) salvo com um nome, para trocar com um clique
-    const visualAtual = () => ({ skin: CONFIG.skinHeroi || 'original', joias: { ...(CONFIG.joiasVisuais || {}) } });
-    const mesmoVisual = (a, b) => a.skin === b.skin && JSON.stringify(Object.entries(a.joias || {}).sort()) === JSON.stringify(Object.entries(b.joias || {}).sort());
+    // com as imagens do jogo liberadas, o conjunto guarda também o herói, o mascote e as peças trocados (e para que lado olham)
+    const imagensDoConjunto = () => { try { return oficiaisLiberadas() ? JSON.parse(JSON.stringify(oficiais.imagens || {})) : undefined; } catch { return undefined; } };
+    const ordenado = (o) => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+    const visualAtual = () => { const v = { skin: CONFIG.skinHeroi || 'original', joias: { ...(CONFIG.joiasVisuais || {}) } }, im = imagensDoConjunto(); if (im) v.imagens = im; return v; };
+    const mesmoVisual = (a, b) => a.skin === b.skin && JSON.stringify(Object.entries(a.joias || {}).sort()) === JSON.stringify(Object.entries(b.joias || {}).sort())
+      && (!a.imagens || !b.imagens || ordenado(a.imagens) === ordenado(b.imagens));
     function salvarConjuntos(l) {
       CONFIG.conjuntosVisuais = l;
       if (l.length) configSalva.conjuntosVisuais = l; else delete configSalva.conjuntosVisuais;
@@ -7741,17 +7750,25 @@
       const sk = c.skin === 'original' || skins.some((s) => s.id === c.skin) ? c.skin : 'original';
       CONFIG.joiasVisuais = { ...(c.joias || {}) };
       if (Object.keys(CONFIG.joiasVisuais).length) configSalva.joiasVisuais = CONFIG.joiasVisuais; else delete configSalva.joiasVisuais;
+      let trocouMascote = false, semSenha = false;
+      if (c.imagens) { // as imagens do jogo do conjunto (só com a senha liberada; os conjuntos antigos não têm e não mexem nelas)
+        if (oficiaisLiberadas()) { trocouMascote = (oficiais.imagens?.mascote || '') !== (c.imagens.mascote || ''); oficiais.imagens = JSON.parse(JSON.stringify(c.imagens)); salvarOficiais(); escolhendoImg = null; }
+        else semSenha = Object.keys(c.imagens).length > 0;
+      }
       aplicarJoiasVisuais(); escolherSkin(sk); // escolherSkin salva, aplica e redesenha a janela
-      status(`🎭 conjunto «${c.nome}»${sk !== c.skin ? ' (a skin dele não existe mais: ficou a original)' : ''}`);
+      if (c.imagens && !semSenha) { aplicarImagensJogo(); aplicarPet(); atualizarAtalhoSkins(); if (trocouMascote) recarregarHeroiNaTela(); renderVisualGuarda(true); }
+      status(`🎭 conjunto «${c.nome}»${sk !== c.skin ? ' (a skin dele não existe mais: ficou a original)' : ''}${semSenha ? ' (as imagens do jogo dele pedem a senha)' : ''}`);
     }
     function apagarConjunto(i) { const l = [...(CONFIG.conjuntosVisuais || [])], [c] = l.splice(i, 1); if (c) { salvarConjuntos(l); status(`🎭 conjunto «${c.nome}» apagado`); } }
     function htmlConjuntos() {
       const l = CONFIG.conjuntosVisuais || [], agora = visualAtual();
-      const resumo = (c) => [c.skin === 'original' ? 'herói original' : (skins.find((s) => s.id === c.skin)?.nome || c.skin), ...Object.entries(c.joias || {}).map(([lg, id]) => `${LUGARES_JOIA[lg] || lg}: ${defJogo(id)?.nome || id}`)].join(' · ');
+      const resumo = (c) => [c.skin === 'original' ? 'herói original' : (skins.find((s) => s.id === c.skin)?.nome || c.skin),
+        ...(c.imagens ? (() => { try { return ALVOS_IMG.map(([k, n]) => { const src = k === 'heroi' || k === 'mascote' ? c.imagens[k] : c.imagens.pecas?.[k]; return src ? `${n}: ${nomeImg(src)}` : ''; }).filter(Boolean); } catch { return []; } })() : []),
+        ...Object.entries(c.joias || {}).map(([lg, id]) => `${LUGARES_JOIA[lg] || lg}: ${defJogo(id)?.nome || id}`)].join(' · ');
       return `<div class="tit" style="margin-top:8px">🎭 Conjuntos · só na sua tela</div><div class="cjs">`
         + l.map((c, i) => `<span class="cj${mesmoVisual(c, agora) ? ' on' : ''}" title="${esc(resumo(c))}"><button type="button" data-cj-usar="${i}">${esc(c.nome)}</button><button type="button" class="ap" data-cj-apagar="${i}" title="Apagar este conjunto">✕</button></span>`).join('')
-        + `</div><div class="cjn"><input data-js="nomecj" maxlength="30" placeholder="nome do conjunto"><button type="button" data-js="salvarcj" title="Guarda a skin e o anel, amuleto e acessórios escolhidos agora">💾 Salvar o visual atual</button></div>`
-        + `<div class="st" style="margin-top:4px">${l.length ? 'Clique num conjunto para vestir tudo de uma vez.' : 'Escolha a skin e as joias abaixo e salve com um nome para trocar depois com um clique.'}</div>`;
+        + `</div><div class="cjn"><input data-js="nomecj" maxlength="30" placeholder="nome do conjunto"><button type="button" data-js="salvarcj" title="Guarda tudo o que está na sua tela agora: a skin, as imagens do jogo no herói, no mascote e nas peças, e o anel, o amuleto e os acessórios">💾 Salvar o visual atual</button></div>`
+        + `<div class="st" style="margin-top:4px">${l.length ? 'Clique num conjunto para vestir tudo de uma vez.' : 'Escolha a skin, as imagens do jogo e as joias e salve com um nome para trocar tudo depois com um clique.'}</div>`;
     }
     function slotsDeJoia() { // na tela do Herói: o anel é o último lugar da 1ª coluna, o amuleto o primeiro da 2ª, e os 4 extras em volta do boneco
       const pe = $$('.painel-equipamento').find((x) => !x.closest('[id^="bot-calibia"]'));
