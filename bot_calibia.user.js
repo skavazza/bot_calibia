@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.75
+// @version      2.76
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6697,7 +6697,7 @@
         .jg .jv-pick{border:2px solid #ffd36b;border-radius:calc(10 * var(--px));padding:calc(8 * var(--px));margin-bottom:calc(10 * var(--px));background:#0005}
         .jg .jv-topo{display:flex;justify-content:space-between;align-items:center;gap:calc(8 * var(--px));font-size:calc(26 * var(--px));margin-bottom:calc(6 * var(--px))}
         .jg .jv-pick input[type=search],.jg .jv-senha input{width:100%;box-sizing:border-box;font:inherit;font-size:calc(24 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));padding:calc(4 * var(--px)) calc(8 * var(--px));margin:calc(6 * var(--px)) 0}
-        .jg .jv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(120 * var(--px)),1fr));gap:calc(6 * var(--px));max-height:calc(640 * var(--px));overflow:auto;overscroll-behavior:contain}
+        .jg .jv-ficha .fc{display:flex;gap:6px}.jg .jv-ficha .fc .ld{flex:1;min-width:0;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 7px;font-size:calc(22 * var(--px))}.jg .jv-ficha .fc .ld.este{border-color:#ffb347aa}.jg .jv-ficha .fc .rt{font-size:calc(20 * var(--px));opacity:.65;margin:2px 0 3px}.jg .jv-ficha .fc .ld.este>.rt:first-child{color:#ffb347;opacity:1}.jg .jv-ficha .fc .ti{display:flex;align-items:center;gap:6px;font-weight:700;color:#ffd36b;margin-bottom:4px}.jg .jv-ficha .fc .ti img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;background:#2a2118;border-radius:5px;flex:none}.jg .jv-ficha .fc table{width:100%;border-collapse:collapse}.jg .jv-ficha .fc td{padding:1px 2px;vertical-align:top}.jg .jv-ficha .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}.jg .jv-ficha .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}.jg .jv-ficha .fc tr.perde{opacity:.55}.jg .jv-ficha .fc small{opacity:.6;font-size:calc(20 * var(--px))}.jg .jv-ficha .fc .mais{color:#7dff9a;font-weight:700}.jg .jv-ficha .fc .menos{color:#ff8a8a;font-weight:700}.jg .jv-ficha .fc .ok{color:#7dff9a}.jg .jv-ficha .fc .no{color:#ff8a8a}.jg .jv-ficha .fc .tx2{opacity:.8;margin-top:2px}.jg .jv-ficha .fc .tx2.av{color:#ffcf7a}.jg .jv-ficha .fc .pd{margin-top:3px}.jg .jv-ficha .fc .pd b{color:#ffb347}.jg .jv-ficha .fc .pd small{display:block}.jg .jv-ficha .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.jg .jv-ficha .fc .sl span{font-size:calc(20 * var(--px));background:#3a2c1a;border-radius:4px;padding:0 4px}.jg .jv-ficha{grid-column:1/-1;font-size:calc(22 * var(--px));line-height:1.35}.jg .jv-ficha .tp{display:flex;align-items:center;gap:calc(10 * var(--px));margin-bottom:calc(8 * var(--px))}.jg .jv-ficha .tp img{width:calc(80 * var(--px));height:calc(80 * var(--px));object-fit:contain;image-rendering:pixelated;background:radial-gradient(#4a3a26,#1a140e);border-radius:calc(10 * var(--px));flex:none}.jg .jv-ficha .tp b{display:block;color:#ffd36b;font-size:calc(26 * var(--px))}.jg .jv-ficha .tp small{opacity:.75}.jg .jv-ficha .vd{display:inline-block;margin:calc(4 * var(--px)) 0;font-weight:700}.jg .jv-ficha .vd.me{color:#7dff9a}.jg .jv-ficha .vd.pi,.jg .jv-ficha .vd.cl{color:#ff8a8a}.jg .jv-ficha .vd.ig{color:#ffd36b}.jg .jv-ficha .bts{display:flex;gap:calc(8 * var(--px));margin-top:calc(10 * var(--px))}.jg .jv-ficha .bts .botao{flex:1}.jg .jv-it .lj{position:absolute;top:calc(4 * var(--px));right:calc(4 * var(--px));font-size:calc(18 * var(--px));line-height:1;background:#0008;border-radius:calc(5 * var(--px));padding:calc(2 * var(--px))}.jg .jv-it{position:relative}.jg .jv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(120 * var(--px)),1fr));gap:calc(6 * var(--px));max-height:calc(640 * var(--px));overflow:auto;overscroll-behavior:contain}
         .jg .jv-it{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;font-size:calc(19 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));padding:calc(4 * var(--px));min-width:0}
         .jg .jv-it:hover{border-color:#ffd36b}.jg .jv-it img{width:100%;height:calc(84 * var(--px));object-fit:contain;image-rendering:pixelated}
         .jg .jv-it span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6741,12 +6741,12 @@
       let t = 0, w0 = raiz.offsetWidth;
       if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
       raiz.addEventListener('change', (e) => { const cx = e.target.closest('[data-jg-auto]'); if (cx) marcarColecaoAuto(cx.dataset.jgAuto, cx.checked); });
-      raiz.addEventListener('input', (e) => { if (e.target.matches?.('[data-jv="busca"]')) { buscaImg = e.target.value; renderGradeImg(); } });
+      raiz.addEventListener('input', (e) => { if (e.target.matches?.('[data-jv="busca"]')) { buscaImg = e.target.value; fichaImg = null; renderGradeImg(); } });
       raiz.addEventListener('toggle', (e) => { if (e.target.matches?.('details[data-jg-sec="skins"]')) skinsSecAberta = e.target.open; }, true);
       raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('[data-jv="senha"]')) raiz.querySelector('[data-jv="entrar"]')?.click(); });
       raiz.addEventListener('error', (e) => { if (e.target.closest?.('.jv-it')) e.target.closest('.jv-it').remove(); }, true); // imagem que o jogo não tem: some da grade
       raiz.addEventListener('click', (e) => {
-        const jv = e.target.closest('[data-jv],[data-jv-alvo],[data-jv-tirar],[data-jv-virar],[data-jv-cat],[data-jv-img]');
+        const jv = e.target.closest('[data-jv],[data-jv-alvo],[data-jv-tirar],[data-jv-virar],[data-jv-cat],[data-jv-img],[data-jv-ficha]');
         if (jv && !jv.matches('input')) return cliqueImagensJogo(jv);
         const b = e.target.closest('[data-jg],[data-jg-aba],[data-jg-mesa]');
         if (!b || b.disabled) return;
@@ -8686,7 +8686,7 @@
     const CATS_IMG = [['monstros', 'Monstros'], ['npcs', 'Personagens'], ['herois', 'Heróis'], ['itens', 'Itens']];
     const ROTULO_LUGAR = { Arma: 'arma', 'Cabeça': 'cabeca', Armadura: 'armadura', Pernas: 'pernas', 'Calça': 'pernas', Botas: 'pes', 'Pés': 'pes' };
     const ROTULOS_JOIA = new Set(['Anel', 'Colar', 'Amuleto', 'Brincos', 'Talismã', 'Bracelete', 'Cinto']);
-    let catalogoImg = null, lendoCatImg = false, escolhendoImg = null, catImg = 'monstros', buscaImg = '';
+    let catalogoImg = null, lendoCatImg = false, escolhendoImg = null, catImg = 'monstros', buscaImg = '', fichaImg = null; // fichaImg: o item aberto com os atributos
     function imagemJogo(k) {
       try {
         if (!oficiaisLiberadas()) return null;
@@ -8720,7 +8720,7 @@
         for (const [k, d] of Object.entries(fichaJogo?.R || {})) {
           if (!d || d.base || d.melhoria || /-(selado|tom)$/.test(k)) continue;
           const src = imgItemJogo(k).replace(location.origin, ''); if (vi.has(src)) continue;
-          vi.add(src); itens.push({ src, nome: d.nome || k, slot: d.slot || d.aparencia?.lugar || null });
+          vi.add(src); itens.push({ src, nome: d.nome || k, slot: d.slot || d.aparencia?.lugar || null, id: k });
         }
         const herois = [];
         for (const c of ['guerreiro', 'arqueiro', 'mago']) for (const s of ['masculino', 'feminino']) for (const [v, n] of OFICIAIS.visual) herois.push({ src: `/assets/herois/${c}-${s}-${v}.webp`, nome: `${NOME_CLASSE[c]} ${s === 'masculino' ? '♂' : '♀'} · ${n}` });
@@ -8737,12 +8737,19 @@
     const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     function htmlGradeImg() {
       if (!catalogoImg) { lerCatalogoImg(); return '<div class="jv-mais">lendo as imagens do jogo…</div>'; }
+      if (fichaImg) { // a ficha completa do item, como o jogo mostra, com o botão de usar a imagem
+        const x = (catalogoImg.itens || []).find((i) => i.id === fichaImg), def = fichaJogo?.R?.[fichaImg], p = estadoJogo?.personagem || null;
+        if (x) return `<div class="jv-ficha"><div class="tp"><img src="${location.origin}${esc(x.src)}" alt=""><div><b>${esc(x.nome)}</b><small>${esc(Object.fromEntries(ALVOS_IMG)[x.slot] || (x.slot ? x.slot[0].toUpperCase() + x.slot.slice(1).replace(/-/g, ' ') : 'Item'))} · nível ${fmt(def?.nivel ?? 1)}</small></div></div>`
+          + (fichaMercado(fichaImg, p) || '<div class="jv-mais">sem atributos para mostrar</div>')
+          + `<div class="bts"><button type="button" class="botao" data-jv-img="${esc(x.src)}">Usar esta imagem</button><button type="button" class="botao botao--secundario" data-jv="voltarficha">Voltar</button></div></div>`;
+        fichaImg = null;
+      }
       let l = catalogoImg[catImg] || [];
       if (catImg === 'itens' && escolhendoImg && escolhendoImg !== 'heroi' && escolhendoImg !== 'mascote') l = [...l.filter((x) => x.slot === escolhendoImg), ...l.filter((x) => x.slot !== escolhendoImg)]; // as do lugar primeiro
       const b = semAcento(buscaImg).trim();
       if (b) l = l.filter((x) => semAcento(x.nome).includes(b) || x.src.includes(b));
       const MAX = 120;
-      return l.slice(0, MAX).map((x) => `<button type="button" class="jv-it" data-jv-img="${esc(x.src)}" title="${esc(x.nome)}"><img loading="lazy" src="${location.origin}${esc(x.src)}" alt=""><span>${esc(x.nome)}</span></button>`).join('')
+      return l.slice(0, MAX).map((x) => `<button type="button" class="jv-it" ${x.id ? `data-jv-ficha="${esc(x.id)}" title="${esc(x.nome)}: toque para ver os atributos"` : `data-jv-img="${esc(x.src)}" title="${esc(x.nome)}"`}>${x.id ? '<i class="lj">🔍</i>' : ''}<img loading="lazy" src="${location.origin}${esc(x.src)}" alt=""><span>${esc(x.nome)}</span></button>`).join('')
         + (l.length > MAX ? `<div class="jv-mais">mostrando ${MAX} de ${fmt(l.length)}: procure pelo nome</div>` : l.length ? '' : '<div class="jv-mais">nada com esse nome</div>');
     }
     function renderGradeImg() {
@@ -8797,7 +8804,9 @@
         return;
       }
       if (d.jv === 'trancar') { try { localStorage.removeItem(CHAVE_OFICIAIS_OK); } catch {} escolhendoImg = null; renderOficiais(); aplicarSkin(); aplicarImagensJogo(); recarregarHeroiNaTela(); status('🔒 imagens do jogo trancadas'); return renderVisualGuarda(true); }
-      if (d.jv === 'fecharpick') { escolhendoImg = null; return renderImagensJogo(); }
+      if (d.jv === 'fecharpick') { escolhendoImg = null; fichaImg = null; return renderImagensJogo(); }
+      if (d.jvFicha) { fichaImg = d.jvFicha; renderGradeImg(); R.querySelector('[data-jv="grade"]')?.scrollTo(0, 0); return; }
+      if (d.jv === 'voltarficha') { fichaImg = null; return renderGradeImg(); }
       if (d.jvAlvo) {
         escolhendoImg = d.jvAlvo; catImg = d.jvAlvo === 'heroi' || d.jvAlvo === 'mascote' ? 'monstros' : 'itens'; buscaImg = '';
         renderImagensJogo(); R.querySelector('.jv-pick')?.scrollIntoView({ block: 'nearest' }); return;
@@ -8808,7 +8817,7 @@
         im.virar = { ...(im.virar || {}), [k]: !virarImg(k) }; oficiais.imagens = im; salvarOficiais();
         aplicarSkin(); aplicarPet(); status(`🖼️ ${k === 'heroi' ? 'Herói' : 'Mascote'} virado para o outro lado`); return;
       }
-      if (d.jvCat) { catImg = d.jvCat; R.querySelectorAll('[data-jv-cat]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.jvCat === catImg))); return renderGradeImg(); }
+      if (d.jvCat) { catImg = d.jvCat; fichaImg = null; R.querySelectorAll('[data-jv-cat]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.jvCat === catImg))); return renderGradeImg(); }
       if (d.jvImg) return mudarImg(escolhendoImg, d.jvImg);
     }
     let estiloPet = null;
