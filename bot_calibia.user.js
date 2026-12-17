@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.71
+// @version      2.72
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6003,7 +6003,7 @@
       raiz.style.maxHeight = Math.max(180, Math.min(alto * 0.94, alto - raiz.offsetTop - 8)) + 'px';
     }
     if (window.__botCalibiaCaber) { removeEventListener('resize', window.__botCalibiaCaber); window.visualViewport?.removeEventListener('resize', window.__botCalibiaCaber); }
-    window.__botCalibiaCaber = () => ['bot-calibia-janela-tom', 'bot-calibia-janela-anciao', 'bot-calibia-janela-guarda'].forEach((id) => caberNaTela(document.getElementById(id)));
+    window.__botCalibiaCaber = () => ['bot-calibia-janela-tom', 'bot-calibia-janela-anciao', 'bot-calibia-janela-guarda', 'bot-calibia-janela-batalhas'].forEach((id) => caberNaTela(document.getElementById(id)));
     addEventListener('resize', window.__botCalibiaCaber); window.visualViewport?.addEventListener('resize', window.__botCalibiaCaber);
     const HTML_JANELA_ANCIAO = `
       <style>
@@ -7090,6 +7090,7 @@
       <style>
         .jb{--px:min(1px,calc(100cqw / 760));font-family:inherit}
         .jb .titulo-tela{position:relative;cursor:move;touch-action:none}
+        .jb .tela__conteudo{height:auto;min-height:0;overflow:visible}.jb .painel--conteudo{overflow:visible;max-height:none;overscroll-behavior:auto}
         .jb .jb-x{position:absolute;right:calc(10 * var(--px));top:50%;transform:translateY(-50%);z-index:2;background:#0008;color:#fff;border:1px solid #8a6a2f;border-radius:6px;font-size:16px;line-height:1;padding:4px 8px;cursor:pointer}
         .jb .jb-abas{display:flex;flex-wrap:wrap;gap:calc(6 * var(--px));margin-bottom:calc(10 * var(--px))}
         .jb .jb-abas .botao{flex:1 1 22%;font-size:calc(24 * var(--px));padding:calc(8 * var(--px)) calc(6 * var(--px))}
