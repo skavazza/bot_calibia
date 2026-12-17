@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.73
+// @version      2.74
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -785,7 +785,7 @@
       }
     }
     // ícones da barra: as caixinhas escrevem no campo escondido data-cfg="iconesOcultos"
-    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', batalhas: 'Batalhas', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', guarda: 'Guarda-roupa', skins: 'Skins', area: 'Área' };
+    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', batalhas: 'Batalhas', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', guarda: 'Guarda-roupa', area: 'Área' };
     function renderIconesBarra() {
       const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [];
       for (const lista of document.querySelectorAll('.bc-icones-lista')) {
@@ -2122,7 +2122,7 @@
       <style>
         .jt{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
         .jt .tela__conteudo{height:auto;min-height:0;overflow:visible}
-        .jt .painel--conteudo{overflow:visible;max-height:none}
+        .jt .painel--conteudo{overflow:visible;max-height:none;padding:calc(14 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px))}
         .jt .titulo-tela{cursor:move;user-select:none}
         .jt .jt-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}
         .jt .jt-x:hover{color:#ffd36b}
@@ -6008,7 +6008,7 @@
     const HTML_JANELA_ANCIAO = `
       <style>
         .ja{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
-        .ja .tela__conteudo{height:auto;min-height:0;overflow:visible}.ja .painel--conteudo{overflow:visible;max-height:none}
+        .ja .tela__conteudo{height:auto;min-height:0;overflow:visible}.ja .painel--conteudo{overflow:visible;max-height:none;padding:calc(14 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px))}
         .ja .titulo-tela{cursor:move;user-select:none}
         .ja .ja-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}.ja .ja-x:hover{color:#ffd36b}
         .ja .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
@@ -6647,7 +6647,7 @@
     const NOMES_LUGAR = { arma: 'Arma', 'mao-secundaria': 'Mão secundária', cabeca: 'Cabeça', armadura: 'Armadura', pernas: 'Pernas', pes: 'Pés' };
     const CLASSES_PLURAL = { guerreiro: 'guerreiros', arqueiro: 'arqueiros', mago: 'magos' };
     const NOME_CLASSE = { guerreiro: 'Guerreiro', arqueiro: 'Arqueiro', mago: 'Mago' };
-    const ABAS_GUARDA = [['mochila', 'Da mochila'], ['andamento', 'Em andamento'], ['decidir', 'Para decidir'], ['guardadas', 'Guardadas']];
+    const ABAS_GUARDA = [['mochila', 'Da mochila'], ['andamento', 'Em andamento'], ['decidir', 'Para decidir'], ['guardadas', 'Guardadas'], ['visual', 'Só na minha tela']];
     let janelaGuarda = null, abaGuarda = 'mochila', dadosGuarda = null, msgGuarda = '', mesaGuarda = null, mexendoGuarda = false, timerGuarda = 0;
     const defJogo = (id) => fichaJogo?.R?.[id];
     const pecaViraAparencia = (b) => { const d = defJogo(b); return !!(d && d.slot && !d.base && !d.lendario && !d.exclusivo && !d.raroDoBau && !d.enfeite && d.tipo !== 'anel' && d.tipo !== 'amuleto' && defJogo('ap-' + b)); };
@@ -6675,7 +6675,7 @@
     const HTML_JANELA_GUARDA = `
       <style>
         .jg{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
-        .jg .tela__conteudo{height:auto;min-height:0;overflow:visible}.jg .painel--conteudo{overflow:visible;max-height:none}
+        .jg .tela__conteudo{height:auto;min-height:0;overflow:visible}.jg .painel--conteudo{overflow:visible;max-height:none;padding:calc(14 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px))}
         .jg .titulo-tela{cursor:move;user-select:none}
         .jg .jg-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}.jg .jg-x:hover{color:#ffd36b}
         .jg .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
@@ -6694,6 +6694,15 @@
         .jg .jg-bt{display:flex;flex-direction:column;gap:calc(4 * var(--px))}
         .jg .jg-bt .botao{font-size:calc(22 * var(--px));padding:calc(6 * var(--px)) calc(12 * var(--px));white-space:nowrap}
         .jg .jg-auto{display:flex;align-items:center;gap:calc(4 * var(--px));font-size:calc(20 * var(--px));cursor:pointer;white-space:nowrap}
+        .jg .jv-pick{border:2px solid #ffd36b;border-radius:calc(10 * var(--px));padding:calc(8 * var(--px));margin-bottom:calc(10 * var(--px));background:#0005}
+        .jg .jv-topo{display:flex;justify-content:space-between;align-items:center;gap:calc(8 * var(--px));font-size:calc(26 * var(--px));margin-bottom:calc(6 * var(--px))}
+        .jg .jv-pick input[type=search],.jg .jv-senha input{width:100%;box-sizing:border-box;font:inherit;font-size:calc(24 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));padding:calc(4 * var(--px)) calc(8 * var(--px));margin:calc(6 * var(--px)) 0}
+        .jg .jv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(120 * var(--px)),1fr));gap:calc(6 * var(--px));max-height:calc(640 * var(--px));overflow:auto;overscroll-behavior:contain}
+        .jg .jv-it{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;font-size:calc(19 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));padding:calc(4 * var(--px));min-width:0}
+        .jg .jv-it:hover{border-color:#ffd36b}.jg .jv-it img{width:100%;height:calc(84 * var(--px));object-fit:contain;image-rendering:pixelated}
+        .jg .jv-it span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .jg .jv-mais{grid-column:1/-1;font-size:calc(20 * var(--px));opacity:.75;text-align:center;padding:calc(4 * var(--px))}
+        .jg [data-jg-skins] .js{background:transparent;padding:0;min-height:0}.jg details.jg-sec{border:1px solid #8a6a2f88;border-radius:calc(10 * var(--px));padding:0 calc(10 * var(--px));margin-top:calc(12 * var(--px));background:#0003}.jg details.jg-sec>summary{cursor:pointer;list-style:none;margin:0;padding:calc(10 * var(--px)) 0}.jg details.jg-sec>summary::-webkit-details-marker{display:none}.jg details.jg-sec>summary::before{content:'▸ '}.jg details.jg-sec[open]>summary::before{content:'▾ '}.jg details.jg-sec[open]{padding-bottom:calc(10 * var(--px))}.jg [data-jg-skins] .js > h3{display:none}
         .jg .jg-auto input{width:calc(22 * var(--px));height:calc(22 * var(--px));margin:0;accent-color:#ffd36b}
         .jg .jg-vazio{opacity:.7;text-align:center;padding:calc(20 * var(--px)) 0;font-size:calc(24 * var(--px))}
         .jg .jg-sub{font-size:calc(26 * var(--px));color:#ffd36b;margin:calc(12 * var(--px)) 0 calc(6 * var(--px))}
@@ -6732,13 +6741,19 @@
       let t = 0, w0 = raiz.offsetWidth;
       if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
       raiz.addEventListener('change', (e) => { const cx = e.target.closest('[data-jg-auto]'); if (cx) marcarColecaoAuto(cx.dataset.jgAuto, cx.checked); });
+      raiz.addEventListener('input', (e) => { if (e.target.matches?.('[data-jv="busca"]')) { buscaImg = e.target.value; renderGradeImg(); } });
+      raiz.addEventListener('toggle', (e) => { if (e.target.matches?.('details[data-jg-sec="skins"]')) skinsSecAberta = e.target.open; }, true);
+      raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('[data-jv="senha"]')) raiz.querySelector('[data-jv="entrar"]')?.click(); });
+      raiz.addEventListener('error', (e) => { if (e.target.closest?.('.jv-it')) e.target.closest('.jv-it').remove(); }, true); // imagem que o jogo não tem: some da grade
       raiz.addEventListener('click', (e) => {
+        const jv = e.target.closest('[data-jv],[data-jv-alvo],[data-jv-tirar],[data-jv-virar],[data-jv-cat],[data-jv-img]');
+        if (jv && !jv.matches('input')) return cliqueImagensJogo(jv);
         const b = e.target.closest('[data-jg],[data-jg-aba],[data-jg-mesa]');
         if (!b || b.disabled) return;
         const k = b.dataset.jg;
         if (k === 'fechar') return fecharJanelaGuarda();
         if (k === 'ler') return lerJanelaGuarda(0);
-        if (b.dataset.jgAba) { abaGuarda = b.dataset.jgAba; mesaGuarda = null; msgGuarda = ''; raiz.scrollTop = 0; return renderJanelaGuarda(); }
+        if (b.dataset.jgAba) { if (abaGuarda === 'visual') soltarSkinsEmbutida(); abaGuarda = b.dataset.jgAba; mesaGuarda = null; msgGuarda = ''; escolhendoImg = null; raiz.scrollTop = 0; return renderJanelaGuarda(); }
         if (b.dataset.jgMesa) { // abre a confirmação: tipo|id|extra
           const [tipo, alvo, extra] = b.dataset.jgMesa.split('|');
           mesaGuarda = { tipo, alvo, extra, qtd: tipo === 'entregar' ? +extra || 1 : 1 };
@@ -6758,7 +6773,21 @@
       lerJanelaGuarda(0);
       clearInterval(timerGuarda); timerGuarda = setInterval(() => { if (!mesaGuarda && !mexendoGuarda) lerJanelaGuarda(60000); }, 60000);
     }
-    function fecharJanelaGuarda() { clearInterval(timerGuarda); if (!janelaGuarda) return; janelaGuarda.raiz.remove(); janelaGuarda = null; }
+    function fecharJanelaGuarda() { clearInterval(timerGuarda); soltarSkinsEmbutida(); escolhendoImg = null; if (!janelaGuarda) return; janelaGuarda.raiz.remove(); janelaGuarda = null; }
+    // 🖼️ aba "Só na minha tela": as imagens do jogo (com senha) e, embaixo, as skins, joias e conjuntos (a antiga janela Skins)
+    let contGuarda = {};
+    let skinsSecAberta = false; // a seção "Skins, joias e conjuntos" do Guarda-roupa
+    function renderVisualGuarda(forcar) {
+      if (!janelaGuarda) return;
+      const R = janelaGuarda.raiz, slot = R.querySelector('[data-jg="slot"]');
+      R.querySelector('[data-jg="fala"]').textContent = msgGuarda || 'Só na sua tela: skins e imagens do jogo no herói, no mascote e nas peças.';
+      if (!forcar && slot.querySelector('[data-jg-vis]')) return; // já montada: não apaga a busca nem a rolagem
+      slot.innerHTML = '<div class="jg-abas" role="tablist">' + ABAS_GUARDA.map(([k, n]) => `<button type="button" role="tab" class="jg-aba texto-contornado" aria-selected="${abaGuarda === k}" data-jg-aba="${k}">${n}${k === 'visual' ? ` (${fmt(nVisuais())})` : contGuarda[k] != null ? ` (${fmt(contGuarda[k])})` : ''}</button>`).join('') + '</div>'
+        + '<div data-jg-vis></div><details class="jg-sec" data-jg-sec="skins"' + (skinsSecAberta ? ' open' : '') + '><summary class="jg-sub texto-contornado">Skins, joias e conjuntos</summary><div data-jg-skins></div></details>';
+      renderImagensJogo();
+      montarSkinsEmbutida(slot.querySelector('[data-jg-skins]'));
+    }
+    function soltarSkinsEmbutida() { if (janelaSkins?.embutida) janelaSkins = null; }
     async function abrirItemNoMercado(id) {
       if (!janelaMercado) await abrirJanelaMercado();
       itemAbertoMercado = id; abaMercado = 'itens'; renderJanelaMercado();
@@ -6794,6 +6823,7 @@
       const D = dadosGuarda, p = D?.p, gr = D?.gr;
       q('ouro').textContent = p ? fmt(p.ouro) : '—';
       q('lido').textContent = D ? `lido às ${new Date(D.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+      if (abaGuarda === 'visual') return renderVisualGuarda();
       if (!D) { q('fala').textContent = msgGuarda || 'Abrindo o guarda-roupa…'; slot.innerHTML = ''; return; }
       const entregues = (peca) => gr.colecoes?.find((c) => c.peca === peca)?.entregues ?? 0;
       const mochila = pecasQueViramAparencia(p);
@@ -6801,10 +6831,11 @@
       const naBolsa = Object.entries(p.bolsa || {}).filter(([k, n]) => n > 0 && ehAparencia(k));
       const decidir = [...(gr.daLoja || []).map((x) => ({ de: 'loja', compra: x.id, aparencia: x.aparencia, vendeEm: x.vendeEm, qtd: 1 })), ...naBolsa.map(([k, n]) => ({ de: 'heroi', aparencia: k, qtd: n }))];
       const guardadas = (gr.guardadas || []).filter((a) => aparenciaDaClasse(a, p.classe));
-      const cont = { mochila: mochila.length, andamento: andamento.length, decidir: decidir.reduce((t, x) => t + x.qtd, 0), guardadas: guardadas.length };
+      const cont = { mochila: mochila.length, andamento: andamento.length, decidir: decidir.reduce((t, x) => t + x.qtd, 0), guardadas: guardadas.length, visual: nVisuais() };
+      contGuarda = cont;
       const falas = {
-        mochila: p.nivel < 30 ? 'O Converter abre no nível 30. Peças iguais que sobram viram uma aparência: muda só o visual da peça que você usa.'
-          : mochila.length ? `${mochila.length} ${mochila.length > 1 ? 'peças da mochila viram' : 'peça da mochila vira'} aparência. As cópias vão para a coleção da conta: todos os seus heróis ajudam.` : 'Nenhuma peça da mochila vira aparência agora. O Lendário, os únicos, os anéis e os amuletos não viram.',
+        mochila: p.nivel < 30 ? 'O Converter abre no nível 30: peças iguais que sobram viram aparência.'
+          : mochila.length ? `${mochila.length} ${mochila.length > 1 ? 'peças da mochila viram' : 'peça da mochila vira'} aparência. As cópias vão para a coleção da conta.` : 'Nada na mochila vira aparência agora. Lendários, únicos, anéis e amuletos não viram.',
         andamento: andamento.length ? `${andamento.length} ${andamento.length > 1 ? 'coleções começadas' : 'coleção começada'} na conta. Quando uma completa, a aparência vai para "Para decidir".` : 'Nenhuma coleção começada. Entregue cópias de uma peça na aba Da mochila.',
         decidir: decidir.length ? 'Guarde para usar o visual (para sempre, na conta toda) ou venda no Mercado.' : 'Nada para decidir. As aparências do Converter, do Mercado e da Loja chegam aqui.',
         guardadas: guardadas.length ? `Aparências guardadas para ${CLASSES_PLURAL[p.classe] || 'esta classe'}. Vale na hora, em qualquer lugar, até caçando.` : 'Nenhuma aparência guardada para esta classe ainda.',
@@ -6963,7 +6994,26 @@
     const icBat = (k) => `<img class="jb-ic" src="${location.origin}${IMG_BAT[k]}" alt="">`;
     const POSTURAS_BAT = { defensiva: 'Defensiva', equilibrada: 'Equilibrada', agressiva: 'Agressiva' };
     const ALVOS_ARENA = { fraco: 'o de menos pontos', forte: 'o de mais pontos (vale mais)', nivel: 'o de nível mais baixo' };
-    const ATAQUES_BAT = { golpe: 'Golpe', forte: 'Ataque forte', area: 'Ataque em área' };
+    const ATAQUES_BAT = { golpe: 'Golpe', forte: 'Golpe forte', area: 'Área' };
+    // as magias de ataque de cada classe, na ordem do jogo: [nome, id, mana, nível em que libera]
+    const MAGIAS_BAT = {
+      guerreiro: { golpe: [['Golpe Brutal', 'golpe-brutal', 10, 1], ['Lâmina Furiosa', 'lamina-furiosa', 25, 20], ['Lâmina Trovejante', 'lamina-trovejante', 33, 60], ['Golpe do Titã', 'golpe-do-tita', 43, 100]],
+        forte: [['Quebra-Escudos', 'quebra-escudos', 30, 30], ['Aniquilação', 'aniquilacao', 45, 70], ['Aniquilação Suprema', 'aniquilacao-suprema', 55, 110]],
+        area: [['Redemoinho', 'redemoinho', 20, 10], ['Ciclone de Aço', 'ciclone-de-aco', 33, 40], ['Tempestade de Lâminas', 'tempestade-de-laminas', 48, 80]] },
+      arqueiro: { golpe: [['Lança Etérea', 'lanca-eterea', 13, 1], ['Raio Sagrado', 'raio-sagrado', 13, 20], ['Raio Sagrado Intenso', 'raio-sagrado-intenso', 20, 60], ['Lança Celestial', 'lanca-celestial', 26, 100]],
+        forte: [['Disparo Certeiro', 'disparo-certeiro', 26, 30], ['Flecha do Juízo', 'flecha-do-juizo', 46, 70], ['Julgamento Divino', 'julgamento-divino', 65, 110]],
+        area: [['Chuva de Flechas', 'chuva-de-flechas', 20, 10], ['Caldeira Divina', 'caldeira-divina', 39, 40], ['Fúria dos Céus', 'furia-dos-ceus', 52, 80]] },
+      mago: { golpe: [['Labareda', 'labareda', 23, 1], ['Labareda Intensa', 'labareda-intensa', 27, 20], ['Lança de Fogo', 'lanca-de-fogo', 41, 60], ['Fogo Primordial', 'fogo-primordial', 57, 100]],
+        forte: [['Relâmpago', 'relampago', 38, 30], ['Fúria do Trovão', 'furia-do-trovao', 50, 70], ['Ira dos Céus', 'ira-dos-ceus', 66, 110]],
+        area: [['Onda de Fogo', 'onda-de-fogo', 15, 10], ['Tormenta Arcana', 'tormenta-arcana', 45, 40], ['Núcleo do Inferno', 'nucleo-do-inferno', 60, 80]] },
+    };
+    // cura e ultimate (a ultimate não gasta mana fixa: sai sozinha com 30% da mana, na conta do guerreiro)
+    MAGIAS_BAT.guerreiro.cura = [['Fôlego de Batalha', 'folego-de-batalha', 60, 1], ['Sangue de Ferro', 'sangue-de-ferro', 70, 25], ['Coração Indomável', 'coracao-indomavel', 85, 50], ['Vigor do Titã', 'vigor-do-tita', 105, 90]];
+    MAGIAS_BAT.arqueiro.cura = [['Cura Leve', 'cura-leve', 20, 1], ['Cura Intensa', 'cura-intensa', 35, 25], ['Cura Divina', 'cura-divina', 50, 50], ['Salvação', 'salvacao', 70, 90]];
+    MAGIAS_BAT.mago.cura = [['Cura Leve', 'cura-leve', 20, 1], ['Cura Intensa', 'cura-intensa', 35, 25], ['Cura Máxima', 'cura-maxima', 50, 50], ['Renascer', 'renascer', 70, 90]];
+    for (const [cl, nome, id] of [['guerreiro', 'Fúria do Titã', 'furia-do-tita'], ['arqueiro', 'Sentença', 'sentenca'], ['mago', 'Ruína Arcana', 'ruina-arcana']])
+      MAGIAS_BAT[cl].ultimate = [35, 65, 95, 120].map((nv, i) => [`${nome} ${'I'.repeat(i + 1).replace('IIII', 'IV')}`, `${id}-${i + 1}`, 0, nv]);
+    const MANA_CLASSE_BAT = { guerreiro: 5, arqueiro: 15, mago: 30 };
     const batLigada = () => batalhas.arena || batalhas.arenaInscrever || batalhas.abismo || batalhas.mundoSala || batalhas.mundoPreparo;
     function logBat(txt) { batalhas.log.unshift({ em: Date.now(), txt }); batalhas.log.length = Math.min(batalhas.log.length, 30); persistir(); status(txt); }
     async function apiBat(metodo, caminho, corpo) {
@@ -7114,6 +7164,17 @@
         .jb .jb-acoes{display:flex;flex-wrap:wrap;gap:calc(8 * var(--px));margin-top:calc(12 * var(--px))}.jb .jb-acoes .botao{flex:1 1 40%;font-size:calc(26 * var(--px))}
         .jb .jb-ad{display:flex;justify-content:space-between;gap:calc(8 * var(--px));font-size:calc(24 * var(--px));padding:calc(6 * var(--px)) calc(12 * var(--px));border-radius:calc(8 * var(--px));background:#0003;margin-bottom:calc(4 * var(--px))}
         .jb .jb-ad.alvo{color:#ffd36b;outline:2px solid #ffd36b88}
+        .jb .jb-mag-t{display:flex;align-items:center;gap:calc(12 * var(--px));min-width:0}.jb .jb-mag-t > span{display:grid;gap:calc(2 * var(--px));min-width:0}
+        .jb .jb-mag-t b{font-size:calc(30 * var(--px))}.jb .jb-mag-t small{color:#ffd36b;opacity:.9}.jb .jb-mag-t select{margin-top:calc(4 * var(--px))}
+        .jb .jb-mag-ic{width:calc(72 * var(--px));height:calc(72 * var(--px));image-rendering:pixelated;border:2px solid #5a4526;border-radius:calc(8 * var(--px));background:#2a2118;flex:none}
+        .jb .jb-mag-t small.jb-mag-lim{color:#f4efe6;opacity:.75;display:flex;align-items:center;gap:calc(6 * var(--px));flex-wrap:wrap}
+        .jb .jb-mag.trava{opacity:.55}.jb .jb-mag.trava .jb-mag-ic{filter:grayscale(1)}
+        .jb .jb-chave{position:relative;display:inline-block;width:calc(72 * var(--px));height:calc(38 * var(--px));flex:none;cursor:pointer}
+        .jb .jb-l .jb-chave input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+        .jb .jb-chave i{position:absolute;inset:0;border-radius:999px;background:#4a3f35;border:2px solid #2a2118;transition:background .15s;pointer-events:none}
+        .jb .jb-chave i::after{content:'';position:absolute;top:calc(3 * var(--px));left:calc(4 * var(--px));width:calc(28 * var(--px));height:calc(28 * var(--px));border-radius:50%;background:#e8e2d6;transition:left .15s}
+        .jb .jb-chave input:checked + i{background:#3fae3a}.jb .jb-chave input:checked + i::after{left:calc(38 * var(--px))}
+        .jb .jb-chave input:disabled + i{opacity:.5}
         .jb .jb-log{font-size:calc(22 * var(--px));opacity:.85;padding:calc(4 * var(--px)) calc(12 * var(--px))}
       </style>
       <div class="jb"><main class="tela__conteudo tela__conteudo--paineis">
@@ -7129,11 +7190,29 @@
       const pocao = (k, nome, lim) => { if (!c[k]) return; h += `<div class="jb-l"><span>${c[k].item ? `<img class="jb-ic" src="${location.origin}/assets/itens/${esc(c[k].item)}.webp" alt="" style="vertical-align:middle"> ` : ''}${nome}<small>bebe quando ${lim === 'limiarHp' ? 'a vida' : 'a mana'} fica abaixo de</small></span><span>${num(`config.${k}.${lim}`, c[k][lim])}% ${chk(`config.${k}.ativo`, c[k].ativo)}</span></div>`; };
       pocao('pocaoVida', 'Poção de vida', 'limiarHp'); pocao('pocaoForteVida', 'Poção forte de vida', 'limiarHp');
       pocao('pocaoMana', 'Poção de mana', 'limiarMana'); pocao('pocaoForteMana', 'Poção forte de mana', 'limiarMana');
-      if (c.cura) h += `<div class="jb-l"><span>✨ Cura<small>usa a magia de cura quando a vida fica abaixo de</small></span><span>${num('config.cura.limiarHp', c.cura.limiarHp)}% ${chk('config.cura.ativo', c.cura.ativo)}</span></div>`;
-      for (const [n, at] of (c.ataques || []).entries()) h += `<div class="jb-l"><span>⚔️ ${ATAQUES_BAT[at.linha] || at.linha}<small>magia de ataque</small></span>${chk(`config.ataques.${n}.ativo`, at.ativo)}</div>`;
-      if (c.ultimate) h += `<div class="jb-l"><span>💥 Ultimate</span>${chk('config.ultimate.ativo', c.ultimate.ativo)}</div>`;
+      // cartão de uma magia, como na Automação do jogo: imagem, nome, mana, cadeado e a chave
+      const pM = infoBat.p, sabeM = new Set(pM?.magias || []), clsM = String(pM?.classe || '').toLowerCase();
+      const cartaoMagia = (linha, rotulo, path, ativo, extra = '') => {
+        const todas = MAGIAS_BAT[clsM]?.[linha] || [], minhas = todas.filter((m) => sabeM.has(m[1]));
+        const usa = linha === 'ultimate' ? minhas.at(-1) : minhas.find((m) => m[1] === c.estagios?.[linha]) || minhas.at(-1), m = usa || todas[0];
+        const trava = !usa && m, nvOk = m && (+pM?.nivel || 0) >= m[3];
+        const mana = linha === 'ultimate' ? `Sai sozinha · ${Math.floor((+pM?.manaMax || 0) * 0.3 * 5 / (MANA_CLASSE_BAT[clsM] || 5))} de mana` : m ? `${m[2]} de mana` : '';
+        const qual = linha !== 'ultimate' && minhas.length > 1 ? `<select data-jb-c="config.estagios.${linha}">${minhas.map((x) => `<option value="${x[1]}"${x === usa ? ' selected' : ''}>${esc(x[0])} · ${x[2]} de mana</option>`).join('')}</select>` : '';
+        return `<div class="jb-l jb-mag${trava ? ' trava' : ''}"><span class="jb-mag-t">${m ? `<img class="jb-mag-ic" src="${location.origin}/assets/magias/${m[1]}.webp" alt="">` : ''}<span><small>${rotulo}</small><b>${m ? esc(m[0]) : rotulo}</b>`
+          + `<small>${trava ? (nvOk ? '🔒 aprenda no Ancião, na Cidade' : `🔒 libera no nível ${m[3]}, no Ancião`) : mana}</small>${trava ? '' : extra}${qual}</span></span>`
+          + `<label class="jb-chave"><input type="checkbox"${path && !trava ? ` data-jb-c="${path}"` : ''}${ativo && !trava ? ' checked' : ''}${trava || !path ? ' disabled' : ''}><i></i></label></div>`;
+      };
+      if (c.cura) h += '<div class="jb-sub">Cura</div>' + cartaoMagia('cura', 'Cura', 'config.cura.ativo', c.cura.ativo,
+        `<small class="jb-mag-lim">usa quando a vida fica abaixo de ${num('config.cura.limiarHp', c.cura.limiarHp)}%</small>`);
+      if (c.ataques?.length) h += '<div class="jb-sub">Quais ataques usar</div><p class="jb-nota">Ligue os que quiser: o jogo escolhe a ordem.</p>';
+      for (const [n, at] of (c.ataques || []).entries()) h += cartaoMagia(at.linha, ATAQUES_BAT[at.linha] || at.linha, `config.ataques.${n}.ativo`, at.ativo);
+      h += cartaoMagia('ultimate', 'Ultimate', 'config.ultimate.ativo', c.ultimate?.ativo)
+        .replace('</span></span><label', `${(infoBat.p?.magias || []).some((x) => /^(furia-do-tita|sentenca|ruina-arcana)-\d$/.test(x)) ? '<small class="jb-mag-lim">Com 2 ou mais monstros com bastante vida; na masmorra e no Abismo, no chefe.</small>' : ''}</span></span><label`);
       if (c.manaMinima) h += `<div class="jb-l"><span>🔒 Mana mínima<small>abaixo disto, só o ataque básico (guarda mana para a cura)</small></span><span>${num('config.manaMinima.valor', c.manaMinima.valor, 100000)} ${chk('config.manaMinima.ativo', c.manaMinima.ativo)}</span></div>`;
-      if (aj.kit) h += `<div class="jb-sub">🎒 Kit (frascos levados para a luta)</div><div class="jb-l"><span>Frascos de vida</span>${num('kit.vida', aj.kit.vida, 1000)}</div><div class="jb-l"><span>Frascos de mana</span>${num('kit.mana', aj.kit.mana, 1000)}</div>`
+      // os frascos de cada luta, com a imagem do jogo: Arena (grandes), Abismo (espectrais) e Chefe do Mundo (do mundo)
+      const FRASCOS = { arena: ['pocao-grande-de-vida', 'pocao-grande-de-mana'], abismo: ['frasco-espectral-vida', 'frasco-espectral-mana'], mundo: ['pocao-de-vida-do-mundo', 'pocao-de-mana-do-mundo'] }[ctx];
+      const icF = (i) => FRASCOS ? `<img class="jb-ic" src="${location.origin}/assets/itens/${FRASCOS[i]}.webp" alt="" style="vertical-align:middle"> ` : '';
+      if (aj.kit) h += `<div class="jb-sub">${FRASCOS ? `<img class="jb-ic" src="${location.origin}/assets/itens/${FRASCOS[0]}.webp" alt="" style="vertical-align:middle"> ` : '🎒 '}Kit (frascos levados para a luta)</div><div class="jb-l"><span>${icF(0)}Frascos de vida</span>${num('kit.vida', aj.kit.vida, 1000)}</div><div class="jb-l"><span>${icF(1)}Frascos de mana</span>${num('kit.mana', aj.kit.mana, 1000)}</div>`
         + (ctx === 'abismo' ? '<p class="jb-nota">No Abismo são 80 frascos divididos entre vida e mana, de 5 em 5.</p>' : '');
       if (aj.postura !== undefined) h += `<div class="jb-l"><span>🛡️ Postura</span><select data-jb-c="postura">${Object.entries(POSTURAS_BAT).map(([k, n]) => `<option value="${k}"${k === aj.postura ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
       const onde = { caca: 'salva no jogo: vale para a caça', desafio: 'salva no jogo: vale para masmorras e chefes do Tom', arena: 'fica no bot: vai junto em cada luta da Arena e na inscrição', abismo: 'fica no bot: vai junto em cada descida', mundo: 'salva no jogo como a preparação da semana' }[ctx];
@@ -7203,7 +7282,7 @@
     function mudarRascunhoBat(path, v) {
       const aj = rascunhoBat[ctxBat]; if (!aj) return;
       const k = path.split('.'); let o = aj;
-      for (const x of k.slice(0, -1)) { if (o[x] == null) return; o = o[x]; }
+      for (const x of k.slice(0, -1)) { if (o[x] == null) { if (x !== 'estagios' && x !== 'ultimate') return; o[x] = {}; } o = o[x]; }
       o[k.at(-1)] = v;
     }
     async function salvarAjustesBat() {
@@ -7547,6 +7626,7 @@
     carregarSkins();
     let baseHeroi = '';
     function skinEscolhida() {
+      const ij = imagemJogo('heroi'); if (ij) return { id: 'jogo', nome: 'Imagem do jogo', corpo: location.origin + ij, virar: virarImg('heroi') };
       let v = CONFIG.skinHeroi;
         if (v === 'original' || v === 'auto') return null; // 'auto' era o padrão antigo
         return skins.find((s) => s.id === v) || null;
@@ -7574,11 +7654,12 @@
         if (!nova) { if (!atual.includes('/assets/herois/') && i.dataset.bcSrc) { i.src = i.dataset.bcSrc; delete i.dataset.bcSrc; i.style.transform = ''; } continue; }
         if (atual !== nova) { i.src = nova; i.style.objectFit = 'contain'; }
         const k = nova === corpo && +sk.escala > 0 ? +sk.escala : 1; // skins com efeitos/círculo: aumenta para o herói ficar do tamanho do original
-        const tr = k !== 1 ? `scale(${k})` : '';
+        const tr = [k !== 1 ? `scale(${k})` : '', sk.virar ? 'scaleX(-1)' : ''].filter(Boolean).join(' '); // imagem do jogo virada para o outro lado: espelha
         if (i.style.transform !== tr) { i.style.transform = tr; i.style.transformOrigin = '50% 100%'; }
       }
     }
     const atalhoSkins = fazAtalho('bot-calibia-skins', 'Skins do herói (arraste para mudar de lugar)', 'posSkins', [() => innerWidth - 80, () => innerHeight - 670], () => abrirJanelaSkins());
+    atalhoSkins.style.display = 'none'; // as Skins agora ficam no Guarda-roupa (aba "Só na minha tela")
     function atualizarAtalhoSkins() {
       const s = skinEscolhida();
       const img = s ? urlSkin(s.rosto || s.corpo) : (baseHeroi ? `${location.origin}/assets/herois/${baseHeroi}-rosto.webp` : '');
@@ -7706,12 +7787,24 @@
       }
     }
     let janelaSkins = null, desenhouSkins = '';
-    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}.js .jo{position:relative;border:2px solid #8a6a2f55;border-radius:8px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:4px 2px;text-align:center;font-size:10px;line-height:1.15}.js .jo:hover{border-color:#c9a04a}.js .jo.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .jo img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px}.js .jo .nv{display:block;opacity:.6}.js .jo .nada{height:40px;display:flex;align-items:center;justify-content:center;font-size:20px}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}.js .cjs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.js .cj{display:inline-flex;border:2px solid #8a6a2f88;border-radius:8px;overflow:hidden;background:#1a140e}.js .cj.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .cj button{background:none;border:0;color:#f3e9d2;cursor:pointer;font:600 12px system-ui,sans-serif;padding:4px 8px}.js .cj .ap{padding:4px 6px;opacity:.6;border-left:1px solid #8a6a2f55}.js .cj .ap:hover{opacity:1;color:#ff9d6b}.js .cj button:first-child:hover{color:#ffd36b}.js .cjn{display:flex;gap:6px;margin-top:6px}.js .cjn input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:4px 6px}.js .d{font-size:11px;opacity:.7}.js .fc0{margin:2px 0 6px}.js .fc{display:flex;gap:6px}.js .fc .ld{flex:1;min-width:0;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 7px;font-size:11px}.js .fc .ld.este{border-color:#ffb347aa}.js .fc .rt{font-size:10px;opacity:.65;margin:2px 0 3px}.js .fc .ld.este>.rt:first-child{color:#ffb347;opacity:1}.js .fc .ti{display:flex;align-items:center;gap:6px;font-weight:700;color:#ffd36b;margin-bottom:4px}.js .fc .ti img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;background:#2a2118;border-radius:5px;flex:none}.js .fc table{width:100%;border-collapse:collapse}.js .fc td{padding:1px 2px;vertical-align:top}.js .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}.js .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}.js .fc tr.perde{opacity:.55}.js .fc small{opacity:.6;font-size:10px}.js .fc .mais{color:#7dff9a;font-weight:700}.js .fc .menos{color:#ff8a8a;font-weight:700}.js .fc .ok{color:#7dff9a}.js .fc .no{color:#ff8a8a}.js .fc .tx2{opacity:.8;margin-top:2px}.js .fc .tx2.av{color:#ffcf7a}.js .fc .pd{margin-top:3px}.js .fc .pd b{color:#ffb347}.js .fc .pd small{display:block}.js .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.js .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}.js .jo .lj{position:absolute;top:2px;right:2px;background:#0008;border:0;border-radius:5px;color:#fff;cursor:pointer;font-size:10px;padding:0 3px;line-height:16px}.js .jo .at{display:block;color:#9fe3a5;font-size:9px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.js.vendo>*:not(.pvj):not(h3){display:none!important}.js .pvj{position:static;box-sizing:border-box;padding:2px 0 6px}.js .pvj .tp{display:flex;align-items:center;gap:8px;margin-bottom:6px}.js .pvj .tp img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#4a3a26,#1a140e);border-radius:8px}.js .pvj .tp b{color:#ffd36b;font-size:14px}.js .pvj .tp small{display:block;opacity:.7}.js .pvj .bts{display:flex;gap:8px;justify-content:center;margin-top:10px}.js .pvj .bts button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pvj .usar{background:#c9a04a;color:#2a2118}.js .pvj .volt{background:#3a2c1a;color:#f3e9d2}.js .cjn button{background:#c9a04a;color:#2a2118;border:0;border-radius:6px;font:700 12px system-ui,sans-serif;padding:4px 10px;cursor:pointer;white-space:nowrap}</style>
-    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div data-js="conj"></div><div class="g" data-js="grade"></div><div data-js="joias"></div><div class="st" data-js="rodape"></div></div>`;
-    async function abrirJanelaSkins() {
-      if (janelaSkins) { janelaSkins.win?.focus(); return; }
-      janelaSkins = await criarJanela('bot-calibia-janela-skins', 440, 520, HTML_JANELA_SKINS, () => { janelaSkins = null; });
-      janelaSkins.raiz.addEventListener('click', (e) => {
+    const HTML_JANELA_SKINS = `<style>.js{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.js h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.js .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.js .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.js .sk{position:relative;border:2px solid #8a6a2f55;border-radius:10px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:6px 4px 4px;text-align:center}.js .sk:hover{border-color:#c9a04a}.js .sk.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .sk img{width:100%;height:150px;object-fit:contain;display:block}.js .sk b{display:block;font-size:12px;margin-top:4px}.js .sk .ok{position:absolute;top:4px;right:6px;color:#7fe08a;font-weight:700}.js .st{margin-top:8px;font-size:11px;opacity:.75}.js .orig{height:150px;display:flex;align-items:center;justify-content:center;font-size:40px}.js .tit{grid-column:1/-1;font-size:12px;color:#c9b48a;margin-top:6px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.js .cl{display:block;font-size:10px;opacity:.6}.js .jl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}.js .jo{position:relative;border:2px solid #8a6a2f55;border-radius:8px;background:radial-gradient(#4a3a26,#1a140e);cursor:pointer;padding:4px 2px;text-align:center;font-size:10px;line-height:1.15}.js .jo:hover{border-color:#c9a04a}.js .jo.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .jo img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px}.js .jo .nv{display:block;opacity:.6}.js .jo .nada{height:40px;display:flex;align-items:center;justify-content:center;font-size:20px}.js .lupa{position:absolute;top:4px;left:6px;background:#0008;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:12px;padding:1px 4px}.js .pv{position:absolute;left:0;right:0;top:0;height:100%;box-sizing:border-box;background:#2a2118f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;z-index:2}.js .pv img{max-width:100%;max-height:calc(100% - 90px);min-height:0;object-fit:contain;background:radial-gradient(#4a3a26,#1a140e);border-radius:10px}.js .pv button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pv .usar{background:#c9a04a;color:#2a2118}.js .pv .volt{background:#3a2c1a;color:#f3e9d2}.js .cjs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.js .cj{display:inline-flex;border:2px solid #8a6a2f88;border-radius:8px;overflow:hidden;background:#1a140e}.js .cj.on{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b55}.js .cj button{background:none;border:0;color:#f3e9d2;cursor:pointer;font:600 12px system-ui,sans-serif;padding:4px 8px}.js .cj .ap{padding:4px 6px;opacity:.6;border-left:1px solid #8a6a2f55}.js .cj .ap:hover{opacity:1;color:#ff9d6b}.js .cj button:first-child:hover{color:#ffd36b}.js .cjn{display:flex;gap:6px;margin-top:6px}.js .cjn input{flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;font-size:12px;padding:4px 6px}.js .d{font-size:11px;opacity:.7}.js .fc0{margin:2px 0 6px}.js .fc{display:flex;gap:6px}.js .fc .ld{flex:1;min-width:0;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 7px;font-size:11px}.js .fc .ld.este{border-color:#ffb347aa}.js .fc .rt{font-size:10px;opacity:.65;margin:2px 0 3px}.js .fc .ld.este>.rt:first-child{color:#ffb347;opacity:1}.js .fc .ti{display:flex;align-items:center;gap:6px;font-weight:700;color:#ffd36b;margin-bottom:4px}.js .fc .ti img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;background:#2a2118;border-radius:5px;flex:none}.js .fc table{width:100%;border-collapse:collapse}.js .fc td{padding:1px 2px;vertical-align:top}.js .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}.js .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}.js .fc tr.perde{opacity:.55}.js .fc small{opacity:.6;font-size:10px}.js .fc .mais{color:#7dff9a;font-weight:700}.js .fc .menos{color:#ff8a8a;font-weight:700}.js .fc .ok{color:#7dff9a}.js .fc .no{color:#ff8a8a}.js .fc .tx2{opacity:.8;margin-top:2px}.js .fc .tx2.av{color:#ffcf7a}.js .fc .pd{margin-top:3px}.js .fc .pd b{color:#ffb347}.js .fc .pd small{display:block}.js .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}.js .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}.js .jo .lj{position:absolute;top:2px;right:2px;background:#0008;border:0;border-radius:5px;color:#fff;cursor:pointer;font-size:10px;padding:0 3px;line-height:16px}.js .jo .at{display:block;color:#9fe3a5;font-size:9px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.js.vendo>*:not(.pvj):not(h3){display:none!important}.js .pvj{position:static;box-sizing:border-box;padding:2px 0 6px}.js .pvj .tp{display:flex;align-items:center;gap:8px;margin-bottom:6px}.js .pvj .tp img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#4a3a26,#1a140e);border-radius:8px}.js .pvj .tp b{color:#ffd36b;font-size:14px}.js .pvj .tp small{display:block;opacity:.7}.js .pvj .bts{display:flex;gap:8px;justify-content:center;margin-top:10px}.js .pvj .bts button{border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}.js .pvj .usar{background:#c9a04a;color:#2a2118}.js .pvj .volt{background:#3a2c1a;color:#f3e9d2}.js .cjn button{background:#c9a04a;color:#2a2118;border:0;border-radius:6px;font:700 12px system-ui,sans-serif;padding:4px 10px;cursor:pointer;white-space:nowrap}.js details.ac{margin-top:12px;border:1px solid #8a6a2f88;border-radius:8px;padding:4px 8px;background:#0003}.js details.ac>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:#ffd36b;padding:4px 0}.js details.ac2{margin-top:6px}.js details.ac2>summary{cursor:pointer;list-style:none;font-size:12px;color:#c9b48a;border-bottom:1px solid #8a6a2f55;padding:3px 0}.js details.ac2>summary b{color:#f3e9d2;font-weight:600}.js details>summary::-webkit-details-marker{display:none}.js details>summary::before{content:'▸ '}.js details[open]>summary::before{content:'▾ '}</style>
+    <div class="js" style="position:relative"><h3><span>🧙 Skins do herói</span><span><button class="x" data-js="recarregar" title="Procurar skins novas">↻</button><button class="x" data-js="fechar" title="Fechar">✕</button></span></h3><div class="st">Escolha como o seu herói aparece <b>na sua tela</b> (caçada, retrato e tela do Herói). Os outros jogadores continuam vendo o herói normal.</div><div data-js="conj"></div><details class="ac" data-ac="skins"><summary data-js="sumskins">🧙 Skins do bot</summary><div class="g" data-js="grade"></div></details><div data-js="joias"></div><div class="st" data-js="rodape"></div></div>`;
+    async function abrirJanelaSkins() { // as skins agora ficam no Guarda-roupa, na aba "Só na minha tela"
+      if (janelaGuarda) { if (abaGuarda !== 'visual') { abaGuarda = 'visual'; mesaGuarda = null; msgGuarda = ''; renderJanelaGuarda(); } return; }
+      abaGuarda = 'visual'; return abrirJanelaGuarda();
+    }
+    function montarSkinsEmbutida(el) {
+      if (!el) return;
+      if (janelaSkins && !janelaSkins.embutida) fecharJanelaSkins();
+      el.innerHTML = HTML_JANELA_SKINS;
+      janelaSkins = { raiz: el, embutida: true };
+      ligarSkins(el);
+      desenhouSkins = ''; renderJanelaSkins();
+    }
+    const acAbertos = new Set(); // seções dos acessórios abertas (continuam abertas quando a lista é redesenhada)
+    function ligarSkins(raiz) {
+      raiz.addEventListener('toggle', (e) => { const d = e.target; if (d?.matches?.('details[data-ac]')) { if (d.open) acAbertos.add(d.dataset.ac); else acAbertos.delete(d.dataset.ac); } }, true);
+      raiz.addEventListener('click', (e) => {
         const b = e.target.closest('[data-js]');
         if (b?.dataset.js === 'fechar') return fecharJanelaSkins();
         if (b?.dataset.js === 'recarregar') { carregarSkins(); return; }
@@ -7726,8 +7819,7 @@
         const jo = e.target.closest('[data-joia]'); if (jo) { const [lugar, id] = jo.dataset.joia.split('|'); return escolherJoiaVisual(lugar, id || null); }
         const c = e.target.closest('[data-skin]'); if (c) escolherSkin(c.dataset.skin);
       });
-      janelaSkins.raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('[data-js="nomecj"]')) salvarConjunto(e.target.value); });
-      desenhouSkins = ''; renderJanelaSkins();
+      raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('[data-js="nomecj"]')) salvarConjunto(e.target.value); });
     }
     function classeHeroi() { const m = infoCabecalho().match(/(Guerreir|Arqueir|Mag)[oa]/i); return m ? m[1].toLowerCase() + 'o' : null; }
     function previaSkin(id) {
@@ -7739,7 +7831,7 @@
       const rol = janelaSkins.win ? janelaSkins.win.document.scrollingElement : janelaSkins.raiz; // cobre só a parte visível da janela
       d.style.top = (rol?.scrollTop || 0) + 'px'; d.style.height = (rol?.clientHeight || 400) + 'px';
     }
-    function fecharJanelaSkins() { if (!janelaSkins) return; if (janelaSkins.win) janelaSkins.win.close(); else janelaSkins.raiz.remove(); janelaSkins = null; }
+    function fecharJanelaSkins() { if (!janelaSkins) return; if (janelaSkins.embutida) { janelaSkins = null; return; } if (janelaSkins.win) janelaSkins.win.close(); else janelaSkins.raiz.remove(); janelaSkins = null; }
     function renderJanelaSkins() {
       if (!janelaSkins) return;
       const g = janelaSkins.raiz.querySelector('[data-js="grade"]'); if (!g) return;
@@ -7750,11 +7842,13 @@
       if (jz) {
         if (!fichaJogo) carregarFichaDoJogo().catch(() => null);
         const v = CONFIG.joiasVisuais || {};
-        jz.innerHTML = Object.entries(LUGARES_JOIA).map(([lugar, nome]) => {
+        const nEsc = Object.keys(LUGARES_JOIA).filter((l) => v[l]).length;
+        jz.innerHTML = `<details class="ac" data-ac="todos"${acAbertos.has('todos') ? ' open' : ''}><summary>💍 Skins dos acessórios · só na sua tela${nEsc ? ` · ${nEsc} escolhido${nEsc > 1 ? 's' : ''}` : ''}</summary>` + Object.entries(LUGARES_JOIA).map(([lugar, nome]) => {
           const lista = joiasDoJogo(lugar);
           const card = (j) => { const at = atributosJoia(j.id), curto = (at.find((x) => !/:$/.test(x)) || at[0] || '').split(': ')[0]; return `<div class="jo${v[lugar] === j.id ? ' on' : ''}" data-joia="${lugar}|${esc(j.id)}" title="${esc([j.nome + (j.tom ? ' · recompensa do Tom' : ''), ...at].join(String.fromCharCode(10)))}"><button type="button" class="lj" data-ver-joia="${lugar}|${esc(j.id)}" title="Ver os atributos">🔍</button><img src="${esc(imgItemJogo(j.id))}" alt="" loading="lazy">${esc(j.nome)}<span class="nv">nível ${fmt(j.nivel)}</span>${curto ? `<span class="at">${esc(curto)}</span>` : ''}</div>`; };
-          return `<div class="tit" style="margin-top:12px">💍 ${nome} · só na sua tela</div><div class="jl"><div class="jo${v[lugar] ? '' : ' on'}" data-joia="${lugar}|"><div class="nada">⚔️</div>O equipado de verdade</div>${lista.length ? lista.map(card).join('') : '<div class="st">carregando a lista do jogo…</div>'}</div>`;
-        }).join('') + '<div class="st">🔍 mostra os atributos de verdade de cada um, como o jogo mostra (passe o mouse para ver rápido). Aparecem nos lugares deles na tela do Herói. Não mudam nada no jogo: os bônus e o que os outros veem continuam os do equipado de verdade.</div>';
+          const esc1 = v[lugar] ? (lista.find((j) => j.id === v[lugar])?.nome || v[lugar]) : 'o equipado de verdade';
+          return `<details class="ac2" data-ac="${lugar}"${acAbertos.has(lugar) ? ' open' : ''}><summary>${nome}: <b>${esc(esc1)}</b></summary><div class="jl"><div class="jo${v[lugar] ? '' : ' on'}" data-joia="${lugar}|"><div class="nada">⚔️</div>O equipado de verdade</div>${lista.length ? lista.map(card).join('') : '<div class="st">carregando a lista do jogo…</div>'}</div></details>`;
+        }).join('') + '<div class="st">🔍 mostra os atributos de verdade de cada um, como o jogo mostra (passe o mouse para ver rápido). Aparecem nos lugares deles na tela do Herói. Não mudam nada no jogo: os bônus e o que os outros veem continuam os do equipado de verdade.</div></details>';
       }
       const orig = baseHeroi ? `<img src="${esc(location.origin + '/assets/herois/' + baseHeroi + '.webp')}" alt="">` : '<div class="orig">⚔️</div>';
       g.innerHTML = `<div class="sk${atual === 'original' ? ' on' : ''}" data-skin="original">${atual === 'original' ? '<span class="ok">✓</span>' : ''}${orig}<b>Original do jogo</b></div>`
@@ -7763,6 +7857,8 @@
           const minhas = skins.filter((s) => !s.classe || !cl || s.classe === cl), outras = skins.filter((s) => !minhas.includes(s));
           return minhas.map(card).join('') + (outras.length ? `<div class="tit">Outras classes</div>` + outras.map(card).join('') : '');
         })();
+      const sumSk = janelaSkins.raiz.querySelector('[data-js="sumskins"]');
+      if (sumSk) sumSk.textContent = `🧙 Skins do bot · ${atual === 'original' ? 'usando o herói normal' : 'usando: ' + (skinEscolhida()?.nome || atual)}`;
       janelaSkins.raiz.querySelector('[data-js="rodape"]').textContent = `${skins.length} skin(s) · 🔍 vê grande · cada personagem guarda a sua escolha.`;
     }
 
@@ -7784,8 +7880,8 @@
   #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
   #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoBat, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoGuarda, atalhoSkins, atalhoArea];
-    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'batalhas', 'acomp', 'chat', 'anciao', 'mercado', 'guarda', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
+    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoBat, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoGuarda, atalhoArea];
+    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'batalhas', 'acomp', 'chat', 'anciao', 'mercado', 'guarda', 'area']; // na ordem de ATALHOS_DA_BARRA (as Skins ficam no Guarda-roupa)
     const estiloOcultos = document.createElement('style');
     estiloOcultos.textContent = '.bc-oculto{display:none!important}';
     document.head.appendChild(estiloOcultos);
@@ -8465,7 +8561,8 @@
     const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
     const tipoDoEnfeite = (id) => (/^aura/.test(id) ? 'aura' : /^ultimate/.test(id) ? 'ultimate' : /^moldura/.test(id) ? 'moldura' : null);
     function vestirOficiais(p, parcial) { // muda só o objeto do SEU herói numa resposta do servidor (parcial: só o que veio)
-      const o = oficiais;
+      const o = oficiais.ligado ? oficiais : {};
+      if (imagemJogo('mascote') && !p.mascote && !o.mascote && (!parcial || 'mascote' in p)) p.mascote = 'lobo'; // o pet de imagem precisa de um mascote para aparecer
       if (o.visual && p.aparencia) p.aparencia = { ...p.aparencia, versao: +o.visual };
       if (o.mascote && (!parcial || 'mascote' in p)) p.mascote = o.mascote === 'nenhum' ? null : o.mascote;
       if ((o.aura || o.ultimate || o.moldura) && (!parcial || 'abismo' in p)) {
@@ -8491,7 +8588,7 @@
       }
     }
     function mexerNasOficiais(j, aoVivo) {
-      if (!oficiaisLiberadas() || !oficiais.ligado) return false;
+      if (!oficiaisLiberadas() || !(oficiais.ligado || imagemJogo('mascote'))) return false;
       if (aoVivo) { // a conexão ao vivo da caça: o estado inteiro ou só o que mudou, sempre do seu herói
         if (j?.tipo !== 'estado' || !j.personagem || typeof j.personagem !== 'object') return false;
         vestirOficiais(j.personagem, 'parcial' in j); return true;
@@ -8570,6 +8667,181 @@
       else if (t.matches('[data-of-sel]')) { if (t.value) oficiais[t.dataset.ofSel] = t.value; else delete oficiais[t.dataset.ofSel]; if (t.value) oficiais.ligado = true; mudouOficiais(`${NOMES_OFICIAIS[t.dataset.ofSel]}: ${t.selectedOptions[0]?.textContent || ''}`); }
     });
     renderOficiais();
+    // ---------- 🖼️ Imagens do jogo no lugar do herói, do mascote e das peças (só na sua tela, com a senha das skins oficiais) ----------
+    // Escolhidas no Guarda-roupa (aba "Só na minha tela"). Nada vai ao servidor: os outros jogadores continuam vendo o herói como ele é.
+    // O herói usa o mesmo caminho das skins; o mascote troca o desenho dentro do quadro do mascote (sem mascote, o bot mostra um
+    // no lugar, só na sua tela); as peças trocam a imagem nos lugares da tela do Herói.
+    const ALVOS_IMG = [['heroi', 'Herói inteiro'], ['mascote', 'Mascote'], ['arma', 'Arma'], ['mao-secundaria', 'Mão secundária'], ['cabeca', 'Cabeça'], ['armadura', 'Armadura'], ['pernas', 'Pernas'], ['pes', 'Pés']];
+    const ALIAS_MONSTRO = { porao: 'bueiros', 'rato-de-treino': 'rato', munster: 'rato-das-cavernas', 'big-boss-trolliver': 'troll-guard', teleskor: 'skeleton-warrior', 'the-axeorcist': 'orc-berserker', 'the-old-widow': 'giant-spider', demodras: 'dragon-lord', fleshcrawler: 'ancient-scarab', necropharus: 'necromancer', arachir: 'vampire', latrivan: 'ignareth' };
+    const NPCS_IMG = [['anciao', 'Ancião'], ['tom', 'Tom'], ['comerciante', 'Comerciante'], ['ferreiro', 'Ferreiro'], ['banqueiro', 'Banqueiro'], ['monge', 'Monge'], ['eldric', 'Eldric'], ['halvar', 'Halvar'], ['ceifador', 'Ceifador'], ['vigia-da-fenda', 'Vigia da Fenda']];
+    const CATS_IMG = [['monstros', 'Monstros'], ['npcs', 'Personagens'], ['herois', 'Heróis'], ['itens', 'Itens']];
+    const ROTULO_LUGAR = { Arma: 'arma', 'Cabeça': 'cabeca', Armadura: 'armadura', Pernas: 'pernas', 'Calça': 'pernas', Botas: 'pes', 'Pés': 'pes' };
+    const ROTULOS_JOIA = new Set(['Anel', 'Colar', 'Amuleto', 'Brincos', 'Talismã', 'Bracelete', 'Cinto']);
+    let catalogoImg = null, lendoCatImg = false, escolhendoImg = null, catImg = 'monstros', buscaImg = '';
+    function imagemJogo(k) {
+      try {
+        if (!oficiaisLiberadas()) return null;
+        const im = oficiais.imagens || {};
+        return (k === 'heroi' || k === 'mascote' ? im[k] : im.pecas?.[k]) || null;
+      } catch { return null; }
+    }
+    // para que lado a imagem olha: os monstros do jogo olham para o lado contrário do herói (o bot espelha); o mascote segue o jogo
+    function virarImg(k) {
+      try { const v = oficiais.imagens?.virar?.[k]; if (v != null) return !!v; } catch {}
+      return k === 'heroi' ? /\/assets\/monstros\//.test(imagemJogo('heroi') || '') : true;
+    }
+    function nVisuais() {
+      let n = 0;
+      try { for (const [k] of ALVOS_IMG) if (imagemJogo(k)) n++; } catch {}
+      if (skinEscolhida() && !imagemJogo('heroi')) n++;
+      return n + Object.keys(CONFIG.joiasVisuais || {}).length;
+    }
+    async function lerCatalogoImg() {
+      if (catalogoImg || lendoCatImg) return;
+      lendoCatImg = true;
+      try {
+        const cat = await fetch('/api/v1/catalogo', { credentials: 'include' }).then((r) => r.json()).catch(() => null);
+        const vistos = new Set(), monstros = [];
+        for (const [id, d] of Object.entries(cat?.monstros || {})) {
+          const arq = ALIAS_MONSTRO[id] || id; if (vistos.has(arq)) continue;
+          vistos.add(arq); monstros.push({ src: `/assets/monstros/${arq}.webp`, nome: d?.nome || id });
+        }
+        if (!fichaJogo) await carregarFichaDoJogo().catch(() => null);
+        const vi = new Set(), itens = [];
+        for (const [k, d] of Object.entries(fichaJogo?.R || {})) {
+          if (!d || d.base || d.melhoria || /-(selado|tom)$/.test(k)) continue;
+          const src = imgItemJogo(k).replace(location.origin, ''); if (vi.has(src)) continue;
+          vi.add(src); itens.push({ src, nome: d.nome || k, slot: d.slot || d.aparencia?.lugar || null });
+        }
+        const herois = [];
+        for (const c of ['guerreiro', 'arqueiro', 'mago']) for (const s of ['masculino', 'feminino']) for (const [v, n] of OFICIAIS.visual) herois.push({ src: `/assets/herois/${c}-${s}-${v}.webp`, nome: `${NOME_CLASSE[c]} ${s === 'masculino' ? '♂' : '♀'} · ${n}` });
+        const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+        catalogoImg = { monstros: monstros.sort(porNome), npcs: NPCS_IMG.map(([id, n]) => ({ src: `/assets/cidade/${id}.webp`, nome: n })), herois, itens: itens.sort(porNome) };
+      } catch (e) { console.error('[bot-calibia]', e); }
+      finally { lendoCatImg = false; }
+      renderGradeImg();
+    }
+    function nomeImg(src) {
+      for (const l of Object.values(catalogoImg || {})) { const x = l.find((y) => y.src === src); if (x) return x.nome; }
+      return (src.match(/\/([^/]+)\.webp$/) || [])[1] || src;
+    }
+    const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    function htmlGradeImg() {
+      if (!catalogoImg) { lerCatalogoImg(); return '<div class="jv-mais">lendo as imagens do jogo…</div>'; }
+      let l = catalogoImg[catImg] || [];
+      if (catImg === 'itens' && escolhendoImg && escolhendoImg !== 'heroi' && escolhendoImg !== 'mascote') l = [...l.filter((x) => x.slot === escolhendoImg), ...l.filter((x) => x.slot !== escolhendoImg)]; // as do lugar primeiro
+      const b = semAcento(buscaImg).trim();
+      if (b) l = l.filter((x) => semAcento(x.nome).includes(b) || x.src.includes(b));
+      const MAX = 120;
+      return l.slice(0, MAX).map((x) => `<button type="button" class="jv-it" data-jv-img="${esc(x.src)}" title="${esc(x.nome)}"><img loading="lazy" src="${location.origin}${esc(x.src)}" alt=""><span>${esc(x.nome)}</span></button>`).join('')
+        + (l.length > MAX ? `<div class="jv-mais">mostrando ${MAX} de ${fmt(l.length)}: procure pelo nome</div>` : l.length ? '' : '<div class="jv-mais">nada com esse nome</div>');
+    }
+    function renderGradeImg() {
+      const g = janelaGuarda?.raiz.querySelector('[data-jv="grade"]'); if (!g) return;
+      g.innerHTML = htmlGradeImg();
+    }
+    function htmlImagensJogo() {
+      if (!oficiaisLiberadas()) return '<div class="jg-sub texto-contornado">🔒 Imagens do jogo</div><div class="jg-l jv-senha" style="grid-template-columns:minmax(0,1fr) auto"><div class="jg-t"><span>Digite a senha para trocar o herói, o mascote e as peças por qualquer imagem do jogo.</span>'
+        + '<input type="password" data-jv="senha" placeholder="senha" autocomplete="off"><small data-jv="erro"></small></div><div class="jg-bt"><button type="button" class="botao" data-jv="entrar">Entrar</button></div></div>';
+      let h = '<div class="jg-sub texto-contornado">🖼️ Imagens do jogo</div>';
+      if (escolhendoImg) {
+        const nome = ALVOS_IMG.find(([k]) => k === escolhendoImg)?.[1] || escolhendoImg;
+        h += `<div class="jv-pick"><div class="jv-topo"><b class="texto-contornado">Escolha para: ${esc(nome)}</b><button type="button" class="jg-x" data-jv="fecharpick" title="Fechar">✕</button></div>`
+          + `<div class="jg-abas">${CATS_IMG.map(([k, n]) => `<button type="button" class="jg-aba texto-contornado" aria-selected="${catImg === k}" data-jv-cat="${k}">${n}</button>`).join('')}</div>`
+          + `<input type="search" data-jv="busca" placeholder="procurar pelo nome" value="${esc(buscaImg)}"><div class="jv-grade" data-jv="grade">${htmlGradeImg()}</div></div>`;
+      }
+      h += ALVOS_IMG.map(([k, n]) => {
+        const src = imagemJogo(k);
+        return `<div class="jg-l${src ? ' jg-uso' : ''}"><div class="jg-img">${src ? `<img src="${location.origin}${esc(src)}" alt="">` : '<span style="opacity:.5">—</span>'}</div>`
+          + `<div class="jg-t"><span>${n}</span><small>${src ? esc(nomeImg(src)) : 'como no jogo'}</small></div>`
+          + `<div class="jg-bt"><button type="button" class="botao" data-jv-alvo="${k}">Escolher</button>${src && (k === 'heroi' || k === 'mascote') ? `<button type="button" class="botao botao--secundario" data-jv-virar="${k}" title="Vira a imagem para o outro lado">↔ Virar</button>` : ''}${src ? `<button type="button" class="botao botao--secundario" data-jv-tirar="${k}">Original</button>` : ''}</div></div>`;
+      }).join('');
+      return h + '<div class="jg-nota">Só na sua tela: os outros jogadores e o servidor continuam vendo o seu herói como ele é. As peças mudam nos lugares da tela do Herói; o mascote aparece mesmo se o herói não tiver um.</div>'
+        + '<div style="display:flex;justify-content:flex-end;margin:calc(10 * var(--px)) 0 calc(4 * var(--px))"><button type="button" class="botao botao--secundario" data-jv="trancar" title="Esconde esta área até digitar a senha de novo">🔒 Trancar</button></div>';
+    }
+    function renderImagensJogo() {
+      const el = janelaGuarda?.raiz.querySelector('[data-jg-vis]'); if (!el) return;
+      el.innerHTML = htmlImagensJogo();
+    }
+    function mudarImg(alvo, src) {
+      if (!alvo) return;
+      const im = { ...(oficiais.imagens || {}) }, pecas = { ...(im.pecas || {}) };
+      if (alvo === 'heroi' || alvo === 'mascote') { if (src) im[alvo] = src; else delete im[alvo]; if (im.virar) { im.virar = { ...im.virar }; delete im.virar[alvo]; if (!Object.keys(im.virar).length) delete im.virar; } }
+      else { if (src) pecas[alvo] = src; else delete pecas[alvo]; }
+      if (Object.keys(pecas).length) im.pecas = pecas; else delete im.pecas;
+      oficiais.imagens = im; salvarOficiais();
+      escolhendoImg = null;
+      aplicarSkin(); aplicarImagensJogo(); atualizarAtalhoSkins();
+      if (alvo === 'mascote') recarregarHeroiNaTela(); // o jogo manda o herói de novo: sem mascote, entra um no lugar
+      const nome = ALVOS_IMG.find(([k]) => k === alvo)?.[1] || alvo;
+      status(src ? `🖼️ ${nome} na sua tela: ${nomeImg(src)}` : `🖼️ ${nome}: volta a ser como no jogo`);
+      renderVisualGuarda(true);
+    }
+    function cliqueImagensJogo(b) {
+      const d = b.dataset, R = janelaGuarda.raiz;
+      if (d.jv === 'entrar') {
+        const campo = R.querySelector('[data-jv="senha"]');
+        if ((campo?.value || '').trim().toLowerCase() === SENHA_OFICIAIS) { try { localStorage.setItem(CHAVE_OFICIAIS_OK, '1'); } catch {} renderOficiais(); renderImagensJogo(); aplicarImagensJogo(); status('🔓 imagens do jogo liberadas'); }
+        else { const er = R.querySelector('[data-jv="erro"]'); if (er) er.textContent = 'Senha errada.'; campo?.select(); }
+        return;
+      }
+      if (d.jv === 'trancar') { try { localStorage.removeItem(CHAVE_OFICIAIS_OK); } catch {} escolhendoImg = null; renderOficiais(); aplicarSkin(); aplicarImagensJogo(); recarregarHeroiNaTela(); status('🔒 imagens do jogo trancadas'); return renderVisualGuarda(true); }
+      if (d.jv === 'fecharpick') { escolhendoImg = null; return renderImagensJogo(); }
+      if (d.jvAlvo) {
+        escolhendoImg = d.jvAlvo; catImg = d.jvAlvo === 'heroi' || d.jvAlvo === 'mascote' ? 'monstros' : 'itens'; buscaImg = '';
+        renderImagensJogo(); R.querySelector('.jv-pick')?.scrollIntoView({ block: 'nearest' }); return;
+      }
+      if (d.jvTirar) return mudarImg(d.jvTirar, null);
+      if (d.jvVirar) {
+        const k = d.jvVirar, im = { ...(oficiais.imagens || {}) };
+        im.virar = { ...(im.virar || {}), [k]: !virarImg(k) }; oficiais.imagens = im; salvarOficiais();
+        aplicarSkin(); aplicarPet(); status(`🖼️ ${k === 'heroi' ? 'Herói' : 'Mascote'} virado para o outro lado`); return;
+      }
+      if (d.jvCat) { catImg = d.jvCat; R.querySelectorAll('[data-jv-cat]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.jvCat === catImg))); return renderGradeImg(); }
+      if (d.jvImg) return mudarImg(escolhendoImg, d.jvImg);
+    }
+    let estiloPet = null;
+    function aplicarPet() {
+      const src = imagemJogo('mascote');
+      if (src && !estiloPet) {
+        estiloPet = document.createElement('style'); estiloPet.id = 'bot-calibia-pet';
+        estiloPet.textContent = '.mascote > img.bc-pet{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;pointer-events:none;transform:scaleX(-1);animation:bc-pet 1.8s ease-in-out infinite}@keyframes bc-pet{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-6%)}}.mascote > img.bc-pet.bc-reto{transform:none;animation-name:bc-pet-reto}@keyframes bc-pet-reto{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}';
+        document.head.appendChild(estiloPet);
+      }
+      for (const m of $$('.mascote')) {
+        if (m.closest('[id^="bot-calibia"]')) continue;
+        let im = m.querySelector(':scope > img.bc-pet');
+        const vid = m.querySelector('.mascote-video');
+        if (!src) { if (im) { im.remove(); if (vid) vid.style.visibility = ''; } continue; }
+        if (!im) { im = document.createElement('img'); im.className = 'bc-pet'; im.alt = ''; if (getComputedStyle(m).position === 'static') m.style.position = 'relative'; m.appendChild(im); }
+        const u = location.origin + src;
+        if (im.getAttribute('src') !== u) im.src = u;
+        im.classList.toggle('bc-reto', !virarImg('mascote'));
+        if (vid && vid.style.visibility !== 'hidden') vid.style.visibility = 'hidden';
+      }
+    }
+    function aplicarPecasImg() {
+      let pecas = {};
+      try { pecas = (oficiaisLiberadas() && oficiais.imagens?.pecas) || {}; } catch {}
+      for (const lg of $$('.painel-equipamento .lugar')) {
+        if (lg.closest('[id^="bot-calibia"]')) continue;
+        const rot = lg.getAttribute('aria-label') || '';
+        const lugar = ROTULO_LUGAR[rot] || (ROTULOS_JOIA.has(rot) ? null : 'mao-secundaria'); // Livro, Escudo, Aljava…: a mão secundária
+        const sl = lg.querySelector('.slot--equipamento'), img = sl?.querySelector('img'); if (!img) continue;
+        const src = lugar && pecas[lugar];
+        if (!src) {
+          if (img.dataset.bcPeca != null) { img.src = img.dataset.bcPeca; delete img.dataset.bcPeca; img.style.objectFit = ''; }
+          if (sl.dataset.bcIcone != null) { sl.style.setProperty('--icone', sl.dataset.bcIcone); delete sl.dataset.bcIcone; sl.style.boxShadow = ''; }
+          continue;
+        }
+        const u = location.origin + src, ic = `url("${src}")`;
+        if (img.getAttribute('src') !== u) { img.dataset.bcPeca = img.getAttribute('src') || ''; img.src = u; img.style.objectFit = 'contain'; } // o jogo trocou a peça: guarda a nova original
+        const icAtual = sl.style.getPropertyValue('--icone');
+        if (icAtual !== ic) { sl.dataset.bcIcone = icAtual; sl.style.setProperty('--icone', ic); }
+        sl.style.boxShadow = 'inset 0 0 0 2px #b974ff88';
+      }
+    }
+    function aplicarImagensJogo() { aplicarPet(); aplicarPecasImg(); }
     // consultas de leitura que o bot faz, por função (as mesmas URLs do código; nada aqui muda o jogo)
     const APIS_DIAG = [
       { g: '🧍 Herói e caça', nome: 'Herói', id: true, url: (id) => `/api/v1/personagens/${id}` },
@@ -8688,7 +8960,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); vigiarOutroBot(); vigiarOutraSessao(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); aplicarImagensJogo(); vigiarOutroBot(); vigiarOutraSessao(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
 
     // religa o que estava ligado da última vez
