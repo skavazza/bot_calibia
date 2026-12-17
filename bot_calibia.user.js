@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.69
+// @version      2.70
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -332,7 +332,7 @@
       posChat: salvo.posChat || null,
       posSkins: salvo.posSkins || null,
       posArea: salvo.posArea || null,
-      posJanelas: salvo.posJanelas || {},
+      posJanelas: salvo.posJanelas || {}, posBatalhas: salvo.posBatalhas || null,
       equipados: salvo.equipados || 0,
       guardados: salvo.guardados || 0, // 👘 cópias entregues nas coleções do guarda-roupa
       bestiario: salvo.bestiario || null,
@@ -403,7 +403,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, guardados: stats.guardados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, posBatalhas: stats.posBatalhas, batalhas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, guardados: stats.guardados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
         }));
       } catch {}
     };
@@ -622,6 +622,7 @@
       colecao: { ligada: false, proxima: null, aCadaMin: () => CONFIG.colecaoACadaMin, fn: () => doarColecao() },
       contrato: { ligada: false, proxima: null, aCadaMin: () => CONFIG.contratoACadaMin, fn: () => cuidarContrato() },
       masmorra: { ligada: false, proxima: null, aCadaMin: () => CONFIG.masmorraACadaMin, fn: () => entrarMasmorra() },
+      batalhas: { ligada: false, proxima: null, aCadaMin: () => 10, fn: () => cuidarDasBatalhas() },
       // interna: religa a caça quando o bot tirou você dela
       // interna: ↻ atualizar da janela do Tom
       ler: { ligada: false, proxima: null, aCadaMin: () => 0, fn: () => lerDadosDoTom() },
@@ -784,7 +785,7 @@
       }
     }
     // ícones da barra: as caixinhas escrevem no campo escondido data-cfg="iconesOcultos"
-    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', guarda: 'Guarda-roupa', skins: 'Skins', area: 'Área' };
+    const NOMES_ICONES = { tom: 'Tom', conquistas: 'Conquistas', masmorras: 'Masmorras', chaves: 'Chaves', chefes: 'Chefes', batalhas: 'Batalhas', acomp: 'Acompanhamento', chat: 'Chat', anciao: 'Ancião', mercado: 'Mercado', guarda: 'Guarda-roupa', skins: 'Skins', area: 'Área' };
     function renderIconesBarra() {
       const oc = Array.isArray(CONFIG.iconesOcultos) ? CONFIG.iconesOcultos : [];
       for (const lista of document.querySelectorAll('.bc-icones-lista')) {
@@ -2036,7 +2037,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); atalhoBat.remove(); fecharJanelaBat(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -6951,6 +6952,311 @@
       msgGuarda = ligar ? `🔁 ${nomeGuarda(peca)}: na hora de vender, as cópias que iriam ao Comerciante vêm para esta coleção.` : `${nomeGuarda(peca)}: o bot volta a vender as cópias ao Comerciante.`;
       renderJanelaGuarda();
     }
+    // ---------- ⚔️ Batalhas: Arena, Abismo, Chefe do Mundo e os ajustes (poções, cura, ataques, kit, postura) de cada luta ----------
+    // Tudo pelo servidor do jogo (/arena, /abismo, /mundo, /combate), sem abrir telas. Nada liga sozinho: cada parte tem a sua caixinha.
+    const batalhas = Object.assign({ arena: false, arenaAlvo: 'fraco', arenaInscrever: false, abismo: false, abismoAteAndar: 0, abismoOuroMin: 0, mundoSala: false, mundoPreparo: false, ajustes: {}, log: [] }, salvo.batalhas);
+    let janelaBat = null, abaBat = 'arena', ctxBat = 'caca', msgBat = '', infoBat = {}, mexendoBat = false, rascunhoBat = {}, timerBat = 0;
+    const CTX_BAT = { caca: '🎯 Caça', desafio: '👹 Masmorras e chefes', arena: '🏟️ Arena', abismo: '🕳️ Abismo', mundo: '🌍 Chefe do Mundo' };
+    const POSTURAS_BAT = { defensiva: 'Defensiva', equilibrada: 'Equilibrada', agressiva: 'Agressiva' };
+    const ALVOS_ARENA = { fraco: 'o de menos pontos', forte: 'o de mais pontos (vale mais)', nivel: 'o de nível mais baixo' };
+    const ATAQUES_BAT = { golpe: 'Golpe', forte: 'Ataque forte', area: 'Ataque em área' };
+    const batLigada = () => batalhas.arena || batalhas.arenaInscrever || batalhas.abismo || batalhas.mundoSala || batalhas.mundoPreparo;
+    function logBat(txt) { batalhas.log.unshift({ em: Date.now(), txt }); batalhas.log.length = Math.min(batalhas.log.length, 30); persistir(); status(txt); }
+    async function apiBat(metodo, caminho, corpo) {
+      const chave = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const r = await fetch('/api/v1' + caminho, { method: metodo, credentials: 'include', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': chave }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(j?.error?.message || `o jogo recusou (${r.status})`);
+      return j;
+    }
+    async function lerBatalhas() {
+      const id = idPersonagem(); if (!id) throw new Error('o herói ainda não carregou');
+      const q = encodeURIComponent(id), ok = (p) => p.catch(() => null);
+      const [arena, abismo, mundo, caca, desafio, est] = await Promise.all([lerJson(`/api/v1/arena/${q}`), lerJson(`/api/v1/personagens/${q}/abismo`), lerJson(`/api/v1/mundo/${q}`),
+        lerJson(`/api/v1/personagens/${q}/combate`), lerJson(`/api/v1/personagens/${q}/combate/desafio`), lerEstadoDoJogo(0)].map(ok));
+      infoBat = { arena, abismo, mundo, caca, desafio, p: est?.personagem || null, em: Date.now() };
+      return infoBat;
+    }
+    const copiaBat = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
+    // ajustes de uma luta: os que você salvou aqui (Arena e Abismo vão junto com cada luta) ou os que o jogo guardou
+    function ajusteDe(ctx) {
+      const i = infoBat, meu = batalhas.ajustes[ctx];
+      if (ctx === 'caca') return i.caca ? { config: i.caca } : null;
+      if (ctx === 'desafio') return i.desafio ? { config: i.desafio } : null;
+      if (ctx === 'arena') return meu || (i.arena?.config ? { config: i.arena.config, kit: i.arena.kit, postura: i.arena.postura || 'equilibrada' } : null);
+      if (ctx === 'abismo') return meu || (i.abismo?.config ? { config: i.abismo.config, kit: i.abismo.kit } : null);
+      if (ctx === 'mundo') return i.mundo?.preparo ? { config: i.mundo.preparo.config, kit: i.mundo.preparo.kit, postura: i.mundo.preparo.postura || 'equilibrada' } : meu || null;
+      return null;
+    }
+    function escolherAdversario(lista) {
+      const L = lista.slice();
+      if (batalhas.arenaAlvo === 'forte') L.sort((a, b) => b.pontos - a.pontos);
+      else if (batalhas.arenaAlvo === 'nivel') L.sort((a, b) => a.nivel - b.nivel || a.pontos - b.pontos);
+      else L.sort((a, b) => a.pontos - b.pontos);
+      return L[0];
+    }
+    async function lutarArena(manual) {
+      const a = infoBat.arena, q = encodeURIComponent(idPersonagem());
+      if (!a?.estado) throw new Error('não li a Arena');
+      if (a.motivo) throw new Error(a.motivo);
+      const st = a.estado;
+      if (st.lutasHoje >= st.lutasPorDia) throw new Error(`as ${st.lutasPorDia} lutas de hoje já foram`);
+      if (!a.adversarios?.length) throw new Error('nenhum adversário na lista agora');
+      const aj = ajusteDe('arena'), alvo = escolherAdversario(a.adversarios);
+      if (!aj?.config || !aj.kit) throw new Error('faltam os ajustes da Arena (aba Ajustes)');
+      const r = await apiBat('POST', `/arena/${q}/lutar`, { kit: aj.kit, config: aj.config, postura: aj.postura || 'equilibrada', alvo: alvo.id });
+      const st2 = r?.info?.estado || r?.estado;
+      if (r?.info) infoBat.arena = r.info;
+      const venceu = st2 ? st2.vitorias > st.vitorias : null;
+      logBat(`🏟️ Arena: ${venceu == null ? 'lutou com' : venceu ? 'venceu' : 'perdeu para'} ${alvo.nome} (${alvo.classe}, nv ${alvo.nivel}, ${fmt(alvo.pontos)} pts)${st2 ? ` · ${st2.lutasHoje}/${st2.lutasPorDia} hoje` : ''}${manual ? '' : ' · sozinho'}`);
+    }
+    async function inscreverArena() {
+      const a = infoBat.arena, aj = ajusteDe('arena');
+      if (!a?.estado || a.motivo || a.estado.inscrito || !aj?.config) return false;
+      const r = await apiBat('POST', `/arena/${encodeURIComponent(idPersonagem())}/inscrever`, { kit: aj.kit, config: aj.config, postura: aj.postura || 'equilibrada' });
+      if (r?.estado) infoBat.arena = r;
+      logBat('🏟️ Arena: inscrito, agora outros heróis podem desafiar você (a defesa usa os ajustes da Arena)');
+      return true;
+    }
+    function podeDescerAbismo() {
+      const p = infoBat.p, ab = p?.abismo, aj = ajusteDe('abismo');
+      if (!ab) return 'não li o Abismo';
+      if (infoBat.abismo?.motivo) return infoBat.abismo.motivo;
+      if ((p.nivel || 0) < (ab.nivelMinimo || 0)) return `o Abismo é a partir do nível ${ab.nivelMinimo}`;
+      if (ab.descidasHoje >= ab.descidasPorDia) return `as ${ab.descidasPorDia} descidas de hoje já foram`;
+      if (batalhas.abismoAteAndar > 0 && ab.proximoAndar > batalhas.abismoAteAndar) return `o próximo andar (${ab.proximoAndar}) passa do limite (${batalhas.abismoAteAndar})`;
+      if (ab.entrada && (p.ouro || 0) - ab.entrada.ouro < (batalhas.abismoOuroMin || 0)) return `a entrada (${fmt(ab.entrada.ouro)} de ouro) deixaria menos que o ouro guardado`;
+      if (ab.entrada && (p.marcas || 0) < ab.entrada.marcas) return `faltam marcas para a entrada (${fmt(ab.entrada.marcas)})`;
+      if (!aj?.kit || !aj.config) return 'faltam os ajustes do Abismo (aba Ajustes)';
+      if (!aj.kit.vida) return 'o kit do Abismo está sem frascos de vida';
+      if (emLuta() || p.naDungeon) return 'o herói já está numa luta';
+      return '';
+    }
+    async function descerAbismo(manual) {
+      const nao = podeDescerAbismo(); if (nao) throw new Error(nao);
+      const aj = ajusteDe('abismo'), ab = infoBat.p.abismo;
+      await apiBat('POST', `/personagens/${encodeURIComponent(idPersonagem())}/abismo/descer`, { kit: aj.kit, config: aj.config });
+      retomarCaca = true; persistir(); // terminada a descida, o bot volta para a caça
+      logBat(`🕳️ Abismo: desceu para o andar ${ab.proximoAndar} (descida ${ab.descidasHoje + 1}/${ab.descidasPorDia})${manual ? '' : ' · sozinho'}`);
+    }
+    async function salasDoMundo() {
+      const s = await lerJson(`/api/v1/mundo/${encodeURIComponent(idPersonagem())}/salas`).catch(() => null);
+      return Array.isArray(s) ? s : s?.salas || [];
+    }
+    async function entrarSalaMundo() {
+      const m = infoBat.mundo, q = encodeURIComponent(idPersonagem()), cl = infoBat.p?.classe;
+      if (!m?.semana || m.motivo) throw new Error(m?.motivo || 'não li o Chefe do Mundo');
+      if (m.sala) throw new Error('o herói já está numa sala');
+      if (Date.now() >= m.semana.trava) throw new Error('a preparação desta semana já travou');
+      const livres = (await salasDoMundo()).filter((s) => s.aberta !== false && (s.membros?.length || 0) < 3)
+        .sort((a, b) => Number(b.membros.every((x) => x.classe !== cl)) - Number(a.membros.every((x) => x.classe !== cl)) || b.membros.length - a.membros.length);
+      let r;
+      if (livres.length) { r = await apiBat('POST', `/mundo/${q}/entrar`, { sala: livres[0].id }); logBat(`🌍 Chefe do Mundo: entrou na sala de ${livres[0].membros?.[0]?.nome || '?'} (${livres[0].membros.length + 1}/3)`); }
+      else { r = await apiBat('POST', `/mundo/${q}/salas`, { aberta: true }); logBat('🌍 Chefe do Mundo: nenhuma sala com vaga, criou uma sala aberta'); }
+      if (r?.semana) infoBat.mundo = r;
+    }
+    async function salvarPreparoMundo(aj) {
+      const m = infoBat.mundo;
+      if (!m?.semana || m.motivo) throw new Error(m?.motivo || 'não li o Chefe do Mundo');
+      if (Date.now() >= m.semana.trava) throw new Error('a preparação desta semana já travou');
+      aj = aj || ajusteDe('mundo');
+      if (!aj?.config || !aj.kit) throw new Error('faltam os ajustes do Chefe do Mundo');
+      const r = await apiBat('POST', `/mundo/${encodeURIComponent(idPersonagem())}/preparo`, { postura: aj.postura || 'equilibrada', kit: aj.kit, config: aj.config, doacao: m.preparo?.doacao ?? null });
+      if (r?.semana) infoBat.mundo = r;
+      logBat(`🌍 Chefe do Mundo: preparação salva (${POSTURAS_BAT[aj.postura] || aj.postura}, ${aj.kit.vida} vida / ${aj.kit.mana} mana)`);
+    }
+    // tarefa: a cada 10 min faz o que estiver marcado (uma luta da Arena por vez)
+    async function cuidarDasBatalhas() {
+      await lerBatalhas();
+      const feitos = [], tenta = async (nome, fn) => { try { await fn(); } catch (e) { feitos.push(`${nome}: ${e.message}`); } };
+      const a = infoBat.arena;
+      if (batalhas.arenaInscrever && a?.estado && !a.motivo && !a.estado.inscrito) await tenta('arena', inscreverArena);
+      if (batalhas.arena && a?.estado && !a.motivo && a.estado.lutasHoje < a.estado.lutasPorDia) await tenta('arena', () => lutarArena(false));
+      const m = infoBat.mundo, antesDaTrava = m?.semana && !m.motivo && Date.now() < m.semana.trava;
+      if (batalhas.mundoSala && antesDaTrava && !m.sala) await tenta('chefe do mundo', entrarSalaMundo);
+      if (batalhas.mundoPreparo && antesDaTrava && !infoBat.mundo?.preparo?.salvo) await tenta('chefe do mundo', () => salvarPreparoMundo());
+      if (batalhas.abismo && !podeDescerAbismo()) await tenta('abismo', () => descerAbismo(false)); // por último: a descida tira o herói da caça
+      if (feitos.length) status(`⚔️ batalhas: ${feitos.join(' · ')}`);
+      if (janelaBat) renderJanelaBat();
+    }
+    const ligarBatalhas = () => { if (batLigada()) ligar('batalhas', 30000); else desligar('batalhas', true); };
+
+    // ---------- janela ----------
+    const HTML_JANELA_BAT = `
+      <style>
+        .jb{--px:min(1px,calc(100cqw / 760));font-family:inherit}
+        .jb .titulo-tela{position:relative;cursor:move;touch-action:none}
+        .jb .jb-x{position:absolute;right:calc(10 * var(--px));top:50%;transform:translateY(-50%);z-index:2;background:#0008;color:#fff;border:1px solid #8a6a2f;border-radius:6px;font-size:16px;line-height:1;padding:4px 8px;cursor:pointer}
+        .jb .jb-abas{display:flex;flex-wrap:wrap;gap:calc(6 * var(--px));margin-bottom:calc(10 * var(--px))}
+        .jb .jb-abas .botao{flex:1 1 22%;font-size:calc(24 * var(--px));padding:calc(8 * var(--px)) calc(6 * var(--px))}
+        .jb .jb-abas .botao.on{outline:2px solid #ffd36b}
+        .jb .jb-l{display:flex;align-items:center;justify-content:space-between;gap:calc(10 * var(--px));padding:calc(7 * var(--px)) 0;border-bottom:1px dashed #ffffff22;font-size:calc(26 * var(--px))}
+        .jb .jb-l small{display:block;opacity:.7;font-size:calc(21 * var(--px))}
+        .jb .jb-l input[type=checkbox]{width:calc(30 * var(--px));height:calc(30 * var(--px));accent-color:#ffd36b;flex:none}
+        .jb .jb-l input[type=number]{width:5em;font-size:calc(24 * var(--px))}
+        .jb .jb-l select{font-size:calc(24 * var(--px));max-width:55%}
+        .jb .jb-sub{font-size:calc(26 * var(--px));color:#ffd36b;margin:calc(14 * var(--px)) 0 calc(4 * var(--px))}
+        .jb .jb-nota{font-size:calc(22 * var(--px));opacity:.75;margin:calc(6 * var(--px)) 0}
+        .jb .jb-msg{font-size:calc(23 * var(--px));background:#0006;border:1px solid #ffd36b66;border-radius:6px;padding:calc(8 * var(--px));margin:calc(8 * var(--px)) 0}
+        .jb .jb-acoes{display:flex;flex-wrap:wrap;gap:calc(8 * var(--px));margin-top:calc(10 * var(--px))}.jb .jb-acoes .botao{flex:1 1 40%;font-size:calc(24 * var(--px))}
+        .jb .jb-ad{display:flex;justify-content:space-between;gap:8px;font-size:calc(23 * var(--px));padding:calc(4 * var(--px)) 0}
+        .jb .jb-ad.alvo{color:#ffd36b;font-weight:700}
+        .jb .jb-log{font-size:calc(21 * var(--px));opacity:.85;margin:calc(3 * var(--px)) 0}
+      </style>
+      <div class="jb"><main class="tela__conteudo tela__conteudo--paineis">
+        <header class="painel titulo-tela titulo-tela--ouro" data-jb-arrastar><button type="button" class="jb-x" data-jb="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">⚔️ Batalhas</h1></header>
+        <section class="painel painel--conteudo texto-contornado" data-jb="slot"></section>
+      </main></div>`;
+    function htmlAjustesBat(ctx) {
+      const aj = rascunhoBat[ctx] || (rascunhoBat[ctx] = copiaBat(ajusteDe(ctx)));
+      if (!aj?.config) return `<p class="jb-nota">Ainda não li os ajustes desta luta${ctx === 'arena' || ctx === 'abismo' || ctx === 'mundo' ? ' (ela pode estar acima do nível do herói)' : ''}. Toque em ↻.</p>`;
+      const c = aj.config, chk = (path, v) => `<input type="checkbox" data-jb-c="${path}"${v ? ' checked' : ''}>`, num = (path, v, max = 100) => `<input type="number" min="0" max="${max}" step="1" data-jb-c="${path}" value="${+v || 0}">`;
+      let h = '';
+      const pocao = (k, nome, lim) => { if (!c[k]) return; h += `<div class="jb-l"><span>${nome}<small>bebe quando ${lim === 'limiarHp' ? 'a vida' : 'a mana'} fica abaixo de</small></span><span>${num(`config.${k}.${lim}`, c[k][lim])}% ${chk(`config.${k}.ativo`, c[k].ativo)}</span></div>`; };
+      pocao('pocaoVida', '🧪 Poção de vida', 'limiarHp'); pocao('pocaoForteVida', '🧪 Poção forte de vida', 'limiarHp');
+      pocao('pocaoMana', '🔷 Poção de mana', 'limiarMana'); pocao('pocaoForteMana', '🔷 Poção forte de mana', 'limiarMana');
+      if (c.cura) h += `<div class="jb-l"><span>✨ Cura<small>usa a magia de cura quando a vida fica abaixo de</small></span><span>${num('config.cura.limiarHp', c.cura.limiarHp)}% ${chk('config.cura.ativo', c.cura.ativo)}</span></div>`;
+      for (const [n, at] of (c.ataques || []).entries()) h += `<div class="jb-l"><span>⚔️ ${ATAQUES_BAT[at.linha] || at.linha}<small>magia de ataque</small></span>${chk(`config.ataques.${n}.ativo`, at.ativo)}</div>`;
+      if (c.ultimate) h += `<div class="jb-l"><span>💥 Ultimate</span>${chk('config.ultimate.ativo', c.ultimate.ativo)}</div>`;
+      if (c.manaMinima) h += `<div class="jb-l"><span>🔒 Mana mínima<small>abaixo disto, só o ataque básico (guarda mana para a cura)</small></span><span>${num('config.manaMinima.valor', c.manaMinima.valor, 100000)} ${chk('config.manaMinima.ativo', c.manaMinima.ativo)}</span></div>`;
+      if (aj.kit) h += `<div class="jb-sub">🎒 Kit (frascos levados para a luta)</div><div class="jb-l"><span>Frascos de vida</span>${num('kit.vida', aj.kit.vida, 1000)}</div><div class="jb-l"><span>Frascos de mana</span>${num('kit.mana', aj.kit.mana, 1000)}</div>`
+        + (ctx === 'abismo' ? '<p class="jb-nota">No Abismo são 80 frascos divididos entre vida e mana, de 5 em 5.</p>' : '');
+      if (aj.postura !== undefined) h += `<div class="jb-l"><span>🛡️ Postura</span><select data-jb-c="postura">${Object.entries(POSTURAS_BAT).map(([k, n]) => `<option value="${k}"${k === aj.postura ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
+      const onde = { caca: 'salva no jogo: vale para a caça', desafio: 'salva no jogo: vale para masmorras e chefes do Tom', arena: 'fica no bot: vai junto em cada luta da Arena e na inscrição', abismo: 'fica no bot: vai junto em cada descida', mundo: 'salva no jogo como a preparação da semana' }[ctx];
+      return h + `<p class="jb-nota">${onde}.</p><div class="jb-acoes"><button type="button" class="botao" data-jb="salvar-aj"${mexendoBat ? ' disabled' : ''}>💾 Salvar</button><button type="button" class="botao botao--secundario" data-jb="descartar-aj">↺ Descartar</button></div>`;
+    }
+    function renderJanelaBat() {
+      if (!janelaBat) return;
+      const slot = janelaBat.raiz.querySelector('[data-jb="slot"]'), i = infoBat, cx = (k, v) => `<input type="checkbox" data-jb-o="${k}"${v ? ' checked' : ''}>`;
+      const abas = { arena: '🏟️ Arena', abismo: '🕳️ Abismo', mundo: '🌍 Chefe do Mundo', ajustes: '🧪 Ajustes' };
+      let h = `<div class="jb-abas">${Object.entries(abas).map(([k, n]) => `<button type="button" class="botao${k === abaBat ? ' on' : ' botao--secundario'}" data-jb-aba="${k}">${n}</button>`).join('')}</div>`;
+      if (msgBat) h += `<div class="jb-msg">${esc(msgBat)}</div>`;
+      if (!i.em) h += '<p class="jb-nota">Lendo…</p>';
+      else if (abaBat === 'arena') {
+        const a = i.arena, st = a?.estado;
+        h += st ? `<div class="jb-l"><span>Lutas hoje</span><b>${st.lutasHoje}/${st.lutasPorDia}</b></div><div class="jb-l"><span>Vitórias · derrotas</span><b>${fmt(st.vitorias)} · ${fmt(st.derrotas)}</b></div><div class="jb-l"><span>Inscrito (pode ser desafiado)</span><b>${st.inscrito ? 'sim' : 'não'}</b></div>` : '<p class="jb-nota">Não consegui ler a Arena.</p>';
+        if (a?.motivo) h += `<div class="jb-msg">${esc(a.motivo)}</div>`;
+        h += `<div class="jb-sub">🤖 O bot</div><div class="jb-l"><span>Lutar sozinho<small>todas as lutas do dia, uma a cada 10 min</small></span>${cx('arena', batalhas.arena)}</div>`
+          + `<div class="jb-l"><span>Adversário</span><select data-jb-o="arenaAlvo">${Object.entries(ALVOS_ARENA).map(([k, n]) => `<option value="${k}"${k === batalhas.arenaAlvo ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`
+          + `<div class="jb-l"><span>Ficar inscrito<small>outros heróis desafiam você; a defesa usa os ajustes da Arena</small></span>${cx('arenaInscrever', batalhas.arenaInscrever)}</div>`;
+        if (a?.adversarios?.length) {
+          const alvo = escolherAdversario(a.adversarios), ordem = [alvo, ...a.adversarios.filter((x) => x !== alvo)].slice(0, 10);
+          h += `<div class="jb-sub">Adversários de agora (${a.adversarios.length})</div>` + ordem.map((x) => `<div class="jb-ad${x === alvo ? ' alvo' : ''}"><span>${x === alvo ? '➤ ' : ''}${esc(x.nome)} · ${esc(x.classe)} nv ${x.nivel}</span><span>${fmt(x.pontos)} pts · ${esc(x.liga || '')}</span></div>`).join('');
+        }
+        h += `<div class="jb-acoes"><button type="button" class="botao" data-jb="lutar"${mexendoBat || !st || a.motivo || st.lutasHoje >= st.lutasPorDia ? ' disabled' : ''}>⚔️ Lutar agora (➤)</button></div>`;
+      } else if (abaBat === 'abismo') {
+        const ab = i.p?.abismo, nao = podeDescerAbismo();
+        h += ab ? `<div class="jb-l"><span>Descidas hoje</span><b>${ab.descidasHoje}/${ab.descidasPorDia}</b></div><div class="jb-l"><span>Próximo andar</span><b>${ab.proximoAndar ?? '—'}</b></div>`
+          + (ab.entrada ? `<div class="jb-l"><span>Entrada</span><b>${fmt(ab.entrada.ouro)} ouro · ${fmt(ab.entrada.marcas)} marcas</b></div>` : '') : '';
+        h += `<div class="jb-msg">${nao ? 'Agora não desce: ' + esc(nao) : 'Pode descer agora.'}</div>`;
+        h += `<div class="jb-sub">🤖 O bot</div><div class="jb-l"><span>Descer sozinho<small>as descidas do dia; depois volta para a caça</small></span>${cx('abismo', batalhas.abismo)}</div>`
+          + `<div class="jb-l"><span>Até o andar<small>0 = sem limite</small></span><input type="number" min="0" max="9999" data-jb-o="abismoAteAndar" value="${+batalhas.abismoAteAndar || 0}"></div>`
+          + `<div class="jb-l"><span>Guardar ouro<small>não paga a entrada se ficar com menos que isto</small></span><input type="number" min="0" step="1000" data-jb-o="abismoOuroMin" value="${+batalhas.abismoOuroMin || 0}"></div>`
+          + `<div class="jb-acoes"><button type="button" class="botao" data-jb="descer"${mexendoBat || nao ? ' disabled' : ''}>🕳️ Descer agora</button></div>`;
+      } else if (abaBat === 'mundo') {
+        const m = i.mundo;
+        if (m?.semana) {
+          const quando = (t) => new Date(t).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+          h += `<div class="jb-l"><span>Chefe da semana</span><b>${esc(m.semana.chefe?.nome || '?')}</b></div><div class="jb-l"><span>Trava da preparação</span><b>${quando(m.semana.trava)}</b></div><div class="jb-l"><span>Luta</span><b>${quando(m.semana.luta)}</b></div>`
+            + `<div class="jb-l"><span>Sala</span><b>${m.sala ? `${m.sala.membros?.length || 0}/3 · ${esc((m.sala.membros || []).map((x) => x.nome).join(', '))}` : 'sem sala'}</b></div>`
+            + `<div class="jb-l"><span>Preparação</span><b>${m.preparo?.salvo ? `salva · ${POSTURAS_BAT[m.preparo.postura] || m.preparo.postura}` : 'não salva'}</b></div>`;
+        } else h += '<p class="jb-nota">Não consegui ler o Chefe do Mundo.</p>';
+        if (m?.motivo) h += `<div class="jb-msg">${esc(m.motivo)}</div>`;
+        h += `<div class="jb-sub">🤖 O bot (antes da trava)</div><div class="jb-l"><span>Entrar numa sala<small>com vaga, de preferência sem outro herói da sua classe; sem vaga, cria uma aberta</small></span>${cx('mundoSala', batalhas.mundoSala)}</div>`
+          + `<div class="jb-l"><span>Salvar a preparação<small>com os ajustes do Chefe do Mundo (aba Ajustes)</small></span>${cx('mundoPreparo', batalhas.mundoPreparo)}</div>`
+          + '<p class="jb-nota">A luta corre sozinha no servidor na hora marcada; o bot só deixa tudo pronto.</p>'
+          + `<div class="jb-acoes"><button type="button" class="botao" data-jb="sala"${mexendoBat || !m?.semana || m.motivo || m.sala ? ' disabled' : ''}>🚪 Entrar numa sala</button><button type="button" class="botao" data-jb="preparo"${mexendoBat || !m?.semana || m.motivo ? ' disabled' : ''}>💾 Salvar preparação</button></div>`;
+      } else {
+        h += `<div class="jb-abas">${Object.entries(CTX_BAT).map(([k, n]) => `<button type="button" class="botao${k === ctxBat ? ' on' : ' botao--secundario'}" data-jb-ctx="${k}">${n}</button>`).join('')}</div>` + htmlAjustesBat(ctxBat);
+      }
+      if (batalhas.log.length) h += '<div class="jb-sub">📜 Últimas</div>' + batalhas.log.slice(0, 8).map((l) => `<div class="jb-log">${new Date(l.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(l.txt)}</div>`).join('');
+      h += `<div class="jb-acoes"><button type="button" class="botao botao--secundario" data-jb="ler"${mexendoBat ? ' disabled' : ''}>↻ Atualizar</button></div>`;
+      const topo = janelaBat.raiz.scrollTop;
+      slot.innerHTML = h;
+      janelaBat.raiz.scrollTop = topo;
+    }
+    async function acaoBat(fn, ok) {
+      if (mexendoBat) return;
+      if (ocupado) { msgBat = 'O bot está ocupado com outra tarefa; tente de novo em instantes.'; return renderJanelaBat(); }
+      mexendoBat = true; msgBat = '…'; renderJanelaBat();
+      try { await fn(); msgBat = ok ?? 'Feito.'; } catch (e) { msgBat = '❌ ' + e.message; }
+      mexendoBat = false;
+      await lerBatalhas().catch(() => {}); renderJanelaBat();
+    }
+    function mudarRascunhoBat(path, v) {
+      const aj = rascunhoBat[ctxBat]; if (!aj) return;
+      const k = path.split('.'); let o = aj;
+      for (const x of k.slice(0, -1)) { if (o[x] == null) return; o = o[x]; }
+      o[k.at(-1)] = v;
+    }
+    async function salvarAjustesBat() {
+      const ctx = ctxBat, aj = copiaBat(rascunhoBat[ctx]), q = encodeURIComponent(idPersonagem());
+      if (!aj?.config) throw new Error('nada para salvar');
+      if (ctx === 'caca') await apiBat('PUT', `/personagens/${q}/combate`, aj.config);
+      else if (ctx === 'desafio') await apiBat('PUT', `/personagens/${q}/combate/desafio`, aj.config);
+      else if (ctx === 'mundo') await salvarPreparoMundo(aj);
+      else { batalhas.ajustes[ctx] = aj; persistir(); }
+      delete rascunhoBat[ctx];
+      if (ctx !== 'mundo') logBat(`🧪 ajustes de ${CTX_BAT[ctx]} salvos`);
+    }
+    async function abrirJanelaBat() {
+      if (janelaBat) { fecharJanelaBat(); return; } // o ícone abre e fecha
+      msgBat = ''; rascunhoBat = {};
+      const id = 'bot-calibia-janela-batalhas', p = stats.posJanelas?.[id];
+      document.getElementById(id)?.remove();
+      const raiz = document.createElement('div');
+      raiz.id = id;
+      raiz.style.cssText = `position:fixed;z-index:2147483647;width:${p?.w || 380}px;max-height:88vh;overflow:auto;overscroll-behavior:contain;resize:horizontal;min-width:280px;container-type:inline-size;border:2px solid #8a6a2f;border-radius:10px;box-shadow:0 6px 20px #0008;left:${p ? Math.max(0, Math.min(p.x, innerWidth - 100)) : Math.max(0, innerWidth - 700)}px;top:${p ? Math.max(0, Math.min(p.y, innerHeight - 40)) : 60}px`;
+      raiz.innerHTML = HTML_JANELA_BAT;
+      document.body.appendChild(raiz); caberNaTela(raiz);
+      janelaBat = { raiz };
+      const guardar = () => { (stats.posJanelas ||= {})[id] = { x: raiz.offsetLeft, y: raiz.offsetTop, w: raiz.offsetWidth }; persistir(); };
+      raiz.querySelector('[data-jb-arrastar]').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.clientX - raiz.offsetLeft, dy = e.clientY - raiz.offsetTop;
+        const mover = (ev) => { raiz.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - 100)) + 'px'; raiz.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + 'px'; };
+        const soltar = () => { removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); guardar(); caberNaTela(raiz); };
+        addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+      });
+      let t = 0, w0 = raiz.offsetWidth;
+      if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(raiz.offsetWidth - w0) > 2) { w0 = raiz.offsetWidth; clearTimeout(t); t = setTimeout(guardar, 400); } }).observe(raiz);
+      raiz.addEventListener('change', (e) => {
+        const o = e.target.closest('[data-jb-o]');
+        if (o) {
+          const k = o.dataset.jbO;
+          batalhas[k] = o.type === 'checkbox' ? o.checked : o.type === 'number' ? Math.max(0, +o.value || 0) : o.value;
+          persistir(); ligarBatalhas();
+          msgBat = o.type === 'checkbox' ? (o.checked ? '✅ Ligado: o bot cuida disto a cada 10 minutos.' : 'Desligado.') : 'Salvo.';
+          return renderJanelaBat();
+        }
+        const c = e.target.closest('[data-jb-c]');
+        if (c) mudarRascunhoBat(c.dataset.jbC, c.type === 'checkbox' ? c.checked : c.type === 'number' ? Math.max(0, Math.round(+c.value || 0)) : c.value);
+      });
+      raiz.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jb],[data-jb-aba],[data-jb-ctx]');
+        if (!b || b.disabled) return;
+        if (b.dataset.jbAba) { abaBat = b.dataset.jbAba; msgBat = ''; raiz.scrollTop = 0; return renderJanelaBat(); }
+        if (b.dataset.jbCtx) { ctxBat = b.dataset.jbCtx; msgBat = ''; return renderJanelaBat(); }
+        const k = b.dataset.jb;
+        if (k === 'fechar') return fecharJanelaBat();
+        if (k === 'ler') { msgBat = ''; rascunhoBat = {}; return acaoBat(() => Promise.resolve(), ''); }
+        if (k === 'lutar') return acaoBat(() => lutarArena(true), batalhas.log[0]?.txt);
+        if (k === 'descer') return acaoBat(() => descerAbismo(true), 'Descendo: acompanhe a luta na tela do jogo.');
+        if (k === 'sala') return acaoBat(entrarSalaMundo, 'Pronto.');
+        if (k === 'preparo') return acaoBat(() => salvarPreparoMundo(), 'Preparação salva.');
+        if (k === 'salvar-aj') return acaoBat(salvarAjustesBat, `Ajustes de ${CTX_BAT[ctxBat]} salvos.`);
+        if (k === 'descartar-aj') { delete rascunhoBat[ctxBat]; msgBat = 'Voltou ao que estava salvo.'; return renderJanelaBat(); }
+      });
+      renderJanelaBat();
+      acaoBat(() => Promise.resolve(), '');
+      clearInterval(timerBat); timerBat = setInterval(() => { if (!mexendoBat && !Object.keys(rascunhoBat).length) lerBatalhas().then(renderJanelaBat).catch(() => {}); }, 120000);
+    }
+    function fecharJanelaBat() { clearInterval(timerBat); if (!janelaBat) return; janelaBat.raiz.remove(); janelaBat = null; }
+    const atalhoBat = fazAtalho('bot-calibia-batalhas', 'Batalhas: Arena, Abismo, Chefe do Mundo e os ajustes de cada luta (arraste para mudar de lugar)', 'posBatalhas', [() => innerWidth - 80, () => innerHeight - 880], () => abrirJanelaBat());
+    atalhoBat.innerHTML = '<span style="position:absolute;inset:4px 0 14px;display:grid;place-items:center;font-size:26px">⚔️</span>'
+      + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Batalhas</span>';
+    ligarBatalhas();
+
     const atalhoGuarda = fazAtalho('bot-calibia-guarda', 'Guarda-roupa: coleções, aparências e o que vestir (arraste para mudar de lugar)', 'posGuarda', [() => innerWidth - 80, () => innerHeight - 810], () => abrirJanelaGuarda());
     atalhoGuarda.innerHTML = `<img src="${IMG_GUARDA}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
       + `<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Guarda</span>`;
@@ -7461,8 +7767,8 @@
   #bot-calibia-barra[data-compacto][data-lado=esquerda],#bot-calibia-barra[data-compacto][data-lado=direita]{grid-auto-flow:column;grid-template-rows:repeat(var(--n),auto)}
   #bot-calibia-barra[data-compacto][data-lado=topo],#bot-calibia-barra[data-compacto][data-lado=baixo]{grid-auto-flow:row;grid-template-columns:repeat(var(--n),auto)}`;
     barraAtalhos.addEventListener('pointerdown', (e) => e.stopPropagation(), true); // na barra os ícones não arrastam
-    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoGuarda, atalhoSkins, atalhoArea];
-    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'acomp', 'chat', 'anciao', 'mercado', 'guarda', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
+    const ATALHOS_DA_BARRA = () => [atalhoTom, atalhoConq, atalhoDung, atalhoChaves, atalhoChefes, atalhoBat, atalhoAcomp, atalhoChat, atalhoAnciao, atalhoMercado, atalhoGuarda, atalhoSkins, atalhoArea];
+    const CHAVES_ICONES = ['tom', 'conquistas', 'masmorras', 'chaves', 'chefes', 'batalhas', 'acomp', 'chat', 'anciao', 'mercado', 'guarda', 'skins', 'area']; // na ordem de ATALHOS_DA_BARRA
     const estiloOcultos = document.createElement('style');
     estiloOcultos.textContent = '.bc-oculto{display:none!important}';
     document.head.appendChild(estiloOcultos);
@@ -7562,6 +7868,72 @@
     // Lê os mesmos controles do painel do bot e da janela de Configurações (rótulo, dica, tipo e valor) e muda
     // um deles do mesmo jeito que um clique faria, para valerem as mesmas regras e o mesmo salvamento.
     const SEL_PAINEL_EXTERNO = /^\[data-(cfg|t|sw|bau|o|q|r)="[A-Za-z0-9_-]{1,40}"\]$/;
+    // 🎯 escolhas das janelas de Chaves, Masmorras e Contratos, para o painel de contas (o que o bot faz, não só ligar)
+    const slugPainel = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'x';
+    const NOMES_MODO = { normal: 'Normal', dificil: 'Difícil', pesadelo: 'Pesadelo' };
+    function escolhasParaPainel() {
+      const nv = meuNivel(), grupos = [], lerDoJogo = [];
+      const gk = { nome: '🗝️ Chaves: o bot entrega ao Tom o que estas chaves pedem', campos: [] };
+      for (const m of masmorrasConhecidas) gk.campos.push({ sel: `[data-esc="chave--${slugPainel(m.nome)}"]`, rotulo: m.nome, tipo: 'checkbox', valor: masmorrasChave.includes(m.nome),
+        dica: `${m.chave || 'chave'} · ${m.qtd || 0} na mochila · próxima chave: ${m.entregues ?? 0}/${m.total ?? 0} espólios` });
+      if (!gk.campos.length) { gk.nome += ' (lendo do jogo: feche e abra o Configurar de novo em 1 minuto)'; lerDoJogo.push('chaves'); }
+      grupos.push(gk);
+      const gd = { nome: '⚔️ Masmorras: o bot entra nas marcadas (em rodízio), na dificuldade escolhida', campos: [] };
+      for (const d of dungeonsConhecidas.filter((x) => !x.fechada && x.nivel <= nv)) {
+        const s = slugPainel(d.id), k = chavesDe(d.id);
+        gd.campos.push({ sel: `[data-esc="dung--${s}"]`, rotulo: `${d.nome} (nível ${d.nivel})`, tipo: 'checkbox', valor: masmorrasEntrar.includes(d.id), dica: `${d.linha || ''} · chaves: ${k ?? '?'}` });
+        gd.campos.push({ sel: `[data-esc="modo--${s}"]`, rotulo: `${d.nome}: dificuldade`, tipo: 'select', valor: modoDe(d.id), opcoes: Object.entries(NOMES_MODO), dica: 'Sobe sozinho se o modo já deu todo o Domínio' });
+      }
+      if (!gd.campos.length) { gd.nome += dungeonsConhecidas.length ? ' (nenhuma liberada no nível do herói)' : ' (lendo do jogo: feche e abra o Configurar de novo em 1 minuto)'; if (!dungeonsConhecidas.length) lerDoJogo.push('masmorrasLer'); }
+      grupos.push(gd);
+      const gc = { nome: '👹 Contratos: chefes do Tom que o bot faz (em rodízio com os marcados)', campos: [] };
+      const libera = (c) => Math.max(c.contratoNv || 0, c.luta || 0);
+      for (const c of chefesConhecidos.filter((x) => x.ativa || libera(x) <= nv)) gc.campos.push({ sel: `[data-esc="chefe--${slugPainel(c.nome)}"]`, rotulo: c.nome + (c.doDia ? ' ★ do dia' : ''),
+        tipo: 'checkbox', valor: chefesMarcados.includes(c.nome), dica: `${c.area || ''} · luta nv ${c.luta ?? '?'} · ${c.situacao || ''}` });
+      if (!gc.campos.length) { gc.nome += chefesConhecidos.length ? ' (nenhum liberado no nível do herói)' : ' (lendo do jogo: feche e abra o Configurar de novo em 1 minuto)'; if (!chefesConhecidos.length) lerDoJogo.push('chefes'); }
+      grupos.push(gc);
+      const gb = { nome: '⚔️ Batalhas (janela ⚔️ do bot): o que o bot faz sozinho', campos: [
+        { sel: '[data-esc="bat--arena"]', rotulo: '🏟️ Arena: lutar sozinho (todas as lutas do dia)', tipo: 'checkbox', valor: !!batalhas.arena },
+        { sel: '[data-esc="bat--arenainscrever"]', rotulo: '🏟️ Arena: ficar inscrito (pode ser desafiado)', tipo: 'checkbox', valor: !!batalhas.arenaInscrever },
+        { sel: '[data-esc="bat--abismo"]', rotulo: '🕳️ Abismo: descer sozinho', tipo: 'checkbox', valor: !!batalhas.abismo },
+        { sel: '[data-esc="bat--mundosala"]', rotulo: '🌍 Chefe do Mundo: entrar numa sala', tipo: 'checkbox', valor: !!batalhas.mundoSala },
+        { sel: '[data-esc="bat--mundopreparo"]', rotulo: '🌍 Chefe do Mundo: salvar a preparação', tipo: 'checkbox', valor: !!batalhas.mundoPreparo },
+      ] };
+      grupos.push(gb);
+      if (lerDoJogo.length && !ocupado) (async () => { for (const t of lerDoJogo) await executar(t).catch(() => {}); })();
+      return { titulo: '🎯 Chaves, masmorras e contratos', grupos };
+    }
+    function mudarEscolhaPainel(tipo, slug, valor) {
+      const on = !!valor, junta = (lista, x) => on ? [...new Set([...lista, x])] : lista.filter((y) => y !== x);
+      if (tipo === 'bat') {
+        const k = { arena: 'arena', arenainscrever: 'arenaInscrever', abismo: 'abismo', mundosala: 'mundoSala', mundopreparo: 'mundoPreparo' }[slug]; if (!k) return false;
+        batalhas[k] = on; persistir(); ligarBatalhas(); if (janelaBat) renderJanelaBat();
+        status(`⚔️ batalhas: ${k} ${on ? 'ligado' : 'desligado'}`); return true;
+      }
+      if (tipo === 'chave') {
+        const m = masmorrasConhecidas.find((x) => slugPainel(x.nome) === slug); if (!m) return false;
+        masmorrasChave = junta(masmorrasChave, m.nome);
+        status(masmorrasChave.length ? `chaves: faz ${masmorrasChave.join(', ')}` : 'chaves: nenhuma masmorra marcada');
+      } else if (tipo === 'chefe') {
+        const c = chefesConhecidos.find((x) => slugPainel(x.nome) === slug); if (!c) return false;
+        chefesMarcados = junta(chefesMarcados, c.nome);
+        status(chefesMarcados.length ? `contrato: faz ${chefesMarcados.join(', ')}` : CONFIG.chefeDoDia ? 'contrato: só o Chefe do dia' : 'contrato: nenhum chefe marcado');
+      } else {
+        const d = dungeonsConhecidas.find((x) => slugPainel(x.id) === slug); if (!d) return false;
+        if (tipo === 'dung') {
+          masmorrasEntrar = junta(masmorrasEntrar, d.id);
+          status(masmorrasEntrar.length ? `masmorras: entra em ${masmorrasEntrar.length} masmorra(s)` : 'masmorras: nenhuma marcada');
+        } else {
+          const v = String(valor); if (!NOMES_MODO[v]) return false;
+          masmorraModos[d.id] = v; if (d.id === CONFIG.masmorraId) masmorraModo = v;
+          status(`masmorras: ${d.nome} no ${NOMES_MODO[v]}`);
+        }
+      }
+      persistir();
+      desenhouChaves = desenhouDung = desenhouChefes = '';
+      try { renderJanelaChaves(); renderJanelaMasmorras(); renderJanelaChefes(); } catch {}
+      return true;
+    }
     function controlesParaPainel() {
       const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
       const campo = (inp, sel, rotulo, dica) => {
@@ -7613,9 +7985,12 @@
           if (s.grupos.length) secoes.push(s);
         }
       }
+      try { secoes.splice(1, 0, escolhasParaPainel()); } catch {}
       return { heroi: NOME_HEROI, versao: typeof GM_info !== 'undefined' ? GM_info.script?.version : null, secoes };
     }
     function mudarParaPainel(sel, valor) {
+      const mEsc = /^\[data-esc="(chave|dung|modo|chefe|bat)--([a-z0-9-]{1,34})"\]$/.exec(String(sel));
+      if (mEsc) return mudarEscolhaPainel(mEsc[1], mEsc[2], valor);
       if (!SEL_PAINEL_EXTERNO.test(String(sel))) return false;
       const inp = painel.querySelector(sel) || cfgRaiz?.querySelector(sel);
       if (!inp) return false;
