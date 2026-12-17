@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.70
+// @version      2.71
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -6956,7 +6956,11 @@
     // Tudo pelo servidor do jogo (/arena, /abismo, /mundo, /combate), sem abrir telas. Nada liga sozinho: cada parte tem a sua caixinha.
     const batalhas = Object.assign({ arena: false, arenaAlvo: 'fraco', arenaInscrever: false, abismo: false, abismoAteAndar: 0, abismoOuroMin: 0, mundoSala: false, mundoPreparo: false, ajustes: {}, log: [] }, salvo.batalhas);
     let janelaBat = null, abaBat = 'arena', ctxBat = 'caca', msgBat = '', infoBat = {}, mexendoBat = false, rascunhoBat = {}, timerBat = 0;
-    const CTX_BAT = { caca: '🎯 Caça', desafio: '👹 Masmorras e chefes', arena: '🏟️ Arena', abismo: '🕳️ Abismo', mundo: '🌍 Chefe do Mundo' };
+    const CTX_BAT = { caca: 'Caça', desafio: 'Masmorras e chefes', arena: 'Arena', abismo: 'Abismo', mundo: 'Chefe do Mundo' };
+    // ícones do próprio jogo (Arena → Inscritos, Abismo → Lanterna do Ceifador, Cidade → Vigia da Fenda, Menu → Automação de combate e Ajustes)
+    const IMG_BAT = { batalhas: '/assets/ui/arena-desafio.webp', arena: '/assets/ui/arena-inscritos.webp', abismo: '/assets/itens/lanterna-do-ceifador.webp', mundo: '/assets/cidade/vigia-da-fenda.webp',
+      ajustes: '/assets/ui/engrenagem.png', caca: '/assets/magias/golpe-brutal.webp', desafio: '/assets/ui/arena-defesa.webp' };
+    const icBat = (k) => `<img class="jb-ic" src="${location.origin}${IMG_BAT[k]}" alt="">`;
     const POSTURAS_BAT = { defensiva: 'Defensiva', equilibrada: 'Equilibrada', agressiva: 'Agressiva' };
     const ALVOS_ARENA = { fraco: 'o de menos pontos', forte: 'o de mais pontos (vale mais)', nivel: 'o de nível mais baixo' };
     const ATAQUES_BAT = { golpe: 'Golpe', forte: 'Ataque forte', area: 'Ataque em área' };
@@ -7090,6 +7094,9 @@
         .jb .jb-abas{display:flex;flex-wrap:wrap;gap:calc(6 * var(--px));margin-bottom:calc(10 * var(--px))}
         .jb .jb-abas .botao{flex:1 1 22%;font-size:calc(24 * var(--px));padding:calc(8 * var(--px)) calc(6 * var(--px))}
         .jb .jb-abas .botao.on{outline:2px solid #ffd36b}
+        .jb .jb-abas .botao{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--px))}
+        .jb .jb-ic{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated;flex:none}
+        .jb .titulo-tela__texto{display:flex;align-items:center;justify-content:center;gap:calc(10 * var(--px))}.jb .titulo-tela__texto .jb-ic{width:calc(56 * var(--px));height:calc(56 * var(--px))}
         .jb .jb-l{display:flex;align-items:center;justify-content:space-between;gap:calc(10 * var(--px));padding:calc(7 * var(--px)) 0;border-bottom:1px dashed #ffffff22;font-size:calc(26 * var(--px))}
         .jb .jb-l small{display:block;opacity:.7;font-size:calc(21 * var(--px))}
         .jb .jb-l input[type=checkbox]{width:calc(30 * var(--px));height:calc(30 * var(--px));accent-color:#ffd36b;flex:none}
@@ -7104,7 +7111,7 @@
         .jb .jb-log{font-size:calc(21 * var(--px));opacity:.85;margin:calc(3 * var(--px)) 0}
       </style>
       <div class="jb"><main class="tela__conteudo tela__conteudo--paineis">
-        <header class="painel titulo-tela titulo-tela--ouro" data-jb-arrastar><button type="button" class="jb-x" data-jb="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">⚔️ Batalhas</h1></header>
+        <header class="painel titulo-tela titulo-tela--ouro" data-jb-arrastar><button type="button" class="jb-x" data-jb="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado"><img class="jb-ic" src="${location.origin}/assets/ui/arena-desafio.webp" alt="">Batalhas</h1></header>
         <section class="painel painel--conteudo texto-contornado" data-jb="slot"></section>
       </main></div>`;
     function htmlAjustesBat(ctx) {
@@ -7112,9 +7119,9 @@
       if (!aj?.config) return `<p class="jb-nota">Ainda não li os ajustes desta luta${ctx === 'arena' || ctx === 'abismo' || ctx === 'mundo' ? ' (ela pode estar acima do nível do herói)' : ''}. Toque em ↻.</p>`;
       const c = aj.config, chk = (path, v) => `<input type="checkbox" data-jb-c="${path}"${v ? ' checked' : ''}>`, num = (path, v, max = 100) => `<input type="number" min="0" max="${max}" step="1" data-jb-c="${path}" value="${+v || 0}">`;
       let h = '';
-      const pocao = (k, nome, lim) => { if (!c[k]) return; h += `<div class="jb-l"><span>${nome}<small>bebe quando ${lim === 'limiarHp' ? 'a vida' : 'a mana'} fica abaixo de</small></span><span>${num(`config.${k}.${lim}`, c[k][lim])}% ${chk(`config.${k}.ativo`, c[k].ativo)}</span></div>`; };
-      pocao('pocaoVida', '🧪 Poção de vida', 'limiarHp'); pocao('pocaoForteVida', '🧪 Poção forte de vida', 'limiarHp');
-      pocao('pocaoMana', '🔷 Poção de mana', 'limiarMana'); pocao('pocaoForteMana', '🔷 Poção forte de mana', 'limiarMana');
+      const pocao = (k, nome, lim) => { if (!c[k]) return; h += `<div class="jb-l"><span>${c[k].item ? `<img class="jb-ic" src="${location.origin}/assets/itens/${esc(c[k].item)}.webp" alt="" style="vertical-align:middle"> ` : ''}${nome}<small>bebe quando ${lim === 'limiarHp' ? 'a vida' : 'a mana'} fica abaixo de</small></span><span>${num(`config.${k}.${lim}`, c[k][lim])}% ${chk(`config.${k}.ativo`, c[k].ativo)}</span></div>`; };
+      pocao('pocaoVida', 'Poção de vida', 'limiarHp'); pocao('pocaoForteVida', 'Poção forte de vida', 'limiarHp');
+      pocao('pocaoMana', 'Poção de mana', 'limiarMana'); pocao('pocaoForteMana', 'Poção forte de mana', 'limiarMana');
       if (c.cura) h += `<div class="jb-l"><span>✨ Cura<small>usa a magia de cura quando a vida fica abaixo de</small></span><span>${num('config.cura.limiarHp', c.cura.limiarHp)}% ${chk('config.cura.ativo', c.cura.ativo)}</span></div>`;
       for (const [n, at] of (c.ataques || []).entries()) h += `<div class="jb-l"><span>⚔️ ${ATAQUES_BAT[at.linha] || at.linha}<small>magia de ataque</small></span>${chk(`config.ataques.${n}.ativo`, at.ativo)}</div>`;
       if (c.ultimate) h += `<div class="jb-l"><span>💥 Ultimate</span>${chk('config.ultimate.ativo', c.ultimate.ativo)}</div>`;
@@ -7128,8 +7135,8 @@
     function renderJanelaBat() {
       if (!janelaBat) return;
       const slot = janelaBat.raiz.querySelector('[data-jb="slot"]'), i = infoBat, cx = (k, v) => `<input type="checkbox" data-jb-o="${k}"${v ? ' checked' : ''}>`;
-      const abas = { arena: '🏟️ Arena', abismo: '🕳️ Abismo', mundo: '🌍 Chefe do Mundo', ajustes: '🧪 Ajustes' };
-      let h = `<div class="jb-abas">${Object.entries(abas).map(([k, n]) => `<button type="button" class="botao${k === abaBat ? ' on' : ' botao--secundario'}" data-jb-aba="${k}">${n}</button>`).join('')}</div>`;
+      const abas = { arena: 'Arena', abismo: 'Abismo', mundo: 'Chefe do Mundo', ajustes: 'Ajustes' };
+      let h = `<div class="jb-abas">${Object.entries(abas).map(([k, n]) => `<button type="button" class="botao${k === abaBat ? ' on' : ' botao--secundario'}" data-jb-aba="${k}">${icBat(k)}${n}</button>`).join('')}</div>`;
       if (msgBat) h += `<div class="jb-msg">${esc(msgBat)}</div>`;
       if (!i.em) h += '<p class="jb-nota">Lendo…</p>';
       else if (abaBat === 'arena') {
@@ -7167,7 +7174,7 @@
           + '<p class="jb-nota">A luta corre sozinha no servidor na hora marcada; o bot só deixa tudo pronto.</p>'
           + `<div class="jb-acoes"><button type="button" class="botao" data-jb="sala"${mexendoBat || !m?.semana || m.motivo || m.sala ? ' disabled' : ''}>🚪 Entrar numa sala</button><button type="button" class="botao" data-jb="preparo"${mexendoBat || !m?.semana || m.motivo ? ' disabled' : ''}>💾 Salvar preparação</button></div>`;
       } else {
-        h += `<div class="jb-abas">${Object.entries(CTX_BAT).map(([k, n]) => `<button type="button" class="botao${k === ctxBat ? ' on' : ' botao--secundario'}" data-jb-ctx="${k}">${n}</button>`).join('')}</div>` + htmlAjustesBat(ctxBat);
+        h += `<div class="jb-abas">${Object.entries(CTX_BAT).map(([k, n]) => `<button type="button" class="botao${k === ctxBat ? ' on' : ' botao--secundario'}" data-jb-ctx="${k}">${icBat(k)}${n}</button>`).join('')}</div>` + htmlAjustesBat(ctxBat);
       }
       if (batalhas.log.length) h += '<div class="jb-sub">📜 Últimas</div>' + batalhas.log.slice(0, 8).map((l) => `<div class="jb-log">${new Date(l.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(l.txt)}</div>`).join('');
       h += `<div class="jb-acoes"><button type="button" class="botao botao--secundario" data-jb="ler"${mexendoBat ? ' disabled' : ''}>↻ Atualizar</button></div>`;
@@ -7253,7 +7260,7 @@
     }
     function fecharJanelaBat() { clearInterval(timerBat); if (!janelaBat) return; janelaBat.raiz.remove(); janelaBat = null; }
     const atalhoBat = fazAtalho('bot-calibia-batalhas', 'Batalhas: Arena, Abismo, Chefe do Mundo e os ajustes de cada luta (arraste para mudar de lugar)', 'posBatalhas', [() => innerWidth - 80, () => innerHeight - 880], () => abrirJanelaBat());
-    atalhoBat.innerHTML = '<span style="position:absolute;inset:4px 0 14px;display:grid;place-items:center;font-size:26px">⚔️</span>'
+    atalhoBat.innerHTML = `<img src="${location.origin}${IMG_BAT.batalhas}" alt="" style="position:absolute;inset:5px 6px 14px;width:calc(100% - 12px);height:calc(100% - 19px);object-fit:contain;image-rendering:pixelated">`
       + '<span style="position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 9px system-ui,sans-serif;color:#ffd36b;text-shadow:0 1px 2px #000,0 0 3px #000">Batalhas</span>';
     ligarBatalhas();
 
