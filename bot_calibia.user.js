@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.76
+// @version      2.77
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -7767,6 +7767,40 @@
       }
       return r;
     }
+    // a peça trocada brilha como uma +15 ★5 (as mesmas classes e camadas que o jogo põe no lugar); só na sua tela
+    function brilhoMaximo(sl) {
+      if (sl.dataset.bcClasse == null) sl.dataset.bcClasse = sl.className;
+      const base = sl.dataset.bcClasse.split(/\s+/).filter((c) => c && !/^slot--(mais|mais-\d+|cosmico|vazio)$/.test(c));
+      const alvo = [...base, 'slot--mais', 'slot--mais-9', 'slot--cosmico', 'slot--mais-15'].join(' ');
+      if (sl.className !== alvo) sl.className = alvo;
+      const img = sl.querySelector(':scope > img');
+      // as camadas do brilho usam o desenho do item (--icone) como máscara: sem ele o brilho fica torto (os acessórios não têm)
+      const src = img?.getAttribute('src') || '', ic = src ? `url("${src.replace(location.origin, '')}")` : '';
+      if (ic && !sl.style.getPropertyValue('--icone')) { sl.style.setProperty('--icone', ic); sl.dataset.bcIconeBrilho = '1'; }
+      else if (ic && sl.dataset.bcIconeBrilho && sl.style.getPropertyValue('--icone') !== ic) sl.style.setProperty('--icone', ic);
+      const camada = (cls, onde, filho) => {
+        if (sl.querySelector(`:scope > .${cls}`)) return;
+        const s = document.createElement('span'); s.className = cls + ' bc-brilho'; s.setAttribute('aria-hidden', 'true'); if (filho) s.appendChild(document.createElement('span'));
+        if (onde === 'inicio') sl.prepend(s); else if (onde === 'antes' && img) img.before(s); else if (img) img.after(s); else sl.append(s);
+      };
+      camada('slot__borda', 'inicio', true); camada('slot__aura', 'antes'); camada('slot__halo', 'antes', true);
+      camada('slot__faiscas', 'depois'); camada('slot__reluz', 'depois');
+      const texto = (cls, html, rotulo) => {
+        let e = sl.querySelector(`:scope > .${cls}`);
+        if (!e) { e = document.createElement('span'); e.className = cls + ' texto-contornado bc-brilho'; sl.append(e); }
+        else if (!e.classList.contains('bc-brilho') && e.dataset.bcTexto == null) e.dataset.bcTexto = e.innerHTML;
+        if (e.innerHTML !== html) e.innerHTML = html;
+        if (rotulo) e.setAttribute('aria-label', rotulo);
+      };
+      texto('slot__mais', '+15'); texto('slot__grau', '<span class="slot__grau-estrela">★</span>5', 'Grau 5');
+    }
+    function tirarBrilhoMaximo(sl) {
+      if (sl.dataset.bcClasse == null) return;
+      sl.className = sl.dataset.bcClasse; delete sl.dataset.bcClasse;
+      if (sl.dataset.bcIconeBrilho) { sl.style.removeProperty('--icone'); delete sl.dataset.bcIconeBrilho; }
+      sl.querySelectorAll(':scope > .bc-brilho').forEach((e) => e.remove());
+      sl.querySelectorAll(':scope > [data-bc-texto]').forEach((e) => { e.innerHTML = e.dataset.bcTexto; delete e.dataset.bcTexto; });
+    }
     function aplicarJoiasVisuais() {
       const v = CONFIG.joiasVisuais || {}, slots = slotsDeJoia();
       for (const lugar of Object.keys(LUGARES_JOIA)) {
@@ -7775,7 +7809,7 @@
         const id = v[lugar];
         if (!id) { // volta ao original
           if (img.dataset.bcJoia) { img.src = img.dataset.bcJoia; delete img.dataset.bcJoia; img.style.objectFit = ''; }
-          if (sl.dataset.bcJoia) { if (sl.dataset.bcJoia === 'vazio') sl.classList.add('slot--vazio'); sl.title = sl.dataset.bcTitulo || ''; delete sl.dataset.bcJoia; delete sl.dataset.bcTitulo; sl.style.boxShadow = ''; }
+          if (sl.dataset.bcJoia) { tirarBrilhoMaximo(sl); if (sl.dataset.bcJoia === 'vazio') sl.classList.add('slot--vazio'); sl.title = sl.dataset.bcTitulo || ''; delete sl.dataset.bcJoia; delete sl.dataset.bcTitulo; sl.style.boxShadow = ''; }
           continue;
         }
         const nova = imgItemJogo(id), atual = img.getAttribute('src') || '';
@@ -7783,7 +7817,8 @@
         if (!sl.dataset.bcJoia) { sl.dataset.bcJoia = sl.classList.contains('slot--vazio') ? 'vazio' : 'cheio'; sl.dataset.bcTitulo = sl.title || ''; }
         sl.classList.remove('slot--vazio');
         const t = `${defJogo(id)?.nome || id} · só na sua tela`; if (sl.title !== t) sl.title = t;
-        sl.style.boxShadow = 'inset 0 0 0 2px #b974ff88';
+        if (sl.style.boxShadow) sl.style.boxShadow = '';
+        brilhoMaximo(sl);
       }
     }
     let janelaSkins = null, desenhouSkins = '';
@@ -8852,13 +8887,15 @@
         if (!src) {
           if (img.dataset.bcPeca != null) { img.src = img.dataset.bcPeca; delete img.dataset.bcPeca; img.style.objectFit = ''; }
           if (sl.dataset.bcIcone != null) { sl.style.setProperty('--icone', sl.dataset.bcIcone); delete sl.dataset.bcIcone; sl.style.boxShadow = ''; }
+          if (!sl.dataset.bcJoia) tirarBrilhoMaximo(sl); // os acessórios trocados têm o brilho deles (aplicarJoiasVisuais)
           continue;
         }
         const u = location.origin + src, ic = `url("${src}")`;
         if (img.getAttribute('src') !== u) { img.dataset.bcPeca = img.getAttribute('src') || ''; img.src = u; img.style.objectFit = 'contain'; } // o jogo trocou a peça: guarda a nova original
         const icAtual = sl.style.getPropertyValue('--icone');
         if (icAtual !== ic) { sl.dataset.bcIcone = icAtual; sl.style.setProperty('--icone', ic); }
-        sl.style.boxShadow = 'inset 0 0 0 2px #b974ff88';
+        if (sl.style.boxShadow) sl.style.boxShadow = '';
+        brilhoMaximo(sl);
       }
     }
     function aplicarImagensJogo() { aplicarPet(); aplicarPecasImg(); }
