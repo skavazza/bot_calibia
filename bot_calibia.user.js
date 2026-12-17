@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.77
+// @version      2.78
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -7794,9 +7794,39 @@
       };
       texto('slot__mais', '+15'); texto('slot__grau', '<span class="slot__grau-estrela">★</span>5', 'Grau 5');
     }
+    // tocar num lugar trocado da tela do Herói abre a ficha do item que o bot mostra ali (como +15 ★5), no lugar da ficha do jogo
+    function idMaximo(id) { // o mesmo id que o jogo usa para uma peça melhorada: item*grau+melhoria (o jogo calcula os atributos dela)
+      const R = fichaJogo?.R, tem = (v) => { try { return !!R?.[v]; } catch { return false; } };
+      for (const g of ['*5', '']) for (let m = 15; m >= 1; m--) if (tem(id + g + '+' + m)) return id + g + '+' + m; // a maior melhoria que o item aceita
+      if (tem(id + '*5')) return id + '*5';
+      return id;
+    }
+    function fecharFichaPeca() { document.getElementById('bot-calibia-ficha-peca')?.remove(); }
+    function abrirFichaPeca(id) {
+      fecharFichaPeca();
+      const forte = idMaximo(id), def = fichaJogo?.R?.[id], p = estadoJogo?.personagem || null;
+      const mel = /\+(\d+)$/.exec(forte)?.[1], grau = /\*(\d+)/.exec(forte)?.[1];
+      const d = document.createElement('div'); d.id = 'bot-calibia-ficha-peca';
+      d.innerHTML = `<style>#bot-calibia-ficha-peca .jv-ficha .fc{display:flex;gap:6px}#bot-calibia-ficha-peca .jv-ficha .fc .ld{flex:1;min-width:0;background:#1a140e;border:1px solid #8a6a2f66;border-radius:8px;padding:6px 7px;font-size:11px}#bot-calibia-ficha-peca .jv-ficha .fc .ld.este{border-color:#ffb347aa}#bot-calibia-ficha-peca .jv-ficha .fc .rt{font-size:10px;opacity:.65;margin:2px 0 3px}#bot-calibia-ficha-peca .jv-ficha .fc .ld.este>.rt:first-child{color:#ffb347;opacity:1}#bot-calibia-ficha-peca .jv-ficha .fc .ti{display:flex;align-items:center;gap:6px;font-weight:700;color:#ffd36b;margin-bottom:4px}#bot-calibia-ficha-peca .jv-ficha .fc .ti img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;background:#2a2118;border-radius:5px;flex:none}#bot-calibia-ficha-peca .jv-ficha .fc table{width:100%;border-collapse:collapse}#bot-calibia-ficha-peca .jv-ficha .fc td{padding:1px 2px;vertical-align:top}#bot-calibia-ficha-peca .jv-ficha .fc td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}#bot-calibia-ficha-peca .jv-ficha .fc td:nth-child(3){text-align:right;white-space:nowrap;width:1%}#bot-calibia-ficha-peca .jv-ficha .fc tr.perde{opacity:.55}#bot-calibia-ficha-peca .jv-ficha .fc small{opacity:.6;font-size:10px}#bot-calibia-ficha-peca .jv-ficha .fc .mais{color:#7dff9a;font-weight:700}#bot-calibia-ficha-peca .jv-ficha .fc .menos{color:#ff8a8a;font-weight:700}#bot-calibia-ficha-peca .jv-ficha .fc .ok{color:#7dff9a}#bot-calibia-ficha-peca .jv-ficha .fc .no{color:#ff8a8a}#bot-calibia-ficha-peca .jv-ficha .fc .tx2{opacity:.8;margin-top:2px}#bot-calibia-ficha-peca .jv-ficha .fc .tx2.av{color:#ffcf7a}#bot-calibia-ficha-peca .jv-ficha .fc .pd{margin-top:3px}#bot-calibia-ficha-peca .jv-ficha .fc .pd b{color:#ffb347}#bot-calibia-ficha-peca .jv-ficha .fc .pd small{display:block}#bot-calibia-ficha-peca .jv-ficha .fc .sl{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}#bot-calibia-ficha-peca .jv-ficha .fc .sl span{font-size:10px;background:#3a2c1a;border-radius:4px;padding:0 4px}#bot-calibia-ficha-peca .jv-ficha{grid-column:1/-1;font-size:11px;line-height:1.35}#bot-calibia-ficha-peca .jv-ficha .tp{display:flex;align-items:center;gap:5px;margin-bottom:4px}#bot-calibia-ficha-peca .jv-ficha .tp img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#4a3a26,#1a140e);border-radius:5px;flex:none}#bot-calibia-ficha-peca .jv-ficha .tp b{display:block;color:#ffd36b;font-size:13px}#bot-calibia-ficha-peca .jv-ficha .tp small{opacity:.75}#bot-calibia-ficha-peca .jv-ficha .vd{display:inline-block;margin:2px 0;font-weight:700}#bot-calibia-ficha-peca .jv-ficha .vd.me{color:#7dff9a}#bot-calibia-ficha-peca .jv-ficha .vd.pi,#bot-calibia-ficha-peca .jv-ficha .vd.cl{color:#ff8a8a}#bot-calibia-ficha-peca .jv-ficha .vd.ig{color:#ffd36b}#bot-calibia-ficha-peca .jv-ficha .bts{display:flex;gap:4px;margin-top:5px}#bot-calibia-ficha-peca .jv-ficha .bts .botao{flex:1}#bot-calibia-ficha-peca{position:fixed;inset:0;z-index:2147483647;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}#bot-calibia-ficha-peca .cx{background:#241b12;border:2px solid #8a6a2f;border-radius:12px;box-shadow:0 10px 40px #000c;color:#f3e9d2;font-family:inherit;width:min(460px,100%);max-height:calc(100% - 24px);overflow:auto;padding:12px 14px}#bot-calibia-ficha-peca .vb{display:inline-block;margin-top:2px;font-size:11px;color:#d7a8ff}#bot-calibia-ficha-peca .fe{display:block;width:100%;margin-top:10px;padding:8px;border-radius:8px;border:1px solid #8a6a2f;background:#3a2c1a;color:#ffd36b;font:700 13px inherit;cursor:pointer}</style><div class="cx"><div class="jv-ficha"><div class="tp"><img src="${esc(imgItemJogo(id))}" alt=""><div><b>${esc(def?.nome || id)}${mel ? ' +' + mel : ''}${grau ? ' ★' + grau : ''}</b><small>nível ${fmt(def?.nivel ?? 1)}</small><span class="vb">✨ Visual do bot · só na sua tela</span></div></div>`
+        + (fichaMercado(forte, p) || '<div class="jv-mais">sem atributos para mostrar</div>')
+        + `</div><button type="button" class="fe" data-fecha>Fechar</button></div>`;
+      d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-fecha]')) fecharFichaPeca(); });
+      document.body.appendChild(d);
+    }
+    if (!window.__botCalibiaFichaPeca) {
+      window.__botCalibiaFichaPeca = true;
+      document.addEventListener('click', (e) => {
+        const lg = e.target.closest?.('.painel-equipamento .lugar'); if (!lg || lg.closest('[id^="bot-calibia"]')) return;
+        const id = lg.querySelector('[data-bc-item]')?.dataset.bcItem; if (!id || !window.__botCalibiaAbrirFichaPeca) return;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        try { window.__botCalibiaAbrirFichaPeca?.(id); } catch {}
+      }, true);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('bot-calibia-ficha-peca')?.remove(); });
+    }
+    window.__botCalibiaAbrirFichaPeca = abrirFichaPeca;
     function tirarBrilhoMaximo(sl) {
       if (sl.dataset.bcClasse == null) return;
-      sl.className = sl.dataset.bcClasse; delete sl.dataset.bcClasse;
+      sl.className = sl.dataset.bcClasse; delete sl.dataset.bcClasse; delete sl.dataset.bcItem;
       if (sl.dataset.bcIconeBrilho) { sl.style.removeProperty('--icone'); delete sl.dataset.bcIconeBrilho; }
       sl.querySelectorAll(':scope > .bc-brilho').forEach((e) => e.remove());
       sl.querySelectorAll(':scope > [data-bc-texto]').forEach((e) => { e.innerHTML = e.dataset.bcTexto; delete e.dataset.bcTexto; });
@@ -7819,6 +7849,7 @@
         const t = `${defJogo(id)?.nome || id} · só na sua tela`; if (sl.title !== t) sl.title = t;
         if (sl.style.boxShadow) sl.style.boxShadow = '';
         brilhoMaximo(sl);
+        sl.dataset.bcItem = id;
       }
     }
     let janelaSkins = null, desenhouSkins = '';
@@ -8896,6 +8927,8 @@
         if (icAtual !== ic) { sl.dataset.bcIcone = icAtual; sl.style.setProperty('--icone', ic); }
         if (sl.style.boxShadow) sl.style.boxShadow = '';
         brilhoMaximo(sl);
+        const idPeca = (catalogoImg?.itens || []).find((x) => x.src === src)?.id || (src.match(/^\/assets\/itens\/([\w-]+)\.webp$/) || [])[1] || '';
+        if (idPeca && fichaJogo?.R?.[idPeca]) sl.dataset.bcItem = idPeca; else delete sl.dataset.bcItem;
       }
     }
     function aplicarImagensJogo() { aplicarPet(); aplicarPecasImg(); }
