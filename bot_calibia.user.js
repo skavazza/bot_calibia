@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.72
+// @version      2.73
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -7088,31 +7088,37 @@
     // ---------- janela ----------
     const HTML_JANELA_BAT = `
       <style>
-        .jb{--px:min(1px,calc(100cqw / 760));font-family:inherit}
-        .jb .titulo-tela{position:relative;cursor:move;touch-action:none}
-        .jb .tela__conteudo{height:auto;min-height:0;overflow:visible}.jb .painel--conteudo{overflow:visible;max-height:none;overscroll-behavior:auto}
-        .jb .jb-x{position:absolute;right:calc(10 * var(--px));top:50%;transform:translateY(-50%);z-index:2;background:#0008;color:#fff;border:1px solid #8a6a2f;border-radius:6px;font-size:16px;line-height:1;padding:4px 8px;cursor:pointer}
+        .jb{--px:calc(100cqw / 768);font-family:"Jersey 15",system-ui,sans-serif;color:#f4efe6;background:#1b130d;min-height:100%;box-sizing:border-box}
+        .jb .tela__conteudo{height:auto;min-height:0;overflow:visible}.jb .painel--conteudo{overflow:visible;max-height:none;overscroll-behavior:auto;padding:calc(14 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px))}
+        .jb .titulo-tela{cursor:move;user-select:none;touch-action:none}
+        .jb .jb-x{background:none;border:0;color:#f4efe6;font:inherit;font-size:calc(40 * var(--px));line-height:1;cursor:pointer;padding:0 calc(10 * var(--px));text-shadow:0 2px 0 #000}.jb .jb-x:hover{color:#ffd36b}
+        .jb .titulo-tela__texto{display:flex;align-items:center;gap:calc(10 * var(--px))}.jb .titulo-tela__texto .jb-ic{width:calc(48 * var(--px));height:calc(48 * var(--px))}
+        .jb .titulo-tela__ouro{display:flex;align-items:center;gap:calc(6 * var(--px))}
+        .jb .npc-faixa__retrato{image-rendering:pixelated;object-fit:contain}
+        .jb .npc-faixa__balao{cursor:default;text-align:left}.jb .npc-faixa__fala{min-height:2.4em}
         .jb .jb-abas{display:flex;flex-wrap:wrap;gap:calc(6 * var(--px));margin-bottom:calc(10 * var(--px))}
-        .jb .jb-abas .botao{flex:1 1 22%;font-size:calc(24 * var(--px));padding:calc(8 * var(--px)) calc(6 * var(--px))}
-        .jb .jb-abas .botao.on{outline:2px solid #ffd36b}
-        .jb .jb-abas .botao{display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--px))}
-        .jb .jb-ic{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated;flex:none}
-        .jb .titulo-tela__texto{display:flex;align-items:center;justify-content:center;gap:calc(10 * var(--px))}.jb .titulo-tela__texto .jb-ic{width:calc(56 * var(--px));height:calc(56 * var(--px))}
-        .jb .jb-l{display:flex;align-items:center;justify-content:space-between;gap:calc(10 * var(--px));padding:calc(7 * var(--px)) 0;border-bottom:1px dashed #ffffff22;font-size:calc(26 * var(--px))}
-        .jb .jb-l small{display:block;opacity:.7;font-size:calc(21 * var(--px))}
-        .jb .jb-l input[type=checkbox]{width:calc(30 * var(--px));height:calc(30 * var(--px));accent-color:#ffd36b;flex:none}
-        .jb .jb-l input[type=number]{width:5em;font-size:calc(24 * var(--px))}
-        .jb .jb-l select{font-size:calc(24 * var(--px));max-width:55%}
-        .jb .jb-sub{font-size:calc(26 * var(--px));color:#ffd36b;margin:calc(14 * var(--px)) 0 calc(4 * var(--px))}
-        .jb .jb-nota{font-size:calc(22 * var(--px));opacity:.75;margin:calc(6 * var(--px)) 0}
-        .jb .jb-msg{font-size:calc(23 * var(--px));background:#0006;border:1px solid #ffd36b66;border-radius:6px;padding:calc(8 * var(--px));margin:calc(8 * var(--px)) 0}
-        .jb .jb-acoes{display:flex;flex-wrap:wrap;gap:calc(8 * var(--px));margin-top:calc(10 * var(--px))}.jb .jb-acoes .botao{flex:1 1 40%;font-size:calc(24 * var(--px))}
-        .jb .jb-ad{display:flex;justify-content:space-between;gap:8px;font-size:calc(23 * var(--px));padding:calc(4 * var(--px)) 0}
-        .jb .jb-ad.alvo{color:#ffd36b;font-weight:700}
-        .jb .jb-log{font-size:calc(21 * var(--px));opacity:.85;margin:calc(3 * var(--px)) 0}
+        .jb .jb-aba{flex:1 1 22%;display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--px));cursor:pointer;font:inherit;font-size:calc(26 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(8 * var(--px))}
+        .jb .jb-aba[aria-selected=true]{background:#5a4526;border-color:#ffd36b;color:#ffd36b}
+        .jb .jb-abas--ctx .jb-aba{flex:1 1 30%;font-size:calc(23 * var(--px))}
+        .jb .jb-ic{width:calc(40 * var(--px));height:calc(40 * var(--px));object-fit:contain;image-rendering:pixelated;flex:none;vertical-align:middle}
+        .jb .jb-l{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(10 * var(--px));padding:calc(8 * var(--px)) calc(12 * var(--px));border-radius:calc(10 * var(--px));background:#0004;margin-bottom:calc(6 * var(--px));font-size:calc(26 * var(--px))}
+        .jb .jb-l small{display:block;opacity:.75;font-size:calc(22 * var(--px))}
+        .jb .jb-l > span:last-child,.jb .jb-l > b{display:flex;align-items:center;gap:calc(6 * var(--px));justify-self:end;text-align:right}
+        .jb .jb-l input[type=checkbox]{width:calc(30 * var(--px));height:calc(30 * var(--px));margin:0;accent-color:#ffd36b;flex:none}
+        .jb .jb-l input[type=number],.jb .jb-l select{font:inherit;font-size:calc(24 * var(--px));color:#f4efe6;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));padding:calc(3 * var(--px)) calc(8 * var(--px))}
+        .jb .jb-l input[type=number]{width:4.5em}.jb .jb-l select{max-width:calc(380 * var(--px))}
+        .jb .jb-sub{font-size:calc(28 * var(--px));color:#ffd36b;margin:calc(16 * var(--px)) 0 calc(8 * var(--px))}
+        .jb .jb-nota{font-size:calc(22 * var(--px));opacity:.75;margin:calc(6 * var(--px)) calc(4 * var(--px))}
+        .jb .jb-aviso{font-size:calc(24 * var(--px));background:#3a1d12;border:2px solid #a8572f;border-radius:calc(10 * var(--px));padding:calc(8 * var(--px)) calc(12 * var(--px));margin-bottom:calc(8 * var(--px))}
+        .jb .jb-aviso.ok{background:#1d3a14;border-color:#6fbf5a}
+        .jb .jb-acoes{display:flex;flex-wrap:wrap;gap:calc(8 * var(--px));margin-top:calc(12 * var(--px))}.jb .jb-acoes .botao{flex:1 1 40%;font-size:calc(26 * var(--px))}
+        .jb .jb-ad{display:flex;justify-content:space-between;gap:calc(8 * var(--px));font-size:calc(24 * var(--px));padding:calc(6 * var(--px)) calc(12 * var(--px));border-radius:calc(8 * var(--px));background:#0003;margin-bottom:calc(4 * var(--px))}
+        .jb .jb-ad.alvo{color:#ffd36b;outline:2px solid #ffd36b88}
+        .jb .jb-log{font-size:calc(22 * var(--px));opacity:.85;padding:calc(4 * var(--px)) calc(12 * var(--px))}
       </style>
       <div class="jb"><main class="tela__conteudo tela__conteudo--paineis">
-        <header class="painel titulo-tela titulo-tela--ouro" data-jb-arrastar><button type="button" class="jb-x" data-jb="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado"><img class="jb-ic" src="${location.origin}/assets/ui/arena-desafio.webp" alt="">Batalhas</h1></header>
+        <header class="painel titulo-tela titulo-tela--ouro" data-jb-arrastar><button type="button" class="jb-x" data-jb="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado"><img class="jb-ic" src="${location.origin}/assets/ui/arena-desafio.webp" alt="">Batalhas</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Seu ouro"><span data-jb="ouro">—</span><img alt="" src="${location.origin}/assets/ui/ouro.png?v=2"><button type="button" class="jb-x" data-jb="ler" title="Ler de novo">↻</button></span></header>
+        <div class="npc-faixa"><img class="npc-faixa__retrato" alt="" data-jb="retrato" src="${location.origin}/assets/cidade/vigia-da-fenda.webp"><div class="npc-faixa__balao texto-contornado"><span class="npc-faixa__nome">Bot Calibia</span><span class="npc-faixa__fala" data-jb="fala">lendo…</span><span class="npc-faixa__ver-mais" data-jb="lido"></span></div></div>
         <section class="painel painel--conteudo texto-contornado" data-jb="slot"></section>
       </main></div>`;
     function htmlAjustesBat(ctx) {
@@ -7135,15 +7141,19 @@
     }
     function renderJanelaBat() {
       if (!janelaBat) return;
-      const slot = janelaBat.raiz.querySelector('[data-jb="slot"]'), i = infoBat, cx = (k, v) => `<input type="checkbox" data-jb-o="${k}"${v ? ' checked' : ''}>`;
+      const R = janelaBat.raiz, q = (k) => R.querySelector(`[data-jb="${k}"]`), slot = q('slot'), i = infoBat, cx = (k, v) => `<input type="checkbox" data-jb-o="${k}"${v ? ' checked' : ''}>`;
+      const FALAS = { arena: 'Arena: o bot luta por você e escolhe o adversário.', abismo: 'Abismo: o bot desce nas descidas do dia e volta para a caça.', mundo: 'Chefe do Mundo: o bot deixa a sala e a preparação prontas antes da trava.', ajustes: 'Ajustes: poções, cura, magias e kit de cada luta.' };
+      q('fala').textContent = msgBat || (i.em ? FALAS[abaBat] : 'Lendo as batalhas…');
+      q('lido').textContent = i.em ? `lido às ${new Date(i.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+      q('ouro').textContent = i.p ? fmt(i.p.ouro) : '—';
+      q('retrato').src = location.origin + (abaBat === 'abismo' ? '/assets/cidade/ceifador.webp' : abaBat === 'ajustes' ? '/assets/cidade/anciao.webp' : '/assets/cidade/vigia-da-fenda.webp');
       const abas = { arena: 'Arena', abismo: 'Abismo', mundo: 'Chefe do Mundo', ajustes: 'Ajustes' };
-      let h = `<div class="jb-abas">${Object.entries(abas).map(([k, n]) => `<button type="button" class="botao${k === abaBat ? ' on' : ' botao--secundario'}" data-jb-aba="${k}">${icBat(k)}${n}</button>`).join('')}</div>`;
-      if (msgBat) h += `<div class="jb-msg">${esc(msgBat)}</div>`;
+      let h = `<div class="jb-abas">${Object.entries(abas).map(([k, n]) => `<button type="button" class="jb-aba" aria-selected="${k === abaBat}" data-jb-aba="${k}">${icBat(k)}${n}</button>`).join('')}</div>`;
       if (!i.em) h += '<p class="jb-nota">Lendo…</p>';
       else if (abaBat === 'arena') {
         const a = i.arena, st = a?.estado;
         h += st ? `<div class="jb-l"><span>Lutas hoje</span><b>${st.lutasHoje}/${st.lutasPorDia}</b></div><div class="jb-l"><span>Vitórias · derrotas</span><b>${fmt(st.vitorias)} · ${fmt(st.derrotas)}</b></div><div class="jb-l"><span>Inscrito (pode ser desafiado)</span><b>${st.inscrito ? 'sim' : 'não'}</b></div>` : '<p class="jb-nota">Não consegui ler a Arena.</p>';
-        if (a?.motivo) h += `<div class="jb-msg">${esc(a.motivo)}</div>`;
+        if (a?.motivo) h += `<div class="jb-aviso">${esc(a.motivo)}</div>`;
         h += `<div class="jb-sub">🤖 O bot</div><div class="jb-l"><span>Lutar sozinho<small>todas as lutas do dia, uma a cada 10 min</small></span>${cx('arena', batalhas.arena)}</div>`
           + `<div class="jb-l"><span>Adversário</span><select data-jb-o="arenaAlvo">${Object.entries(ALVOS_ARENA).map(([k, n]) => `<option value="${k}"${k === batalhas.arenaAlvo ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`
           + `<div class="jb-l"><span>Ficar inscrito<small>outros heróis desafiam você; a defesa usa os ajustes da Arena</small></span>${cx('arenaInscrever', batalhas.arenaInscrever)}</div>`;
@@ -7156,7 +7166,7 @@
         const ab = i.p?.abismo, nao = podeDescerAbismo();
         h += ab ? `<div class="jb-l"><span>Descidas hoje</span><b>${ab.descidasHoje}/${ab.descidasPorDia}</b></div><div class="jb-l"><span>Próximo andar</span><b>${ab.proximoAndar ?? '—'}</b></div>`
           + (ab.entrada ? `<div class="jb-l"><span>Entrada</span><b>${fmt(ab.entrada.ouro)} ouro · ${fmt(ab.entrada.marcas)} marcas</b></div>` : '') : '';
-        h += `<div class="jb-msg">${nao ? 'Agora não desce: ' + esc(nao) : 'Pode descer agora.'}</div>`;
+        h += `<div class="jb-aviso${nao ? '' : ' ok'}">${nao ? 'Agora não desce: ' + esc(nao) : 'Pode descer agora.'}</div>`;
         h += `<div class="jb-sub">🤖 O bot</div><div class="jb-l"><span>Descer sozinho<small>as descidas do dia; depois volta para a caça</small></span>${cx('abismo', batalhas.abismo)}</div>`
           + `<div class="jb-l"><span>Até o andar<small>0 = sem limite</small></span><input type="number" min="0" max="9999" data-jb-o="abismoAteAndar" value="${+batalhas.abismoAteAndar || 0}"></div>`
           + `<div class="jb-l"><span>Guardar ouro<small>não paga a entrada se ficar com menos que isto</small></span><input type="number" min="0" step="1000" data-jb-o="abismoOuroMin" value="${+batalhas.abismoOuroMin || 0}"></div>`
@@ -7169,16 +7179,15 @@
             + `<div class="jb-l"><span>Sala</span><b>${m.sala ? `${m.sala.membros?.length || 0}/3 · ${esc((m.sala.membros || []).map((x) => x.nome).join(', '))}` : 'sem sala'}</b></div>`
             + `<div class="jb-l"><span>Preparação</span><b>${m.preparo?.salvo ? `salva · ${POSTURAS_BAT[m.preparo.postura] || m.preparo.postura}` : 'não salva'}</b></div>`;
         } else h += '<p class="jb-nota">Não consegui ler o Chefe do Mundo.</p>';
-        if (m?.motivo) h += `<div class="jb-msg">${esc(m.motivo)}</div>`;
+        if (m?.motivo) h += `<div class="jb-aviso">${esc(m.motivo)}</div>`;
         h += `<div class="jb-sub">🤖 O bot (antes da trava)</div><div class="jb-l"><span>Entrar numa sala<small>com vaga, de preferência sem outro herói da sua classe; sem vaga, cria uma aberta</small></span>${cx('mundoSala', batalhas.mundoSala)}</div>`
           + `<div class="jb-l"><span>Salvar a preparação<small>com os ajustes do Chefe do Mundo (aba Ajustes)</small></span>${cx('mundoPreparo', batalhas.mundoPreparo)}</div>`
           + '<p class="jb-nota">A luta corre sozinha no servidor na hora marcada; o bot só deixa tudo pronto.</p>'
           + `<div class="jb-acoes"><button type="button" class="botao" data-jb="sala"${mexendoBat || !m?.semana || m.motivo || m.sala ? ' disabled' : ''}>🚪 Entrar numa sala</button><button type="button" class="botao" data-jb="preparo"${mexendoBat || !m?.semana || m.motivo ? ' disabled' : ''}>💾 Salvar preparação</button></div>`;
       } else {
-        h += `<div class="jb-abas">${Object.entries(CTX_BAT).map(([k, n]) => `<button type="button" class="botao${k === ctxBat ? ' on' : ' botao--secundario'}" data-jb-ctx="${k}">${icBat(k)}${n}</button>`).join('')}</div>` + htmlAjustesBat(ctxBat);
+        h += `<div class="jb-abas jb-abas--ctx">${Object.entries(CTX_BAT).map(([k, n]) => `<button type="button" class="jb-aba" aria-selected="${k === ctxBat}" data-jb-ctx="${k}">${icBat(k)}${n}</button>`).join('')}</div>` + htmlAjustesBat(ctxBat);
       }
       if (batalhas.log.length) h += '<div class="jb-sub">📜 Últimas</div>' + batalhas.log.slice(0, 8).map((l) => `<div class="jb-log">${new Date(l.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(l.txt)}</div>`).join('');
-      h += `<div class="jb-acoes"><button type="button" class="botao botao--secundario" data-jb="ler"${mexendoBat ? ' disabled' : ''}>↻ Atualizar</button></div>`;
       const topo = janelaBat.raiz.scrollTop;
       slot.innerHTML = h;
       janelaBat.raiz.scrollTop = topo;
