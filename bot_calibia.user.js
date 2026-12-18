@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.80
+// @version      2.81
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -182,6 +182,7 @@
       chavesDeReserva: 0,            // não usa as últimas N chaves
       contratoACadaMin: 5,           // de quanto em quanto tempo cuida do contrato do Chefe do dia
       chefeDoDia: true,              // ⭐ contratos: sempre faz o Chefe do dia primeiro, mesmo sem marcar "fazer" nele
+      chefePularOuro: false,         // 🥇 contratos: no rodízio dos marcados, pula o chefe que já tem o troféu de ouro (15 vitórias)
       conquistasACadaMin: 30,        // com "Atualizar sozinho" ligado, relê as Conquistas
       acompanharACadaMin: 15,       // com a janela do Acompanhamento aberta, relê a cada N minutos
       lutaMaxMin: 25,                // tempo máximo esperando uma masmorra/luta terminar
@@ -526,6 +527,7 @@
           <div class="bc-cf"><span>Entrada em masmorra</span><input type="number" min="1" max="240" data-cfg="masmorraACadaMin"></div>
           <div class="bc-cf"><span>Checagem de contrato</span><input type="number" min="1" max="240" data-cfg="contratoACadaMin"></div>
           <div class="bc-cf"><span title="Ligado: o bot faz o Chefe do dia antes de qualquer outro, mesmo sem marcar 'fazer' nele. Desligado: só faz os chefes marcados (o do dia entra no rodízio se estiver marcado).">Sempre fazer o Chefe do dia</span><input type="checkbox" data-cfg="chefeDoDia"></div>
+          <div class="bc-cf"><span title="Ligado: no rodízio dos chefes marcados, o bot pula o chefe que já tem o troféu de ouro (15 vitórias) e segue para o próximo marcado. Se todos os marcados já estiverem no ouro, ele não pega contrato. O contrato já aceito é terminado, e o Chefe do dia continua sendo feito se a opção acima estiver ligada.">Pular chefe com troféu de ouro</span><input type="checkbox" data-cfg="chefePularOuro"></div>
           <div class="bc-cf"><span>Leitura das Conquistas</span><input type="number" min="5" max="720" data-cfg="conquistasACadaMin"></div>
           <div class="bc-cf"><span title="Só enquanto a janela do Acompanhamento estiver aberta; os números do canto da caça também se atualizam sozinhos">Leitura do Acompanhamento</span><input type="number" min="2" max="240" data-cfg="acompanharACadaMin"></div>
           <div class="bc-cf"><span title="De quanto em quanto tempo o bot pergunta ao servidor do jogo se há baús. Só abre a Mochila quando há.">Checagem de baús <small>seg</small></span><input type="number" min="10" max="600" data-cfg="checarMochilaACadaMs" data-mult="1000"></div>
@@ -1802,10 +1804,19 @@
 
     // 📡 contratos pelo servidor: a lista de chefes vem do próprio jogo; aceitar, entregar e lutar são as chamadas
     // dos botões do Tom (chefes/{id}/aceitar, chefes/{id}/entregar) e a luta é a "masmorra" chefe-{id}.
+    // 🥇 chefes com o troféu de ouro (lido do servidor a cada checagem do contrato)
+    let chefesOuro = new Set();
+    const chefeNoOuro = (nome) => chefesOuro.has(nome);
+    function lerChefesOuro(lista, p) {
+      if (!lista?.length || !p?.chefes) return;
+      const et = fichaJogo?.etapasChefes, meta = et?.length ? et[et.length - 1].vitorias : 15;
+      chefesOuro = new Set(lista.filter((c) => { const s = p.chefes[c.id] || {}; return (+(s.contadas ?? s.vitorias) || 0) >= meta; }).map((c) => c.nome));
+    }
     async function cuidarContratoPelaApi() {
       const lista = (await carregarFichaDoJogo().catch(() => null))?.chefes;
       let p = (await lerEstadoDoJogo(0).catch(() => null))?.personagem;
       if (!lista?.length || !p?.chefes) return false; // sem os dados do jogo: usa a tela
+      lerChefesOuro(lista, p);
       if (p.naDungeon) return true;
       const cat = await lerCatalogo().catch(() => null);
       const nomeArea = (a) => cat?.areas?.find((x) => x.id === a)?.nome || a;
@@ -1827,12 +1838,14 @@
       if (!alvo) {
         const podeFazer = (c) => p.chefes[c.id] && c.nivelMinimo <= nv;
         const doDia = CONFIG.chefeDoDia ? lista.find((c) => c.id === p.doDia?.chefe && podeFazer(c)) : null;
-        const marcados = lista.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.nivelMinimo - a.nivelMinimo);
-        const i = marcados.findIndex((c) => c.nome === ultimoChefe);
-        alvo = doDia || (marcados.length ? marcados[(i + 1) % marcados.length] : null);
+        const todosMarcados = lista.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.nivelMinimo - a.nivelMinimo);
+        const marcados = CONFIG.chefePularOuro ? todosMarcados.filter((c) => !chefeNoOuro(c.nome)) : todosMarcados;
+        const i = todosMarcados.findIndex((c) => c.nome === ultimoChefe); // segue o rodízio a partir do último, pulando os do ouro
+        alvo = doDia || (marcados.length ? (todosMarcados.slice(i + 1).concat(todosMarcados.slice(0, i + 1)).find((c) => marcados.includes(c)) || marcados[0]) : null);
         if (!alvo) {
           contrato = null; persistir();
-          stats.contratoTxt = chefesMarcados.length ? 'nenhum marcado disponível' : CONFIG.chefeDoDia ? 'chefe do dia acima do nível' : 'nenhum chefe marcado';
+          stats.contratoTxt = todosMarcados.length && CONFIG.chefePularOuro ? 'marcados todos no ouro' : chefesMarcados.length ? 'nenhum marcado disponível' : CONFIG.chefeDoDia ? 'chefe do dia acima do nível' : 'nenhum chefe marcado';
+          if (todosMarcados.length && CONFIG.chefePularOuro) { status('contrato: os chefes marcados já estão todos no ouro 🥇'); return true; }
           status(`contrato: nada para fazer${chefesMarcados.length ? '' : ' (marque chefes no painel)'}`);
           return true;
         }
@@ -1887,9 +1900,10 @@
         // 1º o Chefe do dia (se "Sempre fazer o Chefe do dia" estiver ligado); senão os marcados no painel, em rodízio (do nível mais alto pro mais baixo)
         const podeFazer = (c) => c.livre && c.luta <= nv;
         const doDia = CONFIG.chefeDoDia ? chefes.find((c) => c.doDia && podeFazer(c)) : null;
-        const marcados = chefes.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.luta - a.luta);
-        const i = marcados.findIndex((c) => c.nome === ultimoChefe);
-        alvo = doDia || (marcados.length ? marcados[(i + 1) % marcados.length] : null);
+        const todosMarcados = chefes.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.luta - a.luta);
+        const marcados = CONFIG.chefePularOuro ? todosMarcados.filter((c) => !chefeNoOuro(c.nome)) : todosMarcados;
+        const i = todosMarcados.findIndex((c) => c.nome === ultimoChefe);
+        alvo = doDia || (marcados.length ? (todosMarcados.slice(i + 1).concat(todosMarcados.slice(0, i + 1)).find((c) => marcados.includes(c)) || marcados[0]) : null);
       }
       if (!alvo) {
         contrato = null; persistir();
@@ -3498,7 +3512,7 @@
       if (atalhoConq.dataset.html !== html) { atalhoConq.dataset.html = html; atalhoConq.innerHTML = html; }
     }
     let janelaConq = null;
-    const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}h4 em{font-style:normal;display:flex;align-items:center;gap:5px;min-width:0}h4 span .ta{color:#ffd36b;font-weight:700}.lv{font:inherit;font-size:10px;text-transform:none;letter-spacing:0;color:#ffd36b;background:#2a2118;border:1px solid #8a6a2f;border-radius:5px;padding:1px 6px;cursor:pointer;white-space:nowrap}.lv:hover{border-color:#ffd36b}.ar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 2px;padding:6px 8px;border:1px solid #8a6a2f88;border-radius:8px;background:#0003;font-size:12px}.ar .ta{color:#ffd36b;font-weight:700}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}.jc .abas{display:flex;gap:4px;margin-top:6px}.jc .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:12px;padding:5px 2px;cursor:pointer}.jc .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}.jc .fl{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0 2px}.jc .fl button{flex:1 0 auto;border:1px solid #8a6a2f66;border-radius:5px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11px;padding:3px 5px;cursor:pointer}.jc .fl button.on{border-color:#ffb347;color:#ffd36b;background:#3a2c1a}.jc input.bu{width:100%;box-sizing:border-box;margin-top:6px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 8px}.jc .cs{margin-top:6px;font-size:12px;text-align:center}.jc .bar{display:flex}.jc .bar i.mo{background:#7fe08a88}.jc .moTx{color:#7fe08a}.jc .ir{cursor:pointer;color:#ffb347;opacity:1}.jc .ir:hover{text-decoration:underline}.jc .ic.r-comum{box-shadow:inset 0 0 0 1px #8a8a8a88}.jc .ic.r-incomum{box-shadow:inset 0 0 0 1px #5fbf5f}.jc .ic.r-raro{box-shadow:inset 0 0 0 1px #5f8fff}.jc .rr-comum{color:#cfcfcf}.jc .rr-incomum{color:#7fe08a}.jc .rr-raro{color:#8fb0ff}</style>
+    const HTML_JANELA_CONQ = `<style>.jc{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jc h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jc h4{margin:10px 0 2px;font-size:11px;color:#c9b48a;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}.jc h4 span{text-transform:none;letter-spacing:0;color:#f3e9d2;opacity:.75}h4 em{font-style:normal;display:flex;align-items:center;gap:5px;min-width:0}h4 span .ta{color:#ffd36b;font-weight:700}.lv{font:inherit;font-size:10px;text-transform:none;letter-spacing:0;color:#ffd36b;background:#2a2118;border:1px solid #8a6a2f;border-radius:5px;padding:1px 6px;cursor:pointer;white-space:nowrap}.lv:hover{border-color:#ffd36b}.ar{display:flex;align-items:center;gap:10px;margin:4px 0 2px;padding:6px 8px;border:1px solid #8a6a2f88;border-radius:8px;background:#0003}.ar .tf{width:46px;height:52px;flex:none;object-fit:contain;filter:drop-shadow(0 0 6px #ffd25a66) drop-shadow(0 3px 3px #000c)}.ar .tf.pd,h4 .tf.pd{filter:grayscale(1) brightness(.48) contrast(1.2) drop-shadow(0 2px 2px #000c)}.ar .nm{flex:1;min-width:0}.ar .nm b{display:block;color:#ffd36b;font-size:16px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ar .nm small{display:block;color:#c9a46a;font-size:12px;margin-top:2px}.ar .nm small u{text-decoration:none;color:#f3e9d2;font-weight:700}h4 .tf{width:15px;height:17px;object-fit:contain;vertical-align:-3px;margin-right:2px;filter:drop-shadow(0 1px 1px #000c)}.jc .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer}.jc .tg{width:100%;padding:6px;border:0;border-radius:6px;font-weight:700;cursor:pointer;color:#fff;background:#7a2b2b}.jc .tg.on{background:#2f7a3a}.jc .enc{margin-top:6px;padding:6px;border:1px solid #c9a04a88;border-radius:7px;background:#3a2c1a66}.jc .top{display:flex;justify-content:space-between;gap:8px}.jc .top b{color:#ffd36b;white-space:nowrap}.jc .bar{height:5px;background:#1a140e;border-radius:3px;margin-top:3px;overflow:hidden}.jc .bar i{display:block;height:100%;background:#c9a04a}.jc .it{display:flex;align-items:center;gap:8px;margin-top:5px;padding:4px;border:1px solid #8a6a2f55;border-radius:7px;cursor:pointer;background:#3a2c1a66}.jc .it:hover{background:#3a2c1a}.jc .it.aqui{border-color:#7fe08a99}.jc .ic{flex:none;width:36px;height:36px;border-radius:6px;background:#1a140e;display:flex;align-items:center;justify-content:center}.jc .ic img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}.jc .tx{flex:1;min-width:0;display:flex;flex-direction:column}.jc .tx small{opacity:.75;font-size:11px}.jc .tier{font-size:10px;padding:0 4px;border-radius:4px;background:#1a140e}.jc .t-bronze{color:#d39a62}.jc .t-prata{color:#d8dde3}.jc .t-ouro{color:#ffd36b}.jc .t-bloqueado{color:#a99}.jc .aquiTx{font-size:10px;color:#7fe08a;font-weight:700}.jc .st{margin-top:6px;font-size:11px;opacity:.75}.jc .abas{display:flex;gap:4px;margin-top:6px}.jc .abas button{flex:1;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font:inherit;font-size:12px;padding:5px 2px;cursor:pointer}.jc .abas button.on{background:#3a2c1a;color:#ffd36b;font-weight:700}.jc .fl{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0 2px}.jc .fl button{flex:1 0 auto;border:1px solid #8a6a2f66;border-radius:5px;background:#1a140e;color:#c9b48a;font:inherit;font-size:11px;padding:3px 5px;cursor:pointer}.jc .fl button.on{border-color:#ffb347;color:#ffd36b;background:#3a2c1a}.jc input.bu{width:100%;box-sizing:border-box;margin-top:6px;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:6px;font:inherit;padding:4px 8px}.jc .cs{margin-top:6px;font-size:12px;text-align:center}.jc .bar{display:flex}.jc .bar i.mo{background:#7fe08a88}.jc .moTx{color:#7fe08a}.jc .ir{cursor:pointer;color:#ffb347;opacity:1}.jc .ir:hover{text-decoration:underline}.jc .ic.r-comum{box-shadow:inset 0 0 0 1px #8a8a8a88}.jc .ic.r-incomum{box-shadow:inset 0 0 0 1px #5fbf5f}.jc .ic.r-raro{box-shadow:inset 0 0 0 1px #5f8fff}.jc .rr-comum{color:#cfcfcf}.jc .rr-incomum{color:#7fe08a}.jc .rr-raro{color:#8fb0ff}</style>
       <div class="jc"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Conquistas</span><span><button class="x" data-jc="atualizar" title="Atualizar">↻</button><button class="x" data-jc="fechar" title="Fechar">✕</button></span></h3><button class="tg" data-jc="ligar" title="Lê as Conquistas e o Bestiário a cada ${CONFIG.conquistasACadaMin} min">ATUALIZAR SOZINHO: DESLIGADO</button><div class="abas"><button data-jc-aba="resumo" class="on">✨ Resumo</button><button data-jc-aba="bestiario">🐾 Bestiário</button><button data-jc-aba="colecao">🧺 Coleção</button><button data-jc-aba="chefes">👹 Chefes</button></div><input class="bu" data-jc="busca" placeholder="🔎 buscar pelo nome ou pela área…" autocomplete="off" style="display:none"><div data-jc="enc"></div><div data-jc="best"></div><div data-jc="lista"><div class="st">lendo as conquistas…</div></div><div data-jc="bestiario" style="display:none"></div><div data-jc="colecao" style="display:none"></div><div data-jc="chefes" style="display:none"></div><div class="st" data-jc="quando"></div></div>`;
     async function abrirJanelaConquistas() {
       if (janelaConq) { janelaConq.win?.focus(); return; }
@@ -3604,7 +3618,9 @@
       const trofeuArea = new Map();
       if (b?.monstros?.length && CL && CH) { const comMonstros = new Set(b.monstros.map((m) => m.area)); for (const l of [b.monstros, CL, CH]) for (const x of l) { if (!comMonstros.has(x.area)) continue; const t = trofeuArea.get(x.area) || { o: 0, t: 0 }; t.t++; if (x.tier === 'ouro') t.o++; trofeuArea.set(x.area, t); } } // só nas áreas que o Bestiário lido já mostra
       const btLivro = (area) => (area === aqui && livro ? ` <button type="button" class="lv" data-jc-livro title="Abre a janela desta área no jogo: Bestiário, Espólios (para doar ao Tom sem sair da caça) e Chefe">📖 abrir no jogo</button>` : '');
-      const chipTrofeu = (area) => { const t = trofeuArea.get(area); return t ? `<b class="ta" title="Troféu da área: monstros, espólios e chefe no ouro">🏆 ${t.o}/${t.t}</b> · ` : ''; };
+      const idArea = new Map(); for (const x of [...(CL || []), ...(CH || [])]) if (x.areaId && x.area) idArea.set(x.area, x.areaId);
+      const imgTrofeu = (area, t, sempreOuro) => { const id = idArea.get(area); return id ? `<img class="tf${sempreOuro || t.o === t.t ? '' : ' pd'}" src="${esc(urlJogo(`/assets/trofeus-das-areas/${id}.webp`))}" alt="" onerror="this.remove()">` : '🏆 '; }; // como o jogo: nos títulos, em pedra até ficar completo; no alto, dourado como na janela da área
+      const chipTrofeu = (area) => { const t = trofeuArea.get(area); return t ? `<b class="ta" title="Troféu da área: monstros, espólios e chefe no ouro">${imgTrofeu(area, t)}${t.o}/${t.t}</b> · ` : ''; };
       const pct = (tem, total) => (total ? Math.min(100, Math.round((tem / total) * 100)) : 0);
       const barra = (tem, total, extra = 0) => (total ? `<div class="bar"><i style="width:${pct(tem, total)}%"></i>${extra ? `<i class="mo" style="width:${Math.max(0, pct(tem + extra, total) - pct(tem, total))}%"></i>` : ''}</div>` : '');
       const tierTx = (t) => `<span class="tier t-${t}">${t === 'bloqueado' ? 'sem troféu' : t}</span>`;
@@ -3621,7 +3637,7 @@
       // ✨ resumo: Encanto, próximos troféus (Bestiário e Coleção) e os grupos de conquistas
       q('enc').innerHTML = c?.encanto ? `<div class="enc" title="Os troféus do bestiário, da coleção e dos chefes enchem a barra dos Encantos, no Ancião"><div class="top"><span>✨ Pontos de Encanto</span><b>${fmt(c.encanto.pontos)}</b></div><div class="top" style="font-size:11px;opacity:.8"><span>próximo ponto</span><span>${fmt(c.encanto.prox)}/${fmt(c.encanto.meta)}</span></div>${barra(c.encanto.prox, c.encanto.meta)}</div>` : '';
       let hb = '';
-      if (aqui && (trofeuArea.has(aqui) || livro)) { const t = trofeuArea.get(aqui); hb += `<div class="ar"><span>🎯 ${esc(aqui)}${t ? ` · <span class="ta" title="Troféu da área: monstros, espólios e chefe no ouro">🏆 ${t.o} de ${t.t} no ouro</span>` : ''}</span>${btLivro(aqui)}</div>`; }
+      if (aqui && (trofeuArea.has(aqui) || livro)) { const t = trofeuArea.get(aqui); hb += `<div class="ar" title="Troféu da área: os monstros do bestiário, os espólios da coleção do Tom e o chefe da área no ouro">${t ? imgTrofeu(aqui, t, true) : ''}<span class="nm"><b>${esc(aqui)}</b><small>${t ? `Troféu da área: <u>${t.o} de ${t.t}</u> no ouro` : '🎯 área da caçada'}</small></span>${btLivro(aqui)}</div>`; }
       if (b?.monstros?.length) {
         const andando = b.monstros.filter((m) => m.tier !== 'ouro' && m.meta && (m.tem > 0 || m.area === aqui)).sort((x, y) => (y.area === aqui) - (x.area === aqui) || y.tem / y.meta - x.tem / x.meta).slice(0, 5);
         hb += `<h4>🐾 Bestiário · próximos troféus <span data-jc-ir="bestiario" class="ir">ver todos ›</span></h4>` + (andando.length ? andando.map(linhaMonstro).join('') : '<div class="st">nenhum troféu em andamento</div>');
@@ -8228,7 +8244,7 @@
       ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao', 'elixirFolgaNivel']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
-      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
+      ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia', 'chefePularOuro']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
       ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Na Caça', ['semBotaoChatCaca', 'semAmigosCaca']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Rotinas, conexões e servidor', ['diag']]]],
         ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
