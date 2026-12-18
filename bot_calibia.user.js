@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.81
+// @version      2.82
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -920,9 +920,11 @@
     // fica na área do contrato até a luta estar liberada (abates + espólios da área)
     const manualAtiva = () => !!(escolhaManual && Date.now() < escolhaManual.ate);
     const areaFixaAtiva = () => !!CONFIG.areaFixa;
-    const areaAlvo = () => (manualAtiva() && escolhaManual.area) || (contrato && !contrato.lutaPronta && contrato.area) || (areaFixaAtiva() ? ((CONFIG.areaFixaMissoes && areaExtra()) || CONFIG.areaFixa) : (areaExtra() || areaDoNivel() || areaCaca));
+    // o contrato só leva o herói para a área do chefe com o módulo Contratos ligado (desligado, o contrato aberto no jogo não mexe na caça)
+    const contratoDaCaca = () => (tarefas.contrato.ligada && contrato && !contrato.lutaPronta && contrato.area ? contrato : null);
+    const areaAlvo = () => (manualAtiva() && escolhaManual.area) || contratoDaCaca()?.area || (areaFixaAtiva() ? ((CONFIG.areaFixaMissoes && areaExtra()) || CONFIG.areaFixa) : (areaExtra() || areaDoNivel() || areaCaca));
     // contrato ativo esperando abates/espólios: vai caçar na área do chefe, mesmo se você estiver na cidade
-    const cacaDoContrato = () => !manualAtiva() && !!(contrato && !contrato.lutaPronta && contrato.area);
+    const cacaDoContrato = () => !manualAtiva() && !!contratoDaCaca();
     const precisaTrocarArea = () => {
       if (paradoPorVida || !areaAlvo() || foraDaRotina()) return false;
       if (Date.now() - trocaDeFora < PAUSA_TROCA_FORA) return false; // outro aparelho trocou há pouco: não briga com ele
@@ -950,7 +952,7 @@
       ultimoLugarVisto = lugar;
       if (!foiVoce || !(CONFIG.areaManualMin > 0)) return;
       escolhaManual = { area: lugar, ate: Date.now() + CONFIG.areaManualMin * 60000 };
-      if (lugar !== contrato?.area && lugar !== areaExtra() && !areasDeChave.has(lugar)) { areaCaca = lugar; areaDoBot = null; } // vira a sua área de caça (área de chave não vira)
+      if (lugar !== contratoDaCaca()?.area && lugar !== areaExtra() && !areasDeChave.has(lugar)) { areaCaca = lugar; areaDoBot = null; } // vira a sua área de caça (área de chave não vira)
       persistir(); status(`área escolhida por você: ${lugar} — o bot fica aqui por ${CONFIG.areaManualMin} min`);
     }
     // guarda a área onde você caça normalmente (se não for a área do contrato)
@@ -961,7 +963,7 @@
       if (!lugar) return;
       if (tarefas.chave.ligada && !faltaChaveLida) return;  // ainda não sabe a área da chave (logo depois de ligar)
       if (!areaCaca) { areaCaca = lugar; persistir(); return; }
-      if (lugar === contrato?.area || lugar === areaExtra() || lugar === areaDoBot || areasDeChave.has(lugar) || chefesConhecidos.some((c) => c.ativa && c.area === lugar)) return; // área de contrato de chefe (ou para onde o bot levou) não vira área de caça
+      if (lugar === contratoDaCaca()?.area || lugar === areaExtra() || lugar === areaDoBot || areasDeChave.has(lugar) || (tarefas.contrato.ligada && chefesConhecidos.some((c) => c.ativa && c.area === lugar))) return; // área de contrato de chefe (ou para onde o bot levou) não vira área de caça
       if (lugar !== areaCaca) { areaCaca = lugar; persistir(); }
     }
 
@@ -2668,8 +2670,7 @@
       if (ativo && ativo.area && contrato?.chefe !== ativo.nome) {
         contrato = { chefe: ativo.nome, area: ativo.area, abatesOk: false, espolios: [], lutaPronta: false };
         stats.contratoTxt = `${ativo.nome} · ${ativo.situacao}`; persistir();
-        status(`contrato ${ativo.nome}: vou caçar em ${ativo.area}`);
-        if (tarefas.contrato.ligada) tarefas.contrato.proxima = Date.now() + 3000;
+        if (tarefas.contrato.ligada) { status(`contrato ${ativo.nome}: vou caçar em ${ativo.area}`); tarefas.contrato.proxima = Date.now() + 3000; }
       }
     }
     async function lerChefes() {
@@ -4330,7 +4331,7 @@
     function areaExtra() { return motivoExtra()?.area || null; }
     function motivoDaCaca() {
       if (manualAtiva()) return `sua escolha (até ${new Date(escolhaManual.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
-      if (contrato && !contrato.lutaPronta && contrato.area) return `contrato ${contrato.chefe}`;
+      if (contratoDaCaca()) return `contrato ${contrato.chefe}`;
       if (areaFixaAtiva() && !(CONFIG.areaFixaMissoes && areaExtra())) return `📌 área escolhida (${CONFIG.areaFixa})`;
       if (!areaFixaAtiva() && !areaExtra() && areaDoNivel()) return `🔼 área do seu nível (${areaDoNivel()})`;
       const mx = motivoExtra(); if (mx) return mx.texto;
