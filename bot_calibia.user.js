@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.84
+// @version      2.86
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -5514,6 +5514,13 @@
       const extra = [m[4] ? 'selado' : '', m[5] ? 'do Tom' : ''].filter(Boolean).join(', ');
       return { nome, extra, img: imgItemJogo(base) };
     }
+    // as peças Ancestrais (320 a 420) e Imortais (440 em diante) o jogo calcula por fórmula: não vêm ao percorrer a lista de itens, só pedindo pelo id
+    function idsPecasAltas() {
+      const R = fichaJogo?.R, ids = []; if (!R) return ids;
+      const TIPOS = ['espada', 'arco', 'varinha', 'escudo', 'livro', 'aljava', 'elmo', 'armadura', 'calca', 'botas', 'capuz-de-couro', 'cota-de-couro', 'calca-de-couro', 'botas-de-couro', 'chapeu', 'manto', 'calca-de-tecido', 'botas-de-tecido'];
+      for (let nv = 320; nv <= 900; nv += 20) for (const t of TIPOS) { const id = `${nv >= 440 ? 'c5' : 'c4'}-${t}-${nv}`; try { if (R[id]) ids.push(id); } catch {} }
+      return ids;
+    }
     function imgItemJogo(id) { // o mesmo caminho que o jogo monta para a imagem do item (gema, fragmento, ícone próprio)
       const d = fichaJogo?.R?.[id];
       const c = d?.gema ? `/assets/gemas/${d.gema}.webp` : d?.fragmento ? `/assets/itens/fragmento-${Math.min(+d.fragmento, 420)}.webp` : `/assets/itens/${d?.icone ?? d?.base ?? id}.webp`;
@@ -8439,6 +8446,7 @@
       const arq = (id) => troca[id] ?? id;
       const ficha = await carregarFichaDoJogo().catch(() => null);
       for (const [id, d] of Object.entries(ficha?.R || {})) add(`/assets/itens/${d?.icone ?? d?.base ?? id}.webp`, d?.nome);
+      for (const id of ficha?.R ? idsPecasAltas() : []) add(`/assets/itens/${ficha.R[id].icone ?? id}.webp`, `${ficha.R[id].nome} (nível ${ficha.R[id].nivel})`);
       const cat = await lerCatalogo().catch(() => null);
       const monstros = Array.isArray(cat?.monstros) ? cat.monstros.map((m) => [m.id, m]) : Object.entries(cat?.monstros || {});
       for (const [id, m] of monstros) if (id) add(`/assets/monstros/${arq(id)}.webp`, m?.nome);
@@ -8460,7 +8468,7 @@
       for (const [id, n] of OFICIAIS.arma) { const a = id.replace(/^ap-/, ''); cand.push([`/assets/itens/${a}.webp`, `Arma: ${n}`], [`/assets/itens/animadas/${a}.webp`, `Arma: ${n} (animada)`], [`/assets/itens/animadas/grande/${a}.webp`, `Arma: ${n} (animada, grande)`]); }
       for (const c of CLS) for (const l of LUGARES_DO_CONJUNTO) cand.push([`/assets/itens/astral-${l}-${c}.webp`, `Conjunto Astral: ${l.replace('mao-secundaria', 'mão secundária').replace('cabeca', 'cabeça').replace('pes', 'pés')} · ${c}`]);
       for (const [id, n] of OFICIAIS.ultimate) { const tema = id === 'ultimate' ? 'abismo' : id.replace(/^ultimate-/, ''); for (const c of CLS) cand.push([`/assets/efeitos/ultimate-${tema}-${c}.webp`, `${n} · ${c}`]); }
-      for (const [id, n] of OFICIAIS.moldura) cand.push([`/assets/ui/${id}.webp`, n]);
+      for (const [id, n] of OFICIAIS.moldura) cand.push([`/assets/ui/${ARQUIVO_MOLDURA[id]}.webp`, n]);
       let k = 0;
       const conferir = async () => {
         while (k < cand.length) {
@@ -8739,21 +8747,31 @@
     const CHAVE_OFICIAIS_OK = 'botCalibia.oficiais.ok', CHAVE_OFICIAIS = 'botCalibia.oficiais:' + (NOME_HEROI || '?');
     const OFICIAIS = {
       visual: [[1, 'Versão 1'], [2, 'Versão 2'], [3, 'Guarda Real'], [4, 'Rei Abóbora'], [5, 'Ceifador da Vigília'], [6, 'Corcel Real'], [7, 'Guardião Celestial'], [8, 'Traje de Feirante'], [9, 'Cavaleiro da Feira'], [10, 'Andarilho do Abismo'], [11, 'Montaria Espectral'], [12, 'Arauto Espectral'], [13, 'Corcel do Arauto'], [14, 'Lorde Demoníaco'], [15, 'Cavaleiro do Trono'], [16, 'Rei do Inverno Eterno'], [17, 'Duende de Natal'], [18, 'Traje de Noel'], [19, 'Guardião do Natal'], [20, 'Guardião na Rena de Guerra'], [21, 'Imperador Ancestral'], [22, 'Cavaleiro do Leão Dourado'], [25, 'Matador de Dragões'], [28, 'Senhor da Penumbra'], [31, 'Conde da Rosa Negra'], [34, 'Guardião de Anúbis'], [37, 'Sentinela da Fenda'], [38, 'Traje da Virada'], [39, 'Cavaleiro da Fênix']],
-      mascote: [['lobo', 'Lobo'], ['urso', 'Urso'], ['leao', 'Leão'], ['escaravelho', 'Escaravelho'], ['aranha-gigante', 'Aranha Gigante'], ['dragao', 'Dragão'], ['dragao-rubro', 'Dragão Rubro'], ['diabo-de-fogo', 'Diabo de Fogo'], ['elemental-de-fogo', 'Elemental de Fogo'], ['gato-mercador', 'Gato Mercador'], ['chama-errante', 'Chama Errante'], ['corvo', 'Corvo'], ['corvo-espectral', 'Corvo Espectral'], ['morcego-mutante', 'Morcego Mutante'], ['filhote-de-rena', 'Filhote de Rena'], ['boneco-de-neve', 'Boneco de Neve'], ['fenix', 'Fênix'], ['lula-cerebral', 'Lula Cerebral']],
+      mascote: [['lobo', 'Lobo'], ['urso', 'Urso'], ['leao', 'Leão'], ['escaravelho', 'Escaravelho'], ['aranha-gigante', 'Aranha Gigante'], ['dragao', 'Dragão'], ['dragao-rubro', 'Dragão Rubro'], ['diabo-de-fogo', 'Diabo de Fogo'], ['elemental-de-fogo', 'Elemental de Fogo'], ['gato-mercador', 'Gato Mercador'], ['chama-errante', 'Chama Errante'], ['corvo', 'Corvo'], ['corvo-espectral', 'Corvo Espectral'], ['morcego-mutante', 'Morcego Mutante'], ['filhote-de-rena', 'Filhote de Rena'], ['boneco-de-neve', 'Boneco de Neve'], ['fenix', 'Fênix'], ['lula-cerebral', 'Lula Cerebral'], ['grifo-real', 'Grifo Real']],
       aura: [['aura', 'Aura do Abismo'], ['aura-espectral', 'Aura Espectral'], ['aura-natal', 'Aura de Neve'], ['aura-cosmica', 'Aura Cósmica']],
       ultimate: [['ultimate', 'Ultimate do Abismo'], ['ultimate-espectral', 'Ultimate Espectral'], ['ultimate-natal', 'Golpe de Natal'], ['ultimate-cosmica', 'Ultimate Cósmica']],
-      moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal']],
+      moldura: [['moldura', 'Moldura do Abismo'], ['moldura-natal', 'Moldura de Natal'], ['moldura-patrono', 'Moldura Real'], ['moldura-do-mundo', 'Moldura do Mundo']],
       conjunto: [['astral', 'Conjunto Astral']], // skins de peça: elmo, armadura, calça, botas, arma e mão secundária
       // skins de arma do Guarda-roupa (animadas); o 3º campo é a classe: a lista mostra só as da classe do herói
       arma: [['ap-varinha-da-fenix', 'Varinha da Fênix', 'mago'], ['ap-varinha-do-ceu-partido', 'Varinha do Céu Partido', 'mago'], ['ap-cajado-da-constelacao', 'Cajado da Constelação', 'mago'],
         ['ap-espada-da-geada-eterna', 'Espada da Geada Eterna', 'guerreiro'], ['ap-lamina-do-eclipse', 'Lâmina do Eclipse', 'guerreiro'], ['ap-flamberge-ardente', 'Flamberge Ardente', 'guerreiro'],
         ['ap-arco-da-aurora-boreal', 'Arco da Aurora Boreal', 'arqueiro'], ['ap-arco-do-corvo-sombrio', 'Arco do Corvo Sombrio', 'arqueiro'], ['ap-besta-runica-dos-anoes', 'Besta Rúnica dos Anões', 'arqueiro']],
     };
+    const ARQUIVO_MOLDURA = { moldura: 'moldura-do-abismo', 'moldura-natal': 'moldura-natal', 'moldura-patrono': 'moldura-real', 'moldura-do-mundo': 'moldura-do-mundo' };
     const LUGARES_DO_CONJUNTO = ['arma', 'mao-secundaria', 'cabeca', 'armadura', 'pernas', 'pes'];
     const NOMES_OFICIAIS = { visual: '👤 Visual', mascote: '🐾 Mascote', aura: '✨ Aura', ultimate: '💥 Ultimate', moldura: '🖼️ Moldura', conjunto: '🛡️ Peças', arma: '🗡️ Arma' };
     const oficiaisLiberadas = () => { try { return localStorage.getItem(CHAVE_OFICIAIS_OK) === '2'; /* '2' = liberada com a senha nova: a antiga não vale mais */ } catch { return false; } };
     let oficiais = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_OFICIAIS) || 'null') || {}; } catch { return {}; } })();
-    const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} };
+    const salvarOficiais = () => { try { localStorage.setItem(CHAVE_OFICIAIS, JSON.stringify(oficiais)); } catch {} pintarMolduraDoMundo(); };
+    // a Moldura do Mundo vem de outra consulta do jogo (a do Chefe do Mundo): o bot a desenha no retrato do alto, com o mesmo estilo do jogo
+    function pintarMolduraDoMundo() {
+      const m = oficiaisLiberadas() && oficiais.ligado ? oficiais.moldura : '', R = '.retrato.cabecalho__retrato.cabecalho__retrato';
+      let est = document.getElementById('bot-calibia-moldura-mundo');
+      if (!est) { est = document.createElement('style'); est.id = 'bot-calibia-moldura-mundo'; document.head.appendChild(est); }
+      est.textContent = m === 'moldura-do-mundo'
+        ? `${R}{box-shadow:0 0 calc(16 * var(--px)) #b77bff99;border-color:#0000;position:relative;overflow:visible}${R} img{border-radius:calc(6 * var(--px))}${R}:after{content:"";z-index:1;inset:calc(-10 * var(--px));pointer-events:none;background:url(/assets/ui/moldura-do-mundo.webp) 50%/100% 100% no-repeat;position:absolute}`
+        : m === 'nenhum' ? `${R}.retrato-mundo{box-shadow:none}${R}.retrato-mundo:after{display:none}` : '';
+    }
     const tipoDoEnfeite = (id) => (/^aura/.test(id) ? 'aura' : /^ultimate/.test(id) ? 'ultimate' : /^moldura/.test(id) ? 'moldura' : null);
     function vestirOficiais(p, parcial) { // muda só o objeto do SEU herói numa resposta do servidor (parcial: só o que veio)
       const o = oficiais.ligado ? oficiais : {};
@@ -8765,7 +8783,7 @@
         for (const t of ['aura', 'ultimate', 'moldura']) {
           if (!o[t]) continue;
           enf = enf.filter((e) => tipoDoEnfeite(e) !== t);
-          if (o[t] !== 'nenhum') enf.push(o[t]);
+          if (o[t] !== 'nenhum' && o[t] !== 'moldura-do-mundo') enf.push(o[t]); // a do Mundo não é enfeite: vai pelo pintarMolduraDoMundo
         }
         p.abismo = { ...(p.abismo || {}), enfeites: enf };
       }
@@ -8834,6 +8852,7 @@
     botoesAbasCfg = [...cfgOrganizada.querySelectorAll('[data-nav] [data-tab]')];
     cfgOrganizada.querySelector('[data-jcfg="nada"]').before(secOficiais);
     function renderOficiais() {
+      pintarMolduraDoMundo();
       if (!oficiaisLiberadas()) {
         secOficiais.innerHTML = `<div class="gp"><h5>🔒 Área protegida</h5><div class="bc-dica">Digite a senha para liberar as skins oficiais e as imagens do jogo para ver e baixar.</div><div class="bc-cf"><input type="password" data-of="senha" placeholder="senha" autocomplete="off" style="flex:1;min-width:0;background:#1a140e;color:#f3e9d2;border:1px solid #8a6a2f;border-radius:4px;font:inherit;font-size:12px;padding:3px 6px"><button type="button" data-of="entrar">Entrar</button></div><div class="bc-dica" data-of="erro" style="color:#e89c9c"></div></div>`;
         return;
@@ -8906,7 +8925,7 @@
         }
         if (!fichaJogo) await carregarFichaDoJogo().catch(() => null);
         const vi = new Set(), itens = [];
-        for (const [k, d] of Object.entries(fichaJogo?.R || {})) {
+        for (const [k, d] of [...Object.entries(fichaJogo?.R || {}), ...idsPecasAltas().map((id) => [id, fichaJogo.R[id]])]) {
           if (!d || d.base || d.melhoria || /-(selado|tom)$/.test(k)) continue;
           const src = imgItemJogo(k).replace(location.origin, ''); if (vi.has(src)) continue;
           vi.add(src); itens.push({ src, nome: d.nome || k, slot: d.slot || d.aparencia?.lugar || null, id: k });
@@ -9050,7 +9069,7 @@
         if (icAtual !== ic) { sl.dataset.bcIcone = icAtual; sl.style.setProperty('--icone', ic); }
         if (sl.style.boxShadow) sl.style.boxShadow = '';
         brilhoMaximo(sl);
-        const idPeca = (catalogoImg?.itens || []).find((x) => x.src === src)?.id || (src.match(/^\/assets\/itens\/([\w-]+)\.webp$/) || [])[1] || '';
+        const idPeca = (catalogoImg?.itens || []).find((x) => x.src === src)?.id || (src.match(/^\/assets\/itens\/((?:ancestral\/|imortal\/)?[\w-]+)\.webp$/) || [])[1]?.replace('ancestral/', 'c4-').replace('imortal/', 'c5-') || '';
         if (idPeca && fichaJogo?.R?.[idPeca]) sl.dataset.bcItem = idPeca; else delete sl.dataset.bcItem;
       }
     }
