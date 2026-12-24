@@ -32,7 +32,7 @@ O bot funciona completo por **5 dias** a partir da primeira vez que abre. Depois
 | 🧩 **Módulos** | Uma linha para cada módulo (Chaves, Masmorras, Contratos e Conquistas), com chave **ON/OFF**, um resumo, o tempo até a próxima ação e o botão **⧉**, que abre a janela dele. Logo abaixo ficam a **área de caça** lembrada pelo bot e o **motivo da caça agora** (contrato, tarefa do dia, Bestiário ou a sua área). |
 | 💰 **Venda de equipamentos** | Vende ao Comerciante o que o jogo marca como *Pior que o seu* ou *Não é da sua classe*, e mostra os espaços ocupados da mochila. A venda vai direto pelo servidor (a mesma chamada da tela do Comerciante), sem abrir a tela dele. O tipo (arma, escudo, aljava, livro), a classe e o nível de cada item, usados para guardar os itens da Chave, vêm da lista de itens do próprio jogo, não do texto da tela. |
 | 🦴 **Espólios pro Tom** | Vende ao Tom os espólios das raridades marcadas (Comum, Incomum ou Raro) e conta as Marcas recebidas. A venda vai direto pelo servidor (a mesma chamada da tela do Tom); a raridade vem da lista de itens do jogo, e os protegidos (lista *nunca vende*, contrato do chefe, entregas do Grupo e espólios das Chaves) são conferidos pelo id e pelo nome do jogo. Os espólios das receitas de **todas** as masmorras ficam sempre guardados (não são vendidos nem doados à coleção), com o módulo Chaves ligado ou não; se o bot não conseguir ler as receitas, não vende naquela vez. Se o jogo mudar e o bot não achar esses dados, vende pela tela, como antes. |
-| 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Doa antes de vender, para a venda não levar o que falta. |
+| 🏆 **Coleção do Tom** | Doa à coleção os espólios que ela ainda aceita. Cada doação do jogo para no próximo troféu, então ele repete na mesma visita até doar tudo o que cabe. Doa antes de vender, para a venda não levar o que falta. |
 
 O painel pode ser arrastado pela barra de título e minimizado no **–**. No topo ficam também:
 
@@ -63,6 +63,8 @@ O painel pode ser arrastado pela barra de título e minimizado no **–**. No to
 Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janela. Uma janela por vez (Tom, Chefes, Chaves, Masmorras, Conquistas, Área, Skins…) abre em *picture-in-picture*, separada e por cima de tudo, quando o navegador permite; as outras flutuam dentro da página. Para nenhuma abrir separada, marque **🪟 Janelas sempre dentro da página** em ⚙️ → 🖥️ Tela.
 
 **💬 👥 Cantos da Caça:** em ⚙️ → Tela → Na Caça, **Botão do chat na Caça sempre desligado** e **Amigos do grupo na Caça sempre desligados** deixam esses dois ajustes do jogo sempre desligados, mesmo que o jogo volte a ligar. O bot esconde na hora e grava o ajuste desligado no navegador, para o jogo já abrir assim da próxima vez. Os amigos continuam na tela do Grupo.
+
+**🔔 Avisos do jogo:** em ⚙️ → Tela → Avisos do jogo, **Não abrir a tela dos baús que ficaram para trás** faz essa tela não aparecer mais sozinha: o bot responde *Agora não* na hora, sem gastar Coroas nem descartar nada. Os baús continuam esperando pelo prazo do jogo, e a tela ainda abre se você tocar no ícone do baú, na lateral, ou em *Recuperar*. **Não abrir as telas de oferta do passe** faz o mesmo com as telas que o jogo abre para vender o passe do evento (marco alcançado, último dia da medalha e passe acabando); o bot nunca compra, e o passe continua na tela do evento. **Não abrir as outras telas de oferta** faz o mesmo com as demais telas de venda (pacote de nível, promoção de Coroas, Black Friday, elixir do feriado, visuais, mascotes, feira) e com os avisos de Premium acabando, Coroas acabando e Pix vencido. Em **Avisos laterais do jogo**, desmarque os ícones com ! da lateral que você não quer ver (Chefe do Mundo, Devorador, Abismo, Arena, baús, missões etc.). Só o ícone some; o prêmio, a luta ou o convite continuam no jogo.
 
 **⚠️ Outro bot na mesma conta:** o bot anota as trocas de área pedidas pela própria aba (pelo seu clique no jogo ou por ele). Se a área do herói mudar sem nenhum pedido dela, a troca veio de outro navegador ou aparelho logado na conta, quase sempre outro bot aberto no mesmo personagem. Nesse caso ele não conta a troca como escolha sua, avisa e fica 10 min sem trocar de área, para não brigar com o outro. Deixe o bot aberto em um lugar só para cada personagem.
 
@@ -170,6 +172,11 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `areaPorNivel` | false | 🔼 Com a área em Automática: troca sozinho para a área recomendada para o nível do herói (a mais alta cuja faixa *Nv. A a B* já foi alcançada) e avisa quando muda. Também no ícone **Área** → *Pelo nível do herói*. |
 | `areaNivelFolga` | 0 | Só passa para uma área nova quando o nível estiver N níveis acima do mínimo dela. |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
+| `semTelaBaus` | false | 🎁 A tela "Baús que ficaram para trás" não abre sozinha (o bot responde *Agora não*). |
+| `semTelaPasse` | false | 🎟️ As telas que oferecem o passe do evento não abrem sozinhas (o bot responde *Agora não*). |
+| `semTelaOfertas` | false | 🛒 As outras telas de oferta do jogo não abrem sozinhas (o bot responde *Agora não*). |
+| `avisosOcultos` | [] | 🔔 Avisos laterais do jogo que não aparecem (ex.: `mundo`, `devorador`, `abismo`, `resgate`). |
+| `mostrarOnline` | true | 👥 Mostra na janela ℹ️ Informações quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |
 
 ## Pelo console
 
@@ -230,5 +237,3 @@ Outra forma de apoiar: adicione o **Skavazza**, criador do bot, à sua lista de 
 ## Licença
 
 © 2026 Alberto Rodrigues (Skavazza). **Todos os direitos reservados** (veja [LICENSE](LICENSE)). O código fica visível aqui para instalação pelo Tampermonkey, mas não pode ser copiado, modificado, redistribuído nem ter a licença removida sem autorização por escrito do autor. O software é fornecido "como está", sem garantias. Versões publicadas antes da 2.26 continuam sob a licença MIT com que foram distribuídas.
-
-| `mostrarOnline` | true | 👥 Mostra na janela ℹ️ Informações quantos jogadores estão online, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online (mesma consulta pública da página «online» da Wiki do jogo, a cada 5 min). |

@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.82
+// @version      2.84
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -220,6 +220,10 @@
       semAmigosCaca: false,          // 👥 os Amigos do grupo na Caça (Ajustes do jogo) ficam sempre desligados
       chatJogoFixo: true,            // com os quadros separados: o chat do jogo fica sempre aberto na coluna da esquerda
       mostrarBarra: true,            // mostra os ícones do bot (barra ou soltos)
+      semTelaBaus: false,            // 🎁 a tela "Baús que ficaram para trás" não abre sozinha (o bot responde "Agora não")
+      semTelaPasse: false,           // 🎟️ as telas que oferecem o passe (marco, medalha, passe acabando) não abrem sozinhas
+      semTelaOfertas: false,         // 🛒 as outras telas de oferta (pacotes, Coroas, Premium, visuais, mascotes) não abrem sozinhas
+      avisosOcultos: [],             // 🔔 avisos laterais do jogo que não aparecem (os tipos estão em NOMES_AVISOS)
       iconesOcultos: [],             // ícones que não aparecem: tom, conquistas, masmorras, chaves, chefes, acomp, chat, anciao, mercado, guarda, skins, area
       barraAtalhos: 'esquerda',      // esquerda | direita | topo | baixo | solto — ícones do bot juntos numa barra fixa
       pedirDoacao: true,             // ☕ de hora em hora: pedido de doação via Pix para o bot
@@ -517,7 +521,7 @@
         <div class="bc-config">
           <h5>🖥️ Tela do jogo</h5>
           <div class="bc-cf"><span title="Troca o desenho do seu herói por uma skin. Só muda na sua tela; os outros jogadores continuam vendo o herói normal. Padrão: original do jogo.">🧙 Skin do herói</span><button type="button" class="bc-abrir-skins" style="cursor:pointer">Escolher…</button></div><div class="bc-cf"><span title="De hora em hora aparece um pedido de doação (Pix) para apoiar o desenvolvimento do bot.">☕ Pedido de doação (a cada 1 h)</span><input type="checkbox" data-cfg="pedirDoacao"></div><div class="bc-cf"><span title="Uma vez por dia, enquanto o Skavazza (criador do bot) não estiver na sua lista de amigos do jogo, aparece um convite para adicioná-lo. Amigos podem trocar presentes no jogo.">🤝 Convite para adicionar Skavazza</span><input type="checkbox" data-cfg="pedirAmizade"></div><div class="bc-cf"><span title="Mostra no painel quantos jogadores estão online agora, quantos estão perto do seu nível (±5) e a sua posição em nível entre os online. Usa a mesma consulta pública da página «online» da Wiki do jogo, a cada 5 minutos.">👥 Mostrar jogadores online</span><input type="checkbox" data-cfg="mostrarOnline"></div><div class="bc-cf"><span title="Junta os ícones do bot (Tom, Conquistas, Masmorras, Chaves, Chefes, Acompanhamento, Chat, Ancião, Mercado) numa barra fixa na beirada da tela. Solto: cada ícone onde você arrastar.">Barra dos ícones</span><select data-cfg="barraAtalhos"><option value="esquerda">Esquerda</option><option value="direita">Direita</option><option value="topo">Em cima</option><option value="baixo">Embaixo</option><option value="solto">Solto (arrastar)</option></select></div><div class="bc-cf"><span title="Desligado: nenhum ícone do bot aparece na tela (o painel continua). Os ícones abrem as janelas do Tom, Conquistas, Masmorras, Chaves etc.">Mostrar a barra de ícones</span><input type="checkbox" data-cfg="mostrarBarra"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Desmarque os ícones que você não quer ver na barra.">Ícones na barra</span><div class="bc-icones-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="iconesOcultos" data-lista="1"></div><div class="bc-cf"><span title="Celular: como o jogo vem. As outras deixam o jogo mais largo no computador, com o mesmo tamanho de letra: a cena fica mais larga e listas e mochila mostram mais coisas por linha.">Largura do jogo</span><select data-cfg="larguraJogo"><option value="celular">Celular (original)</option><option value="larga">Larga</option><option value="ampla">Ampla</option><option value="cheia">Tela cheia</option></select></div>
-          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Desmarcado, uma janela por vez (Tom, Chefes, Chaves, Conquistas…) abre separada do navegador, por cima de tudo (picture-in-picture). Marcado, todas abrem dentro da página do jogo.">🪟 Janelas sempre dentro da página</span><input type="checkbox" data-cfg="janelasNaPagina"></div><div class="bc-cf"><span title="O Botão do chat na Caça (no canto de baixo da cena) começa sempre desligado, mesmo que o jogo volte a ligar. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">💬 Botão do chat na Caça sempre desligado</span><input type="checkbox" data-cfg="semBotaoChatCaca"></div><div class="bc-cf"><span title="Os Amigos do grupo na Caça (no canto de cima da cena) começam sempre desligados. Eles continuam na tela do Grupo. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">👥 Amigos do grupo na Caça sempre desligados</span><input type="checkbox" data-cfg="semAmigosCaca"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
+          <div class="bc-cf"><span title="Com o jogo mais largo: personagem, lugar e menu numa coluna à esquerda e os quadros de cada tela lado a lado">Separar os quadros</span><input type="checkbox" data-cfg="separarQuadros"></div><div class="bc-cf"><span title="Desmarcado, uma janela por vez (Tom, Chefes, Chaves, Conquistas…) abre separada do navegador, por cima de tudo (picture-in-picture). Marcado, todas abrem dentro da página do jogo.">🪟 Janelas sempre dentro da página</span><input type="checkbox" data-cfg="janelasNaPagina"></div><div class="bc-cf"><span title="O Botão do chat na Caça (no canto de baixo da cena) começa sempre desligado, mesmo que o jogo volte a ligar. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">💬 Botão do chat na Caça sempre desligado</span><input type="checkbox" data-cfg="semBotaoChatCaca"></div><div class="bc-cf"><span title="O jogo abre essa tela quando a mochila enche e ficam baús para trás. Ligado, ela não aparece mais sozinha: o bot responde «Agora não» na hora (não gasta Coroas e não descarta nada). Os baús continuam esperando pelo prazo do jogo, e a tela ainda abre se você tocar no ícone do baú, na lateral, ou em «Recuperar».">🎁 Não abrir a tela dos baús que ficaram para trás</span><input type="checkbox" data-cfg="semTelaBaus"></div><div class="bc-cf"><span title="As telas que o jogo abre sozinho para oferecer o passe do evento: marco alcançado, último dia da medalha e passe acabando. Ligado, o bot responde «Agora não» na hora e nunca compra. O passe continua na tela do evento e na Loja.">🎟️ Não abrir as telas de oferta do passe</span><input type="checkbox" data-cfg="semTelaPasse"></div><div class="bc-cf"><span title="As outras telas de venda que o jogo abre sozinho: pacote de nível, promoção de Coroas, Black Friday, elixir do feriado, visuais, mascotes, feira, e também os avisos de Premium acabando, Coroas acabando e Pix vencido. Ligado, o bot responde «Agora não» na hora e nunca compra. As ofertas continuam na Loja enquanto valerem.">🛒 Não abrir as outras telas de oferta</span><input type="checkbox" data-cfg="semTelaOfertas"></div><div class="bc-cf" style="flex-wrap:wrap"><span title="Os ícones com ! que o jogo põe na lateral da tela. Desmarque os que você não quer ver. Só esconde o ícone: o prêmio, a luta ou o convite continuam no jogo. O jogo mostra no máximo 3 por vez (fora os baús e a Segunda Chance), e um aviso escondido ainda ocupa a vez dele.">🔔 Avisos laterais do jogo</span><div class="bc-avisos-lista" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;width:100%"></div><input type="hidden" data-cfg="avisosOcultos" data-lista="1"></div><div class="bc-cf"><span title="Os Amigos do grupo na Caça (no canto de cima da cena) começam sempre desligados. Eles continuam na tela do Grupo. Muda o mesmo ajuste dos Ajustes do jogo, só neste navegador.">👥 Amigos do grupo na Caça sempre desligados</span><input type="checkbox" data-cfg="semAmigosCaca"></div><div class="bc-cf"><span title="Com os quadros separados, o chat do jogo fica sempre aberto na coluna da esquerda (embaixo do lugar), em todas as abas. Se você fechar no ✕, ele fica fechado até você abrir de novo no 💬.">Chat do jogo fixo na tela</span><input type="checkbox" data-cfg="chatJogoFixo"></div>
           <h5>⏱️ Intervalos (minutos)</h5>
           <div class="bc-cf"><span>Venda de equipamentos</span><input type="number" min="1" max="240" data-cfg="vendaACadaMin"></div>
           <div class="bc-cf"><span>Venda de espólios</span><input type="number" min="1" max="240" data-cfg="espolioACadaMin"></div>
@@ -772,6 +776,7 @@
       }
       try { renderOrdemAreas(); } catch {}
       try { renderIconesBarra(); } catch {}
+      try { renderAvisosLaterais(); } catch {}
     }
     // 🎯 ordem das áreas: a lista com ▲ escreve no campo escondido data-cfg="ordemAreas" (salvo como as outras configurações)
     const NOMES_ORDEM = { chave: '🗝️ Chave das masmorras', tarefa: '📅 Tarefa de caça do dia', grupo: '👥 Missão do Grupo', trofeu: '🏆 Bestiário / Coleção' };
@@ -800,6 +805,22 @@
       const oc = [...lista.querySelectorAll('[data-icone]')].filter((x) => !x.checked).map((x) => x.dataset.icone);
       const inp = lista.closest('.bc-cf')?.querySelector('[data-cfg="iconesOcultos"]'); if (!inp) return;
       inp.value = oc.join(', '); inp.dispatchEvent(new Event('change'));
+    });
+    // 🔔 avisos laterais do jogo: mesma ideia, com o campo escondido data-cfg="avisosOcultos". Cada chave é o tipo que o
+    // jogo usa na classe do ícone (aviso-fixo--<tipo>); um tipo novo do jogo, fora desta lista, continua aparecendo.
+    const NOMES_AVISOS = { resgate: 'Baús que ficaram para trás', 'segunda-chance': 'Segunda Chance', mundo: 'Chefe do Mundo: luta', 'mundo-preparo': 'Chefe do Mundo: preparo', devorador: 'Devorador de Mundos', abismo: 'Abismo', arena: 'Arena: lutas grátis', 'arena-luta': 'Arena: desafios recebidos', 'chefe-luta': 'Chefe pronto para a luta', 'chefe-premio': 'Prêmio do chefe', masmorra: 'Prêmio da masmorra', 'tom-premio': 'Amuleto pronto no Tom', diaria: 'Prêmio do dia', missao: 'Missões e tarefas', anciao: 'Ancião: magias e pontos', feira: 'Passe e feira', evento: 'Evento', 'evento-loja': 'Loja do evento', grupo: 'Grupo: masmorra', 'grupo-missoes': 'Grupo: missões', 'grupo-premio': 'Grupo: prêmios', 'grupo-convite': 'Grupo: convites' };
+    function renderAvisosLaterais() {
+      const oc = Array.isArray(CONFIG.avisosOcultos) ? CONFIG.avisosOcultos : [];
+      for (const lista of document.querySelectorAll('.bc-avisos-lista')) {
+        lista.innerHTML = Object.entries(NOMES_AVISOS).map(([k, n]) => `<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px"><input type="checkbox" data-aviso-lateral="${k}"${oc.includes(k) ? '' : ' checked'}>${n}</label>`).join('');
+      }
+    }
+    painel.querySelector('.bc-avisos-lista').addEventListener('change', (e) => {
+      const cx = e.target.closest?.('[data-aviso-lateral]'); if (!cx) return;
+      const lista = cx.closest('.bc-avisos-lista');
+      const inp = lista.closest('.bc-cf')?.querySelector('[data-cfg="avisosOcultos"]'); if (!inp) return;
+      inp.value = [...lista.querySelectorAll('[data-aviso-lateral]')].filter((x) => !x.checked).map((x) => x.dataset.avisoLateral).join(', ');
+      inp.dispatchEvent(new Event('change'));
     });
     painel.querySelector('.bc-ordem-lista').addEventListener('click', (e) => { // na própria lista (vai junto para a janela): some com o bot
       const b = e.target.closest?.('[data-ordem-subir]'); if (!b) return;
@@ -1608,38 +1629,49 @@
       await sleep(400);
 
       const protegidos = [...CONFIG.espoliosProtegidos, ...(contrato?.espolios || []), ...grupoEntregas(), ...espoliosDasChaves(), ...espoliosDeTodasAsChaves()].map((n) => n.toLowerCase());
-      const idsListados = $$('[data-guia="colecao-espolio"]').filter(visivel).map(idDaLinha); // o que a coleção aceita agora
-      const alvos = $$('[data-guia="colecao-espolio"]').filter(visivel).map(lerLinhaColecao)
-        .filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
-      if (soSimular) return alvos.map((e) => `${e.nome} (${e.qtd})`);
-      if (!alvos.length) { await guardarColecaoVista(idsListados); status('coleção: nada para doar'); return; }
+      const linhas = () => $$('[data-guia="colecao-espolio"]').filter(visivel);
+      const lerAlvos = () => linhas().map(lerLinhaColecao).filter((e) => e.nome && !e.travado && !protegidos.includes(e.nome.toLowerCase()));
+      if (soSimular) return lerAlvos().map((e) => `${e.nome} (${e.qtd})`);
 
-      for (const e of alvos) {
-        if (!e.linha.classList.contains('linha-espolio--marcada')) { e.linha.click(); await sleep(150); }
+      // cada doação do jogo para no próximo troféu (bronze, prata ou ouro) e o que sobra fica na mochila:
+      // repete enquanto a coleção ainda aceitar o que sobrou (no máximo 3, uma por troféu)
+      const doou = new Set();
+      let total = 0, aviso = '';
+      for (let vez = 0; vez < 3; vez++) {
+        const alvos = lerAlvos();
+        if (!alvos.length) break;
+        for (const e of alvos) {
+          if (!e.linha.classList.contains('linha-espolio--marcada')) { e.linha.click(); await sleep(150); }
+        }
+        await sleep(300);
+
+        // conferência: só os alvos podem estar marcados
+        const marcadas = $$('.linha-espolio--marcada').filter(visivel).map(lerLinhaColecao);
+        const nomesAlvo = new Set(alvos.map((e) => e.nome));
+        if (marcadas.length !== alvos.length || marcadas.some((m) => !nomesAlvo.has(m.nome))) {
+          aviso = `conferência falhou (${marcadas.length}/${alvos.length}) — cancelado`;
+          $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
+          break;
+        }
+        const acao = $('.bancada__acao', telaAtual() || document);
+        if (!acaoLivre(acao) || !/Doar/i.test(acao.innerText)) { aviso = `botão Doar indisponível (${acao?.innerText.trim() || '—'})`; break; }
+        const qtd = numero(acao.innerText) || alvos.reduce((s, m) => s + m.qtd, 0);
+        const progresso = () => linhas().map((l) => `${idDaLinha(l)} ${$('.linha-espolio__cada', l)?.innerText || ''}`).join('|'); // quanto cada um já tem na coleção
+        const antes = progresso();
+
+        acao.click();
+        const confirmar = await esperar(() => clicavel(g('confirmar-doar')) && g('confirmar-doar'));
+        if (!confirmar) throw new Error('confirmação da doação não apareceu');
+        confirmar.click();
+        if (!(await esperar(() => !g('confirmar-doar') && progresso() !== antes, 8000))) { aviso = 'o jogo não confirmou a doação'; break; }
+        await sleep(400);
+
+        total += qtd; alvos.forEach((e) => doou.add(e.nome));
+        stats.doados += qtd; persistir();
       }
-      await sleep(300);
-
-      // conferência: só os alvos podem estar marcados
-      const marcadas = $$('.linha-espolio--marcada').filter(visivel).map(lerLinhaColecao);
-      const nomesAlvo = new Set(alvos.map((e) => e.nome));
-      if (marcadas.length !== alvos.length || marcadas.some((m) => !nomesAlvo.has(m.nome))) {
-        status(`coleção: conferência falhou (${marcadas.length}/${alvos.length}) — cancelado`);
-        $$('button').find((b) => b.innerText.trim() === 'Desmarcar' && visivel(b))?.click();
-        return;
-      }
-      const acao = $('.bancada__acao', telaAtual() || document);
-      if (!acaoLivre(acao) || !/Doar/i.test(acao.innerText)) { status(`coleção: botão Doar indisponível (${acao?.innerText.trim() || '—'})`); return; }
-      const qtd = numero(acao.innerText) || marcadas.reduce((s, m) => s + m.qtd, 0);
-
-      acao.click();
-      const confirmar = await esperar(() => clicavel(g('confirmar-doar')) && g('confirmar-doar'));
-      if (!confirmar) throw new Error('confirmação da doação não apareceu');
-      confirmar.click();
-      await sleep(1200);
-
-      stats.doados += qtd; persistir();
-      await guardarColecaoVista(idsListados);
-      status(`coleção: doou ${fmt(qtd)} espólios (${alvos.length} tipo${alvos.length > 1 ? 's' : ''}) 🏆`);
+      if (!aviso) await guardarColecaoVista(linhas().map(idDaLinha)); // o que a coleção ainda aceita; com aviso, tenta de novo na próxima vez
+      const resumo = total ? `doou ${fmt(total)} espólios (${doou.size} tipo${doou.size > 1 ? 's' : ''}) 🏆` : '';
+      status(`coleção: ${[resumo, aviso].filter(Boolean).join(' · ') || 'nada para doar'}`);
     }
 
     // ---------- MASMORRA ----------
@@ -2053,7 +2085,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); atalhoBat.remove(); fecharJanelaBat(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); atalhoBat.remove(); fecharJanelaBat(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); estiloAvisos.remove(); clearInterval(timerTelas); document.removeEventListener('click', cliqueNosBaus, true); delete document.documentElement.dataset.bcBaus; removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -4007,7 +4039,7 @@
     }
     el('[data-a="cfg-importar"]').addEventListener('click', () => colarBackup(false));
     // 📤 compartilhar com outro jogador: só as escolhas que servem para qualquer um, num código de uma linha
-    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'calcUsarCaca', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'vigiarOutroBot', 'retomarOutraSessaoMin', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
+    const CFG_PESSOAIS = new Set(['recompensasSeguir', 'calcObjetivo', 'calcPesos', 'calcUsarCaca', 'areaFixa', 'skinHeroi', 'joiasVisuais', 'conjuntosVisuais', 'masmorra', 'masmorraId', 'masmorraDificuldade', 'notificar', 'pedirDoacao', 'pedirAmizade', 'horarioAtivo', 'horarioInicio', 'horarioFim', 'larguraJogo', 'separarQuadros', 'chatJogoFixo', 'janelasNaPagina', 'mostrarBarra', 'iconesOcultos', 'barraAtalhos', 'semBotaoChatCaca', 'semAmigosCaca', 'semTelaBaus', 'semTelaPasse', 'semTelaOfertas', 'avisosOcultos', 'vigiarOutroBot', 'retomarOutraSessaoMin', 'intervaloMs', 'checarMochilaACadaMs', 'tentativasSemBotao', 'vereditosParaVender']);
     const PREFIXO_COMP = 'BOTCALIBIA1:';
     function codigoCompartilhar() {
       const config = {};
@@ -5377,7 +5409,12 @@
         entrada = await esperar(() => $('.painel.chat .chat__entrada'), 4000);
         if (!entrada) { status('chat: não consegui abrir o chat do jogo'); return false; }
       }
-      const tipo = $$('.painel.chat .chat__tipo').find((t) => /Conversa/i.test(t.innerText)); if (tipo && tipo.getAttribute('aria-selected') !== 'true') { tipo.click(); await sleep(200); }
+      const conversa = $('.painel.chat [data-guia="chat-aba-conversa"]'); // abas Conversa, Anúncios e Grupo: a mensagem vai para a que estiver aberta
+      if (conversa && conversa.getAttribute('aria-selected') !== 'true') {
+        conversa.click(); await sleep(200);
+        entrada = conversa.getAttribute('aria-selected') === 'true' && (await esperar(() => $('.painel.chat .chat__entrada'), 2000));
+        if (!entrada) { status('chat: a aba Conversa não abriu'); return false; }
+      }
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(entrada, texto);
       entrada.dispatchEvent(new Event('input', { bubbles: true }));
       const enviar = await esperar(() => { const e = $('.painel.chat .chat__enviar'); return e && !e.disabled && e; }, 2000);
@@ -8089,6 +8126,40 @@
     }
     aplicarCantosCaca();
     for (const k of ['semBotaoChatCaca', 'semAmigosCaca']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarCantosCaca, 0));
+    // 🔔 avisos laterais do jogo e as telas que ele abre sozinho: "Baús que ficaram para trás", o passe e as outras ofertas
+    // Esconder a tela não basta: quando a dos baús abre numa troca de caçada, o jogo só segue depois que ela fecha. Por isso o
+    // bot também aperta o "Agora não" (nunca Recuperar, Comprar ou Deixar para trás). Se foi você que abriu a dos baús,
+    // pelo ícone do baú ou pela faixa "Recuperar", ela fica.
+    const TELA_BAUS = '.aviso-novidades[aria-labelledby="resgate-titulo"]';
+    const TELA_PASSE = '.aviso-novidades:is([aria-labelledby="marco-passe-titulo"],[aria-labelledby="fim-do-passe-titulo"])';
+    // só as que o jogo abre por tempo (a Segunda Chance é você que abre) e que têm o "Agora não": sem ele não daria para fechar
+    const TELA_OFERTAS = `.aviso-novidades:is(${['oferta', 'promocao', 'promocao-mascotes', 'promocao-de-evento', 'pacote-espectral', 'elixir-do-feriado', 'black-friday', 'feira'].map((t) => `[aria-labelledby="${t}-titulo"]`).join(',')}):has(.promocao__agora-nao)`;
+    const estiloAvisos = document.createElement('style'); estiloAvisos.id = 'bot-calibia-avisos-estilo';
+    let abriuBausEm = 0;
+    function aplicarAvisos() {
+      const oc = (Array.isArray(CONFIG.avisosOcultos) ? CONFIG.avisosOcultos : []).filter((k) => k in NOMES_AVISOS);
+      const css = oc.map((k) => `.aviso-fixo.aviso-fixo--${k}{display:none!important}`).join('') + (CONFIG.semTelaBaus ? `:root:not([data-bc-baus]) ${TELA_BAUS}{display:none!important}` : '') + (CONFIG.semTelaPasse ? `${TELA_PASSE}{display:none!important}` : '') + (CONFIG.semTelaOfertas ? `${TELA_OFERTAS}{display:none!important}` : '');
+      if (estiloAvisos.textContent !== css) estiloAvisos.textContent = css;
+      if (css && !estiloAvisos.isConnected) document.head.appendChild(estiloAvisos); else if (!css) estiloAvisos.remove();
+    }
+    const cliqueNosBaus = (e) => { if (e.target.closest?.('.aviso-fixo--resgate, .resgate-faixa')) { abriuBausEm = Date.now(); document.documentElement.dataset.bcBaus = '1'; } };
+    document.addEventListener('click', cliqueNosBaus, true);
+    function dizerAgoraNao(tela, qual) {
+      const nao = tela.querySelector('.promocao__agora-nao');
+      if (nao && !nao.disabled) { nao.click(); status(`${qual}: tela fechada com "Agora não"`); }
+    }
+    const timerTelas = setInterval(() => {
+      const passe = CONFIG.semTelaPasse && document.querySelector(TELA_PASSE);
+      if (passe) dizerAgoraNao(passe, '🎟️ oferta do passe');
+      const oferta = CONFIG.semTelaOfertas && document.querySelector(TELA_OFERTAS);
+      if (oferta) dizerAgoraNao(oferta, '🛒 oferta da Loja');
+      const tela = document.querySelector(TELA_BAUS), raiz = document.documentElement;
+      if (!tela) { if (raiz.dataset.bcBaus && Date.now() - abriuBausEm > 2000) delete raiz.dataset.bcBaus; return; }
+      if (!CONFIG.semTelaBaus || raiz.dataset.bcBaus) return;
+      dizerAgoraNao(tela, '🎁 baús ficaram para trás');
+    }, 400);
+    aplicarAvisos();
+    for (const k of ['semTelaBaus', 'semTelaPasse', 'semTelaOfertas', 'avisosOcultos']) painel.querySelector(`[data-cfg="${k}"]`).addEventListener('change', () => setTimeout(aplicarAvisos, 0));
     painel.querySelector('[data-cfg="janelasNaPagina"]').addEventListener('change', () => setTimeout(() => { if (CONFIG.janelasNaPagina) try { window.documentPictureInPicture?.window?.close(); } catch {} }, 0));
     if (window.__botCalibiaResize) removeEventListener('resize', window.__botCalibiaResize); // não deixa um bot antigo reaplicar a tela
     window.__botCalibiaResize = () => { clearTimeout(aplicarTela.t); aplicarTela.t = setTimeout(aplicarTela, 300); };
@@ -8246,7 +8317,7 @@
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia', 'chefePularOuro']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
-      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Na Caça', ['semBotaoChatCaca', 'semAmigosCaca']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
+      ['tela', '🖥️ Tela', [['Jogo no computador', ['larguraJogo', 'separarQuadros', 'chatJogoFixo']], ['Na Caça', ['semBotaoChatCaca', 'semAmigosCaca']], ['🔔 Avisos do jogo', ['semTelaBaus', 'semTelaPasse', 'semTelaOfertas', 'avisosOcultos']], ['Bot', ['janelasNaPagina', 'barraAtalhos', 'mostrarBarra', 'iconesOcultos', 'skin']]]],
       ['diag', '🔌 Diagnóstico', [['Rotinas, conexões e servidor', ['diag']]]],
         ['backup', '💾 Backup', [['Levar para outro navegador', ['backup']], ['Padrões', ['padrao']]]],
     ];
