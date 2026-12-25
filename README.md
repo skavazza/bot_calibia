@@ -64,7 +64,7 @@ Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janel
 
 **💬 👥 Cantos da Caça:** em ⚙️ → Tela → Na Caça, **Botão do chat na Caça sempre desligado** e **Amigos do grupo na Caça sempre desligados** deixam esses dois ajustes do jogo sempre desligados, mesmo que o jogo volte a ligar. O bot esconde na hora e grava o ajuste desligado no navegador, para o jogo já abrir assim da próxima vez. Os amigos continuam na tela do Grupo.
 
-**🔔 Avisos do jogo:** em ⚙️ → Tela → Avisos do jogo, **Não abrir a tela dos baús que ficaram para trás** faz essa tela não aparecer mais sozinha: o bot responde *Agora não* na hora, sem gastar Coroas nem descartar nada. Os baús continuam esperando pelo prazo do jogo, e a tela ainda abre se você tocar no ícone do baú, na lateral, ou em *Recuperar*. **Não abrir as telas de oferta do passe** faz o mesmo com as telas que o jogo abre para vender o passe do evento (marco alcançado, último dia da medalha e passe acabando); o bot nunca compra, e o passe continua na tela do evento. **Não abrir as outras telas de oferta** faz o mesmo com as demais telas de venda (pacote de nível, promoção de Coroas, Black Friday, elixir do feriado, visuais, mascotes, feira) e com os avisos de Premium acabando, Coroas acabando e Pix vencido. Em **Avisos laterais do jogo**, desmarque os ícones com ! da lateral que você não quer ver (Chefe do Mundo, Devorador, Abismo, Arena, baús, missões etc.). Só o ícone some; o prêmio, a luta ou o convite continuam no jogo.
+**🔔 Avisos do jogo:** em ⚙️ → Tela → Avisos do jogo, **Não abrir a tela dos baús que ficaram para trás** faz essa tela não aparecer mais sozinha: o bot responde *Agora não* na hora, sem gastar Coroas nem descartar nada. Os baús continuam esperando pelo prazo do jogo, e a tela ainda abre se você tocar no ícone do baú, na lateral, ou em *Recuperar*. **🗑️ Sempre deixar para trás os baús que não couberem** vai além: assim que a caçada termina, o bot responde *Deixar para trás* sozinho, e os baús se perdem de vez com o que têm dentro, inclusive os raros (o que foi deixado fica no histórico 📜). Vem desmarcada. **Não abrir as telas de oferta do passe** faz o mesmo com as telas que o jogo abre para vender o passe do evento (marco alcançado, último dia da medalha e passe acabando); o bot nunca compra, e o passe continua na tela do evento. **Não abrir as outras telas de oferta** faz o mesmo com as demais telas de venda (pacote de nível, promoção de Coroas, Black Friday, elixir do feriado, visuais, mascotes, feira) e com os avisos de Premium acabando, Coroas acabando e Pix vencido. Em **Avisos laterais do jogo**, desmarque os ícones com ! da lateral que você não quer ver (Chefe do Mundo, Devorador, Abismo, Arena, baús, missões etc.). Só o ícone some; o prêmio, a luta ou o convite continuam no jogo.
 
 **⚠️ Outro bot na mesma conta:** o bot anota as trocas de área pedidas pela própria aba (pelo seu clique no jogo ou por ele). Se a área do herói mudar sem nenhum pedido dela, a troca veio de outro navegador ou aparelho logado na conta, quase sempre outro bot aberto no mesmo personagem. Nesse caso ele não conta a troca como escolha sua, avisa e fica 10 min sem trocar de área, para não brigar com o outro. Deixe o bot aberto em um lugar só para cada personagem.
 
@@ -81,9 +81,9 @@ Cada ícone redondo pode ser arrastado para onde você quiser e abre a sua janel
 Por padrão, o bot nunca vende:
 
 - itens **travados** ou **selados**;
-- itens com **+** (aprimorados) ou **★** (grau), a não ser que **Com +** / **Com ★** estejam marcados (ou que o anúncio no Mercado esteja ligado: aí eles vão para o Mercado);
-- itens da sua classe que o jogo não marca como piores, a não ser que **"Da minha classe, mesmo não marcados como piores"** esteja marcado. Mesmo com essa opção, os marcados como *Melhor* nunca são vendidos;
-- os itens de classe (arma, escudo, aljava ou livro, nível 10+) que a Chave do Deserto pede: guarda os de menor nível, 2 por classe, a não ser que **"Vender também os itens da Chave"** esteja marcado;
+- itens com **+** (aprimorados) ou **★** (grau), a não ser que **Itens com +** / **Itens com ★** estejam marcados (ou que o anúncio no Mercado esteja ligado: aí eles vão para o Mercado);
+- itens da sua classe que o jogo não marca como piores, a não ser que **"Da minha classe"** esteja marcado. Mesmo com essa opção, os marcados como *Melhor* nunca são vendidos;
+- os itens de classe (arma, escudo, aljava ou livro, nível 10+) que a Chave do Deserto pede: guarda os de menor nível, 2 por classe, a não ser que **"Itens da Chave"** esteja marcado;
 - os espólios protegidos (`Moeda de Escaravelho`) e os que o contrato de chefe em andamento ainda pede.
 
 Antes de confirmar qualquer venda ou doação, o bot confere se só os itens certos ficaram marcados: a quantidade e o nome de cada linha marcada (com + e ★). Se não bater, ele cancela e diz no status o que veio a mais ou faltou.
@@ -173,6 +173,7 @@ Os valores padrão ficam no objeto `CONFIG`, no começo do script:
 | `areaPorNivel` | false | 🔼 Com a área em Automática: troca sozinho para a área recomendada para o nível do herói (a mais alta cuja faixa *Nv. A a B* já foi alcançada) e avisa quando muda. Também no ícone **Área** → *Pelo nível do herói*. |
 | `areaNivelFolga` | 0 | Só passa para uma área nova quando o nível estiver N níveis acima do mínimo dela. |
 | `mochilaMinLivres` | 10 | espaços livres que disparam o aviso de mochila cheia |
+| `deixarBaus` | false | 🗑️ Responde *Deixar para trás* sozinho aos baús que não couberam na mochila. Eles se perdem de vez. |
 | `semTelaBaus` | false | 🎁 A tela "Baús que ficaram para trás" não abre sozinha (o bot responde *Agora não*). |
 | `semTelaPasse` | false | 🎟️ As telas que oferecem o passe do evento não abrem sozinhas (o bot responde *Agora não*). |
 | `semTelaOfertas` | false | 🛒 As outras telas de oferta do jogo não abrem sozinhas (o bot responde *Agora não*). |
