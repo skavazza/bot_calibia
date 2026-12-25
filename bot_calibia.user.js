@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.91
+// @version      2.92
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -7098,8 +7098,8 @@
         .jg .jg-aba[aria-selected=true]{background:#5a4526;border-color:#ffd36b;color:#ffd36b}
         .jg .jg-l{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10 * var(--px));padding:calc(8 * var(--px));border-radius:calc(10 * var(--px));background:#0004;margin-bottom:calc(6 * var(--px))}
         .jg .jg-l.jg-uso{outline:2px solid #6fbf5a}
-        .jg .jg-img{width:calc(64 * var(--px));height:calc(64 * var(--px));display:grid;place-items:center;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));position:relative}
-        .jg .jg-img img{max-width:88%;max-height:88%;image-rendering:pixelated}
+        .jg .jg-img{width:calc(64 * var(--px));height:calc(64 * var(--px));display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#2a2118;border:2px solid #5a4526;border-radius:calc(8 * var(--px));position:relative}
+        .jg .jg-img img{max-width:88%;max-height:88%;object-fit:contain;image-rendering:pixelated}
         .jg [data-jg-vis] .jg-l{padding:calc(6 * var(--px)) calc(8 * var(--px));gap:calc(10 * var(--px))}
         .jg [data-jg-vis] .jg-img{width:calc(84 * var(--px));height:calc(84 * var(--px))}
         .jg [data-jg-vis] .jg-img img{width:92%;height:92%;max-width:none;max-height:none;object-fit:contain}
@@ -9275,7 +9275,7 @@
         catalogoImg = { monstros: monstros.sort(porNome), npcs: NPCS_IMG.map(([id, n]) => ({ src: `/assets/cidade/${id}.webp`, nome: n })), herois, itens: itens.sort(porNome) };
       } catch (e) { console.error('[bot-calibia]', e); }
       finally { lendoCatImg = false; }
-      renderGradeImg();
+      if (catalogoImg && !escolhendoImg) renderImagensJogo(); else renderGradeImg(); // com a lista lida, os nomes das peças
     }
     function nomeImg(src) {
       for (const l of Object.values(catalogoImg || {})) { const x = l.find((y) => y.src === src); if (x) return x.nome; }
@@ -9325,6 +9325,7 @@
     function renderImagensJogo() {
       const el = janelaGuarda?.raiz.querySelector('[data-jg-vis]'); if (!el) return;
       el.innerHTML = htmlImagensJogo();
+      if (!catalogoImg && ALVOS_IMG.some(([k]) => imagemJogo(k))) lerCatalogoImg();
     }
     function mudarImg(alvo, src) {
       if (!alvo) return;
