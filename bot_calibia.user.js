@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.89
+// @version      2.90
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -292,7 +292,7 @@
     const CHAVE_ANTIGA = 'botCalibia.v1';
     const CHAVE = NOME_HEROI ? `${CHAVE_ANTIGA}:${NOME_HEROI}` : CHAVE_ANTIGA;
     // o que é de cada herói não passa de um para outro na primeira vez (área, contrato, chaves, masmorras…)
-    const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'colecaoTrofeus', 'eventos', 'revisouPrecos', 'colecaoVista', 'areaDoBot'];
+    const ESTADO_DO_HEROI = ['areaCaca', 'missaoGrupo', 'chefeMundo', 'escolhaManual', 'contrato', 'retomarCaca', 'chefesConhecidos', 'ultimoChefe', 'chefesDesistidos', 'masmorrasConhecidas', 'dungeonsConhecidas', 'ultimaMasmorra', 'missaoCaca', 'acompanhamento', 'derrotasDung', 'conquistas', 'bestiario', 'colecaoTrofeus', 'eventos', 'revisouPrecos', 'colecaoVista', 'areaDoBot'];
     const salvo = (() => {
       try {
         let s = JSON.parse(localStorage.getItem(CHAVE));
@@ -367,6 +367,8 @@
     let chefesMarcados = salvo.chefesMarcados || [];
     let chefesConhecidos = salvo.chefesConhecidos || [];
     let ultimoChefe = salvo.ultimoChefe || null;
+    let chefesDesistidos = salvo.chefesDesistidos || {}; // { nome: até quando } — você desistiu: o bot não aceita de novo até virar o dia do jogo
+    const desistiuDe = (nome) => (chefesDesistidos[nome] || 0) > Date.now();
     // masmorras cujas chaves o bot faz (marcadas na janela das Chaves) e o que a lista do Tom mostra
     let masmorrasChave = salvo.masmorrasChave || [CONFIG.masmorra];
     let masmorrasConhecidas = salvo.masmorrasConhecidas || [];
@@ -410,7 +412,7 @@
           baus: stats.baus, vendidos: stats.vendidos, ouro: stats.ouro, chaves: stats.chaves,
           espolios: stats.espolios, marcas: stats.marcas, doados: stats.doados, pos: stats.pos, raridades, ligados,
           masmorras: stats.masmorras, vitorias: stats.vitorias, derrotas: stats.derrotas, chefes: stats.chefes,
-          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, posBatalhas: stats.posBatalhas, batalhas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, guardados: stats.guardados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
+          areaCaca, contrato, retomarCaca, venderChave, venderQualidade, colecoesAuto, masmorraModo, chefesMarcados, chefesConhecidos, ultimoChefe, chefesDesistidos, posTom: stats.posTom, posChefes: stats.posChefes, posChaves: stats.posChaves, posMasmorras: stats.posMasmorras, masmorrasChave, masmorrasConhecidas, masmorrasEntrar, masmorraModos, dungeonsConhecidas, ultimaMasmorra, conquistas: stats.conquistas, bestiario: stats.bestiario, colecaoTrofeus: stats.colecaoTrofeus, posConq: stats.posConq, config: configSalva, padroes: PADROES_V, pausado, derrotasDung, historico, missaoCaca, anunciados: stats.anunciados, oficina: stats.oficina, ofertasBot, eventos, revisouPrecos, areaDoBot, acompanhamento, posAcomp: stats.posAcomp, posChat: stats.posChat, posSkins: stats.posSkins, posArea: stats.posArea, posJanelas: stats.posJanelas, posBatalhas: stats.posBatalhas, batalhas, chatFixo, escolhaManual, missaoGrupo, chefeMundo, areasMapa, equipados: stats.equipados, guardados: stats.guardados, colecaoVista, passes, areasDosEspolios, areasDeChave: areasDeChave ? [...areasDeChave] : (salvo.areasDeChave || []),
         }));
       } catch {}
     };
@@ -1899,7 +1901,7 @@
       guardarChefes(lista.map((c) => ({ nome: c.nome, luta: c.nivelMinimo, contratoNv: 0, area: nomeArea(c.area), situacao: situacao(c), img: imgMonstro(c.arte), bg: `/assets/cenarios/${c.area}-mini.webp`, doDia: p.doDia?.chefe === c.id, ativa: !!p.chefes[c.id]?.contrato })));
       let alvo = lista.find((c) => p.chefes[c.id]?.contrato);
       if (!alvo) {
-        const podeFazer = (c) => p.chefes[c.id] && c.nivelMinimo <= nv;
+        const podeFazer = (c) => p.chefes[c.id] && c.nivelMinimo <= nv && !desistiuDe(c.nome);
         const doDia = CONFIG.chefeDoDia ? lista.find((c) => c.id === p.doDia?.chefe && podeFazer(c)) : null;
         const todosMarcados = lista.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.nivelMinimo - a.nivelMinimo);
         const marcados = CONFIG.chefePularOuro ? todosMarcados.filter((c) => !chefeNoOuro(c.nome)) : todosMarcados;
@@ -1907,6 +1909,8 @@
         alvo = doDia || (marcados.length ? (todosMarcados.slice(i + 1).concat(todosMarcados.slice(0, i + 1)).find((c) => marcados.includes(c)) || marcados[0]) : null);
         if (!alvo) {
           contrato = null; persistir();
+          const largado = lista.find((c) => desistiuDe(c.nome) && (chefesMarcados.includes(c.nome) || (CONFIG.chefeDoDia && c.id === p.doDia?.chefe)));
+          if (largado && !todosMarcados.length) { stats.contratoTxt = 'sem contrato'; status(`contrato: você desistiu de ${largado.nome}, o bot só volta a ele amanhã`); return true; }
           stats.contratoTxt = todosMarcados.length && CONFIG.chefePularOuro ? 'marcados todos no ouro' : chefesMarcados.length ? 'nenhum marcado disponível' : CONFIG.chefeDoDia ? 'chefe do dia acima do nível' : 'nenhum chefe marcado';
           if (todosMarcados.length && CONFIG.chefePularOuro) { status('contrato: os chefes marcados já estão todos no ouro 🥇'); return true; }
           status(`contrato: nada para fazer${chefesMarcados.length ? '' : ' (marque chefes no painel)'}`);
@@ -1961,7 +1965,7 @@
       let alvo = chefes.find((c) => c.ativa);
       if (!alvo) {
         // 1º o Chefe do dia (se "Sempre fazer o Chefe do dia" estiver ligado); senão os marcados no painel, em rodízio (do nível mais alto pro mais baixo)
-        const podeFazer = (c) => c.livre && c.luta <= nv;
+        const podeFazer = (c) => c.livre && c.luta <= nv && !desistiuDe(c.nome);
         const doDia = CONFIG.chefeDoDia ? chefes.find((c) => c.doDia && podeFazer(c)) : null;
         const todosMarcados = chefes.filter((c) => chefesMarcados.includes(c.nome) && podeFazer(c)).sort((a, b) => b.luta - a.luta);
         const marcados = CONFIG.chefePularOuro ? todosMarcados.filter((c) => !chefeNoOuro(c.nome)) : todosMarcados;
@@ -2220,7 +2224,7 @@
         .jt .jt-rec{display:flex;flex-direction:column;gap:calc(4 * var(--px));margin:calc(4 * var(--px)) 0 calc(8 * var(--px))}.jt .jt-rc{background:#0005;border-radius:calc(10 * var(--px));border:1px solid #0000}.jt .jt-rc.on{border-color:#ffd36b66}.jt .jt-rc.ok{opacity:.6}
         .jt .jt-rc-t .slot img{object-fit:contain;width:100%;height:100%}.jt .jt-rc-t{display:flex;align-items:center;gap:calc(10 * var(--px));padding:calc(6 * var(--px)) calc(10 * var(--px));cursor:pointer}.jt .jt-rc-t:hover{background:#0004}.jt .jt-rc-n{flex:1;display:flex;flex-direction:column;min-width:0;font-size:calc(24 * var(--px));line-height:1.15}.jt .jt-rc-n b{font-weight:400;color:#f4efe6}.jt .jt-rc-n small{font-size:calc(21 * var(--px));color:#c9b48a}
         .jt .jt-bar{display:block;height:calc(6 * var(--px));background:#0008;border-radius:3px;margin-top:2px;overflow:hidden}.jt .jt-bar i{display:block;height:100%;background:linear-gradient(90deg,#c98a2e,#ffd36b)}
-        .jt .jt-estrela{background:none;border:0;font-size:calc(34 * var(--px));cursor:pointer;color:#c9b48a;padding:0 calc(4 * var(--px))}.jt .jt-estrela.on{color:#ffd36b}.jt .jt-rc-i{padding:0 calc(10 * var(--px)) calc(8 * var(--px)) calc(24 * var(--px));display:flex;flex-direction:column;gap:calc(4 * var(--px))}.jt .jt-it{display:flex;align-items:center;gap:calc(10 * var(--px))}
+        .jt .jt-estrela{background:none;border:0;font-size:calc(34 * var(--px));cursor:pointer;color:#c9b48a;padding:0 calc(4 * var(--px))}.jt .jt-estrela.on{color:#ffd36b}.jt .jt-rc-t .jt-ret{flex:none;width:calc(76 * var(--px));height:calc(76 * var(--px));border-radius:calc(8 * var(--px));background:#1a140e center/cover;overflow:hidden}.jt .jt-ret img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.jt .jt-fz{flex:none;padding:calc(4 * var(--px)) calc(10 * var(--px));border:1px solid #8a6a2f;border-radius:calc(8 * var(--px));background:#0006;color:#c9b48a;font:inherit;font-size:calc(22 * var(--px));cursor:pointer}.jt .jt-fz.on{background:#2f7a3a;border-color:#7dff9a;color:#fff}.jt .jt-rc.tranca .jt-ret img{filter:grayscale(1) brightness(.6)}.jt .jt-rc-i .botao{width:100%;font-size:calc(28 * var(--px))}.jt .jt-prox{display:flex;align-items:center;justify-content:space-between}.jt .jt-prox .botao{width:auto}.jt .jt-rc-i{padding:0 calc(10 * var(--px)) calc(8 * var(--px)) calc(24 * var(--px));display:flex;flex-direction:column;gap:calc(4 * var(--px))}.jt .jt-it{display:flex;align-items:center;gap:calc(10 * var(--px))}
       </style>
       <div class="jt"><main class="tela__conteudo tela__conteudo--paineis">
         <header class="painel titulo-tela titulo-tela--ouro" data-jt-arrastar><button type="button" class="jt-x" data-jt="fechar" title="Fechar">✕</button><h1 class="titulo-tela__texto texto-contornado">Tom</h1><span class="titulo-tela__ouro texto-ouro texto-contornado" title="Suas Marcas"><span data-jt="marcasTom">—</span><img alt="" src="${location.origin}/assets/ui/marca.webp"><button type="button" class="jt-x" data-jt="atualizar" title="Ler de novo">↻</button></span></header>
@@ -2352,9 +2356,9 @@
       if (acao === 'abrir') return abrirTomNoJogo();
       if (acao === 'atualizar') { if (escolhaTom) carregarEscolhaTom(); return lerTomPelaApi(0); } // lê da API, sem abrir telas
       if (acao === 'espolios' || acao === 'colecao') return abrirEscolhaTom(acao === 'espolios' ? 'vender' : 'doar');
-      if (acao === 'recompensas') return abrirEscolhaTom('recompensas');
+      if (acao === 'recompensas' || acao === 'contrato') return abrirEscolhaTom(acao);
       if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; }
-      const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, contrato: api.contratoAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
+      const fns = { espolios: api.espoliosAgora, chave: api.chaveAgora, masmorra: api.masmorraAgora, colecao: api.colecaoAgora };
       await fns[acao]?.();
     }
     // dados do Tom tirados da API (/personagens/{id}/caca), sem abrir telas do jogo
@@ -2408,7 +2412,7 @@
       chip('espolios', t?.espolios != null ? `${fmt(t.espolios)} espólios` : stats.espoliosTom != null ? `${fmt(stats.espoliosTom)} espólios` : '');
       const ctr = t ? t.contrato : (stats.contratoTxt && stats.contratoTxt !== 'sem contrato' ? stats.contratoTxt : null);
       chip('contrato', ctr ? 'ativo' : '');
-      troca('[data-jt-curto="contrato"]', ctr || 'Sem contrato agora · o bot aceita e faz o contrato do dia');
+      troca('[data-jt-curto="contrato"]', ctr ? `${ctr} · toque para ver os chefes ou desistir` : 'Sem contrato agora · toque para ver os chefes e escolher um');
       const chefe = chefesConhecidos.find((c) => c.ativa) || chefesConhecidos.find((c) => c.doDia), ic = R.querySelector('[data-jt-img="contrato"]');
       if (chefe?.img && ic && ic.getAttribute('src') !== urlJogo(chefe.img)) ic.src = urlJogo(chefe.img);
       const minha = t?.chaves.find((c) => c.nome === CONFIG.masmorra);
@@ -2423,7 +2427,7 @@
       if (q('chaves').dataset.h !== htmlCh) { q('chaves').dataset.h = htmlCh; q('chaves').innerHTML = htmlCh; }
       troca('[data-jt="lido"]', t ? `lido do jogo às ${new Date(t.em).toLocaleTimeString('pt-BR').slice(0, 5)}` : 'lendo do jogo…');
       troca('[data-jt="status"]', el('.bc-status')?.textContent || '—');
-      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && !['abrir', 'espolios', 'colecao', 'recompensas'].includes(b.dataset.jt);
+      for (const b of R.querySelectorAll('.servico[data-jt]')) b.disabled = ocupado && !['abrir', 'espolios', 'colecao', 'recompensas', 'contrato'].includes(b.dataset.jt);
       renderEscolhaTom();
     }
     // 🦴 escolher o que vender ao Tom ou doar à coleção, na própria janela do Tom, como a tela do jogo:
@@ -2552,6 +2556,104 @@
       else if (b.dataset.jtrF != null) E.filtro = b.dataset.jtrF;
       renderEscolhaTom(); return true;
     }
+    // ---------- 👹 Contratos de chefes na janela do Tom: o contrato atual (com Desistir), todos os chefes e Aceitar ----------
+    // Aceitar e desistir são os pedidos dos botões do jogo (chefes/{id}/aceitar e chefes/{id}/cancelar).
+    async function carregarContratosTom() {
+      const E = escolhaTom; if (!E) return;
+      E.carregando = true; renderEscolhaTom();
+      try {
+        const [F, cat] = await Promise.all([carregarFichaDoJogo(), lerCatalogo().catch(() => null)]), p = (await lerEstadoDoJogo(0))?.personagem;
+        if (!F?.chefes?.length || !p?.chefes) throw new Error('não deu para ler os chefes');
+        const nv = +p.nivel || meuNivel(), et = F.etapasChefes || [], meta = et.length ? et[et.length - 1].vitorias : 15, travados = new Set(p.itensTravados || []);
+        E.marcas = +p.marcas || 0; E.lutando = !!p.naDungeon; E.diaVira = +p.doDia?.trocaEm || 0;
+        E.lista = F.chefes.filter((c) => p.chefes[c.id]).map((c) => {
+          const s = p.chefes[c.id], k = s.contrato, area = cat?.areas?.find((a) => a.id === c.area), curto = k ? !!k.curto : (+s.tentativas || 0) > 0;
+          let novo = null; try { novo = F.pedidoContrato?.(c, curto) || null; } catch {}
+          const ped = k?.pedido || novo || {};
+          return {
+            id: c.id, nome: c.nome, luta: c.nivelMinimo, nivel: Math.min(c.nivelMinimo, area?.niveis?.min ?? c.nivelMinimo), area: area?.nome || c.area, img: imgMonstro(c.arte), bg: `/assets/cenarios/${c.area}-mini.webp`,
+            doDia: p.doDia?.chefe === c.id, vit: +(s.contadas ?? s.vitorias) || 0, meta, ativo: !!k, abates: +k?.abates || 0, pede: +ped.abates || 0, marcas: ped.marcas ?? null,
+            itens: (ped.espolios || []).map((e) => ({ item: e.item, nome: F.R?.[e.item]?.nome || nomeDoEspolio(e.item), q: +e.quantidade || 0, ent: Math.min(+e.quantidade || 0, +k?.entregues?.[e.item] || 0), moch: travados.has(e.item) ? 0 : +p.bolsa?.[e.item] || 0 })),
+          };
+        });
+        E.nv = nv;
+      } catch (e) { E.lista = E.lista || []; E.msg = '❌ ' + e.message; }
+      E.carregando = false; renderEscolhaTom();
+    }
+    function renderContratosTom(box) {
+      const E = escolhaTom, L = E.lista || [], atual = L.find((c) => c.ativo), marcasTxt = (n) => `${fmt(n)} ${n === 1 ? 'Marca' : 'Marcas'}`;
+      const ret = (c) => `<span class="jt-ret" style="background-image:url('${esc(urlJogo(c.bg))}')"><img alt="" src="${esc(urlJogo(c.img))}"></span>`;
+      const itens = (c) => c.itens.map((i) => `<div class="jt-it"><span class="slot slot--mini"><img alt="" src="${esc(imgItemJogo(i.item))}"></span><span class="jt-rc-n"><b>${esc(i.nome)}</b><small>${c.ativo ? `${fmt(i.ent)}/${fmt(i.q)} entregues` : `pede ${fmt(i.q)}`} · ${fmt(i.moch)} na mochila</small></span></div>`).join('');
+      const nomeDia = (c) => (c.doDia ? ' <span class="jt-tag">★ do dia</span>' : ''), trofeu = (c) => (c.vit >= c.meta ? `🥇 ${fmt(c.vit)} vitórias` : `${fmt(c.vit)}/${c.meta} vitórias`);
+      const off = E.enviando ? ' disabled' : '';
+      let h = '<div class="oficina__topo oficina__topo--linha"><button type="button" class="botao botao--secundario botao--pequeno" data-jte="voltar">‹ Voltar</button><span class="oficina__rotulo">Toque num chefe para ver o que ele pede</span></div>';
+      if (E.msg) h += `<div class="jt-aviso">${esc(E.msg)}</div>`;
+      if (E.carregando && !E.lista) h += '<div class="procurados__sub">lendo os chefes…</div>';
+      if (atual) {
+        const pct = atual.pede ? Math.min(100, Math.floor(100 * atual.abates / atual.pede)) : 0;
+        h += `<div class="oficina__topo"><span class="oficina__rotulo">📜 Contrato atual</span></div><div class="jt-rec"><div class="jt-rc on"><div class="jt-rc-t" style="cursor:default">${ret(atual)}<span class="jt-rc-n"><b>${esc(atual.nome)}${nomeDia(atual)}</b><small>${esc(atual.area)} · luta no nível ${atual.luta}</small><small>${fmt(atual.abates)}/${fmt(atual.pede)} abates</small><i class="jt-bar"><i style="width:${pct}%"></i></i></span></div><div class="jt-rc-i">${itens(atual)}`;
+        if (E.confirmar) {
+          const perde = [atual.marcas > 0 ? `as ${marcasTxt(atual.marcas)} pagas` : '', atual.abates > 0 ? `${fmt(atual.abates)} abates` : '', ...atual.itens.filter((i) => i.ent > 0).map((i) => `${fmt(i.ent)} ${i.nome}`)].filter(Boolean);
+          h += `<div class="jt-aviso"><b>Desistir do contrato de ${esc(atual.nome)}?</b> ${perde.length ? `Você perde ${esc(perde.join(', '))}. O Tom não devolve.` : 'Você ainda não fez nada neste contrato.'} Para lutar com ele depois, só com um contrato novo, do zero.${tarefas.contrato.ligada ? ' O bot de contratos está ligado: ele não pega este chefe de novo hoje, mas pode aceitar outro que esteja marcado.' : ''}</div><div class="jt-conf"><button type="button" class="botao botao--secundario" data-jtc="manter"${off}>Manter</button><button type="button" class="botao botao--perigo" data-jtc="desistir"${off}>${E.enviando ? 'Desistindo…' : 'Desistir'}</button></div>`;
+        } else h += `<div class="jt-conf"><button type="button" class="botao botao--secundario" data-jtc="perguntar"${off || (E.lutando ? ' disabled' : '')}>Desistir do contrato</button><button type="button" class="botao" data-jtc="cuidar" title="O bot entrega os espólios que tiver e luta com o chefe se já estiver pronto"${off || (ocupado ? ' disabled' : '')}>Cuidar agora</button></div>`;
+        h += '</div></div></div>';
+      } else if (E.lista?.length) h += `<div class="procurados__sub">Sem contrato agora. Escolha um chefe abaixo, ou <button type="button" class="jt-fz" data-jtc="cuidar"${ocupado ? ' disabled' : ''}>🤖 deixe o bot escolher</button></div>`;
+      const libera = L.filter((c) => !c.ativo && c.nivel <= E.nv), tranca = L.filter((c) => !c.ativo && c.nivel > E.nv).sort((a, b) => a.nivel - b.nivel);
+      const linha = (c) => {
+        const on = E.aberto === c.id, faz = chefesMarcados.includes(c.nome), preso = c.nivel > E.nv, falta = c.marcas != null ? c.marcas - E.marcas : 0;
+        let r = `<div class="jt-rc${on ? ' on' : ''}${preso ? ' tranca' : ''}"><div class="jt-rc-t" data-jtc-abrir="${esc(c.id)}">${ret(c)}<span class="jt-rc-n"><b>${esc(c.nome)}${nomeDia(c)}</b><small>${esc(c.area)} · luta no nível ${c.luta}</small><small>${preso ? `🔒 contrato a partir do nível ${c.nivel}` : trofeu(c)}${desistiuDe(c.nome) ? ' · <span class="jt-tag">você desistiu hoje</span>' : ''}</small></span>${preso ? '' : `<button type="button" class="jt-fz${faz ? ' on' : ''}" data-jtc-fazer="${esc(c.nome)}" title="O bot faz este chefe (em rodízio com os outros marcados)">${faz ? '✓ fazer' : 'fazer'}</button>`}</div>`;
+        if (on) {
+          r += `<div class="jt-rc-i"><div class="jt-aviso">Pede ${fmt(c.pede)} abates em ${esc(c.area)}${c.marcas != null ? ` e ${marcasTxt(c.marcas)} para entrar (você tem ${fmt(E.marcas)})` : ''}, mais:</div>${itens(c)}`;
+          if (!preso) r += atual ? `<div class="procurados__sub">Um contrato por vez: termine ou desista de ${esc(atual.nome)} antes.</div>` : falta > 0 ? `<div class="procurados__sub">Faltam ${marcasTxt(falta)}.</div>` : `<button type="button" class="botao" data-jtc-aceitar="${esc(c.id)}"${off || (E.lutando ? ' disabled' : '')}>${E.enviando ? 'Aceitando…' : c.marcas ? `Aceitar por ${marcasTxt(c.marcas)}` : 'Aceitar contrato'}</button>`;
+          r += '</div>';
+        }
+        return r + '</div>';
+      };
+      if (libera.length) h += `<div class="oficina__topo"><span class="oficina__rotulo">👹 Chefes do seu nível (${libera.length})</span></div><div class="jt-rec">${libera.map(linha).join('')}</div>`;
+      if (tranca.length) h += `<div class="oficina__topo jt-prox"><span class="oficina__rotulo">🔒 Próximos (${tranca.length})</span><button type="button" class="botao botao--secundario botao--pequeno" data-jtc="todos">${E.todos ? 'Esconder' : 'Ver todos'}</button></div>${E.todos ? `<div class="jt-rec">${tranca.map(linha).join('')}</div>` : `<div class="procurados__sub">Próximo: ${esc(tranca[0].nome)}, no nível ${tranca[0].nivel}</div>`}`;
+      if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+    }
+    function cliqueContratosTom(ev) {
+      const E = escolhaTom, b = ev.target.closest('[data-jtc],[data-jtc-fazer],[data-jtc-aceitar],[data-jtc-abrir]'); if (!b) return false;
+      if (b.disabled) return true;
+      const a = b.dataset.jtc;
+      if (b.dataset.jtcFazer) {
+        const nome = b.dataset.jtcFazer;
+        chefesMarcados = chefesMarcados.includes(nome) ? chefesMarcados.filter((n) => n !== nome) : [...chefesMarcados, nome];
+        persistir(); render();
+        status(chefesMarcados.length ? `contrato: faz ${chefesMarcados.join(', ')}` : CONFIG.chefeDoDia ? 'contrato: só o Chefe do dia' : 'contrato: nenhum chefe marcado');
+      } else if (b.dataset.jtcAceitar) { enviarContratoTom('aceitar', b.dataset.jtcAceitar); return true; }
+      else if (b.dataset.jtcAbrir) E.aberto = E.aberto === b.dataset.jtcAbrir ? '' : b.dataset.jtcAbrir;
+      else if (a === 'perguntar') { E.confirmar = true; E.msg = ''; }
+      else if (a === 'manter') E.confirmar = false;
+      else if (a === 'todos') E.todos = !E.todos;
+      else if (a === 'desistir') { const c = E.lista?.find((x) => x.ativo); if (c && E.confirmar) enviarContratoTom('cancelar', c.id); return true; }
+      else if (a === 'cuidar') {
+        if (ocupado) { status('bot ocupado — tente de novo em instantes'); return true; }
+        E.msg = ''; Promise.resolve(api.contratoAgora()).then(() => { if (escolhaTom === E) carregarContratosTom(); });
+      }
+      renderEscolhaTom(); return true;
+    }
+    async function enviarContratoTom(acao, id) {
+      const E = escolhaTom, c = E?.lista?.find((x) => x.id === id); if (!c || E.enviando) return;
+      if (tarefaAtual === 'contrato') { E.msg = '⏳ O bot está cuidando do contrato agora. Tente de novo em instantes.'; return renderEscolhaTom(); }
+      E.enviando = true; E.msg = ''; renderEscolhaTom();
+      try {
+        await postJogo(`chefes/${encodeURIComponent(id)}/${acao}`);
+        if (acao === 'cancelar') {
+          chefesDesistidos = Object.fromEntries(Object.entries(chefesDesistidos).filter(([, ate]) => ate > Date.now()));
+          chefesDesistidos[c.nome] = E.diaVira > Date.now() ? E.diaVira : Date.now() + 86400000;
+          contrato = null; ultimoChefe = c.nome; stats.contratoTxt = 'sem contrato';
+          E.msg = `✅ Você desistiu do contrato de ${c.nome}.`;
+        } else { delete chefesDesistidos[c.nome]; E.aberto = ''; E.msg = `✅ Contrato aceito: ${c.nome}.${tarefas.contrato.ligada ? '' : ' O bot de contratos está desligado: ligue no painel para ele cuidar.'}`; }
+        if (tarefas.contrato.ligada) tarefas.contrato.proxima = Date.now() + (acao === 'cancelar' ? 60000 : 5000); // ao desistir, um minuto para você escolher outro
+        persistir(); status('👹 ' + E.msg.slice(2));
+      } catch (e) { E.msg = '❌ ' + e.message; }
+      E.enviando = false; E.confirmar = false;
+      if (escolhaTom === E) await carregarContratosTom();
+      if (!ocupado) lerChefes().catch(() => {});
+      lerTomPelaApi(0);
+    }
     let escolhaTom = null; // { modo: 'vender'|'doar'|'recompensas', lista, marcados:Set, filtro, confirmar, msg, carregando, enviando }
     const RARIDADES_TOM = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro' };
     function abrirEscolhaTom(modo) {
@@ -2562,6 +2664,7 @@
     async function carregarEscolhaTom() {
       const E = escolhaTom; if (!E) return;
       if (E.modo === 'recompensas') return carregarRecompensasTom();
+      if (E.modo === 'contrato') return carregarContratosTom();
       E.carregando = true; renderEscolhaTom();
       try {
         const F = await carregarFichaDoJogo(), p = (await lerEstadoDoJogo(0))?.personagem;
@@ -2600,9 +2703,10 @@
       if (box) box.style.display = E ? '' : 'none';
       if (serv) serv.style.display = E ? 'none' : '';
       if (procBox) procBox.style.display = E && E.modo !== 'vender' ? 'none' : '';
-      const tit = R.querySelector('.titulo-tela__texto'); if (tit) tit.textContent = E ? (E.modo === 'vender' ? 'Vender espólios' : E.modo === 'doar' ? 'Coleção de espólios' : 'Recompensas do Tom') : 'Tom';
+      const tit = R.querySelector('.titulo-tela__texto'); if (tit) tit.textContent = E ? (E.modo === 'vender' ? 'Vender espólios' : E.modo === 'doar' ? 'Coleção de espólios' : E.modo === 'contrato' ? 'Contratos' : 'Recompensas do Tom') : 'Tom';
       if (!E || !box) return;
       if (E.modo === 'recompensas') return renderRecompensasTom(box);
+      if (E.modo === 'contrato') return renderContratosTom(box);
       const vender = E.modo === 'vender', marca = `<img alt="marcas" src="${location.origin}/assets/ui/marca.webp">`;
       const vis = (E.lista || []).filter((x) => !E.filtro || x.raridade === E.filtro);
       const sel = (E.lista || []).filter((x) => E.marcados.has(x.item));
@@ -2634,6 +2738,7 @@
     function cliqueEscolhaTom(ev) {
       const E = escolhaTom; if (!E) return;
       if (E.modo === 'recompensas' && cliqueRecompensasTom(ev)) return;
+      if (E.modo === 'contrato' && cliqueContratosTom(ev)) return;
       const b = ev.target.closest('[data-jte],[data-jte-f],[data-jte-item]'); if (!b || b.disabled) return;
       const livres = () => (E.lista || []).filter((x) => !x.travado && (!E.filtro || x.raridade === E.filtro));
       const mudou = () => { E.confirmar = false; E.msg = ''; renderEscolhaTom(); };
@@ -2817,6 +2922,7 @@
         <h3><span style="display:flex;align-items:center;gap:6px"><img data-jch="icone" src="${IMG_CHEFE_PADRAO}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Contratos de chefes</span><span><button class="x" data-jch="atualizar" title="Atualizar">↻</button><button class="x" data-jch="fechar" title="Fechar">✕</button></span></h3>
         <button class="tg" data-jch="ligar">BOT DE CONTRATOS: DESLIGADO</button>
         <div class="lin"><span>Contrato atual</span><b data-jch="atual">—</b></div>
+        <div class="lin" data-jch="linDesistir" style="display:none"><span></span><button class="x" data-jch="desistir" style="font-size:12px;text-decoration:underline;color:#ffb347">Desistir do contrato…</button></div>
         <div class="lin"><span>Próxima checagem</span><b data-jch="prox">—</b></div>
         <div data-jch="lista"><div class="st">lendo os contratos…</div></div>
         <div class="st" data-jch="status"></div>
@@ -2829,6 +2935,7 @@
         const b = e.target.closest('[data-jch]');
         if (b?.dataset.jch === 'fechar') return fecharJanelaChefes();
         if (b?.dataset.jch === 'atualizar') { if (ocupado) { status('bot ocupado — tente de novo em instantes'); return; } return executar('chefes'); }
+        if (b?.dataset.jch === 'desistir') return (async () => { if (!janelaTom) await abrirJanelaTom(); abrirEscolhaTom('contrato'); escolhaTom.confirmar = true; renderEscolhaTom(); })();
         if (b?.dataset.jch === 'ligar') return tarefas.contrato.ligada ? api.pararContrato() : api.iniciarContrato();
         if (e.target.closest('.fz')) return; // a caixinha cuida de si
         const linha = e.target.closest('[data-chefe]');
@@ -2861,6 +2968,7 @@
       q('ligar').classList.toggle('on', on);
       const ativo = chefesConhecidos.find((c) => c.ativa);
       q('atual').textContent = ativo ? `${ativo.nome} · ${ativo.situacao}` : stats.contratoTxt;
+      q('linDesistir').style.display = ativo ? '' : 'none';
       const t = tarefas.contrato;
       q('prox').textContent = tarefaAtual === 'contrato' ? 'cuidando…' : !t.ligada || !t.proxima ? '—'
         : (() => { const s = Math.max(0, Math.round((t.proxima - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; })();
@@ -5770,6 +5878,7 @@
           if (!R || typeof tz !== 'function') throw new Error('formato mudou');
           const lista = (ok) => Object.values(M).find((v) => Array.isArray(v) && v.length > 3 && v[0] && typeof v[0] === 'object' && ok(v[0])) || null;
           const chefes = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.contrato && x.premio && x.area); // chefes do Tom
+          const pedidoContrato = Object.values(M).find((v) => typeof v === 'function' && /\.contrato\.primeiro\?/.test(String(v)) && /marcas:/.test(String(v))) || null; // (chefe, curto) → { abates, espolios, marcas }
           const dungeons = lista((x) => x.id && x.nome && 'nivelMinimo' in x && x.chave?.receita);          // masmorras e as chaves delas
           // espólios de cada área, na ordem do jogo ({bueiros:{comunsPorBau:…,espolios:[vp(`rabo-de-rato`,…),…]},…})
           const areasEspolios = [];
@@ -5831,7 +5940,7 @@
             }
             for (const m of t.matchAll(/\{id:`([\w-]+)`,tema:`([\w-]+)`,ano:\d+,nome:l\(`([^`]+)`,/g)) eventos.find((e) => e.tema === m[2])?.trofeus.push({ id: m[1], nome: m[3] });
           } catch {}
-          fichaJogo = { R, eventos, etapasEvento, tz, especialDoTom, etapasTrofeu, etapasChefes, arteMonstro, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
+          fichaJogo = { R, eventos, etapasEvento, tz, especialDoTom, etapasTrofeu, etapasChefes, arteMonstro, chefes, dungeons, pedidoContrato, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
