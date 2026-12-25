@@ -2,7 +2,7 @@
 // @name         Bot Calibia
 // @namespace    bot-calibia
 // @license      Todos os direitos reservados
-// @version      2.86
+// @version      2.88
 // @homepageURL  https://github.com/skavazza/bot_calibia
 // @updateURL    https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
 // @downloadURL  https://raw.githubusercontent.com/skavazza/bot_calibia/main/bot_calibia.user.js
@@ -194,6 +194,7 @@
       pausaAposDerrotaMin: 120,      // derrota na masmorra: pula ela por N minutos (0 = não pula)
       notificar: false,              // notificações do sistema (chefe, derrota, erro, sessão)
       resgatarDiaria: false,         // pega a recompensa diária no Menu
+      premioDiaria: 'perguntar',     // prêmio com escolha (a cada 30 dias): 'perguntar' só avisa; ou 'safira', 'ametista', 'diamante', 'ouro'
       missaoDeCaca: false,           // faz as tarefas do dia do tipo "Cace N min em X"
       cacarBestiario: false,         // sem contrato/tarefa, caça onde falta menos para um troféu do Bestiário
       encantoArea: false,            // 💎 encantos: troca a área do encanto para a área onde está caçando (custa ouro e marcas)
@@ -563,6 +564,7 @@
           <h5>📅 Dia a dia</h5>
           <div class="bc-cf bc-ordem" style="flex-wrap:wrap"><span title="Quando há mais de um motivo para caçar numa área, vale o primeiro desta lista. A sua escolha manual e o contrato do chefe vêm sempre antes; a área do nível e a sua área de caça, sempre depois. Use ▲ para subir.">🎯 Ordem das áreas de caça</span><div class="bc-ordem-lista" style="display:flex;flex-direction:column;gap:3px;width:100%"></div><input type="hidden" data-cfg="ordemAreas" data-lista="1"></div>
           <div class="bc-cf"><span>Pegar a recompensa diária</span><input type="checkbox" data-cfg="resgatarDiaria"></div>
+          <div class="bc-cf"><span title="A cada 30 dias resgatados o jogo pede para escolher o prêmio: 2 gemas ou ouro. Avisar = o bot não pega nesse dia e avisa você. Com um prêmio marcado, ele escolhe e pega sozinho.">🎁 Prêmio com escolha (30 dias)</span><select data-cfg="premioDiaria"><option value="perguntar">Avisar (eu escolho)</option><option value="safira">Safira</option><option value="ametista">Ametista</option><option value="diamante">Diamante</option><option value="ouro">Ouro</option></select></div>
           <div class="bc-cf"><span title="Vale para o passe de qualquer temporada (Grande Feira, Natal…). A cada 3 min pergunta ao servidor se há baú pronto (da caça ou das tarefas) e abre, e pega os prêmios grátis dos marcos alcançados. Não sai da caça e nunca compra o passe nem fichas.">🎁 Abrir os baús do passe de batalha</span><input type="checkbox" data-cfg="passeBatalha"></div>
           <div class="bc-cf"><span title="Ex.: Cace 40 min em Fortaleza dos Minotauros. O contrato de chefe vem antes.">Fazer as tarefas de caça do dia</span><input type="checkbox" data-cfg="missaoDeCaca"></div>
           <div class="bc-cf"><span title="Compra no Comerciante (Poções) o que faltar para ter a quantidade abaixo na mochila: a cada hora, ou na hora se a barra da caça mostrar menos de 1/4. Confere o custo antes de comprar.">🧪 Comprar poções sozinho</span><input type="checkbox" data-cfg="comprarPocoes"></div>
@@ -2085,7 +2087,7 @@
       doacao() { mostrarDoacao(); },
       amizade() { mostrarAmizade(); },
       presente() { return abrirPresente(); },
-      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); atalhoBat.remove(); fecharJanelaBat(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); estiloAvisos.remove(); clearInterval(timerTelas); document.removeEventListener('click', cliqueNosBaus, true); delete document.documentElement.dataset.bcBaus; removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
+      destruir() { api.parar(); if (window.fetch === fetchVigia) window.fetch = fetchDoJogo; window.__botCalibiaOficiais = null; clearInterval(window.__botCalibiaOnline); atalhoArea.remove(); fecharJanelaArea(); fecharJanelaCfg(); try { canalBot?.close(); } catch {} removeEventListener('pointerdown', window.__botCalibiaCliqueVoce, true); removeEventListener('keydown', window.__botCalibiaCliqueVoce, true); CONFIG.skinHeroi = 'original'; aplicarSkin(); CONFIG.joiasVisuais = {}; aplicarJoiasVisuais(); atalhoSkins.remove(); fecharJanelaSkins(); atalhoBat.remove(); fecharJanelaBat(); fecharDoacao(); fecharAmizade(); barraAtalhos.remove(); estiloBarra.remove(); estiloOcultos.remove(); clearInterval(timerRelogio); painel.remove(); atalhoTom.remove(); fecharJanelaTom(); fecharJanelaConquistas(); fecharJanelaTrofeus(); atalhoConq.remove(); atalhoChefes.remove(); fecharJanelaChefes(); atalhoChaves.remove(); fecharJanelaChaves(); atalhoDung.remove(); fecharJanelaMasmorras(); fecharJanelaEst(); fecharJanelaInfo(); fecharJanelaLog(); atalhoAcomp.remove(); fecharJanelaAcomp(); atalhoChat.remove(); fecharJanelaChat(); window.__botCalibiaPegaWs = null; if (chatWs) chatWs.removeEventListener('message', aoMsgDoChatWs); atalhoAnciao.remove(); fecharJanelaAnciao(); atalhoMercado.remove(); fecharJanelaMercado(); atalhoGuarda.remove(); fecharJanelaGuarda(); estiloTela.remove(); estiloCaca.remove(); estiloAvisos.remove(); clearInterval(timerTelas); document.removeEventListener('click', cliqueNosBaus, true); delete document.documentElement.dataset.bcBaus; removeEventListener('resize', window.__botCalibiaResize); document.removeEventListener('click', window.__botCalibiaCliqueChat, true); },
       config: CONFIG,
       stats,
       raridades,
@@ -3561,6 +3563,7 @@
         if (b?.dataset.jc === 'fechar') return fecharJanelaConquistas();
         if (b?.dataset.jc === 'atualizar') return acaoConquistas(null, true);
         if (b?.dataset.jc === 'ligar') return tarefas.conquistas.ligada ? api.pararConquistas() : api.iniciarConquistas();
+        if (linha?.matches('[data-jc-trof]')) return abrirJanelaTrofeus(ABAS_TROF.find((a) => a.guia === linha.dataset.guiaConq)?.id);
         if (linha) return acaoConquistas(linha.dataset.guiaConq);
       });
       desenhouConq = ''; renderJanelaConquistas();
@@ -3623,13 +3626,13 @@
       lendoColecaoJogo = true;
       try {
         await Promise.all([carregarFichaDoJogo(), lerCatalogo().catch(() => null), nomesDoJogo().catch(() => null)]);
-        const p = (await lerEstadoDoJogo(idade))?.personagem, lista = colecaoDoJogo(p);
+        const p = (await lerEstadoDoJogo(idade))?.personagem, lista = colecaoDoJogo(p); heroiTrof = p || heroiTrof;
         colecaoJogo = lista ? { lista, em: Date.now() } : { lista: null, em: Date.now(), erro: fichaJogo?.erro || 'não consegui ler a coleção do jogo' };
         const ch = chefesDoJogo(p);
         chefesJogo = ch ? { lista: ch, em: Date.now() } : { lista: null, em: Date.now(), erro: fichaJogo?.erro || 'não consegui ler os chefes do jogo' };
       } catch (e) { colecaoJogo = { lista: null, em: Date.now(), erro: e.message }; }
       lendoColecaoJogo = false;
-      renderJanelaConquistas();
+      renderJanelaConquistas(); renderJanelaTrofeus();
     }
     function renderJanelaConquistas() {
       if (!janelaConq) return;
@@ -3688,7 +3691,7 @@
       let html = '';
       for (const gr of grupos) {
         html += `<h4>${esc(gr.titulo)}</h4>`;
-        for (const i of gr.itens) html += `<div class="it" data-guia-conq="${esc(i.guia)}" title="${esc(i.dica)} — clique para abrir no jogo"><span class="ic">${i.img ? `<img src="${esc(urlJogo(i.img))}" alt="">` : '🏅'}</span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.total ? `${fmt(i.tem)}/${fmt(i.total)}` : fmt(i.tem)}</b></span><small>${esc(i.dica)}</small>${barra(i.tem, i.total)}</span></div>`;
+        for (const i of gr.itens) html += `<div class="it" data-guia-conq="${esc(i.guia)}"${ABAS_TROF.some((a) => a.guia === i.guia) ? ` data-jc-trof title="${esc(i.dica)} — clique para ver os troféus"` : ` title="${esc(i.dica)} — clique para abrir no jogo"`}><span class="ic">${i.img ? `<img src="${esc(urlJogo(i.img))}" alt="">` : '🏅'}</span><span class="tx"><span class="top"><b style="color:inherit">${esc(i.nome)}</b><b>${i.total ? `${fmt(i.tem)}/${fmt(i.total)}` : fmt(i.tem)}</b></span><small>${esc(i.dica)}</small>${barra(i.tem, i.total)}</span></div>`;
       }
       q('lista').innerHTML = html || '<div class="st">nada lido ainda — toque em ↻</div>';
 
@@ -3716,6 +3719,133 @@
           + `<div class="enc" title="Cada troféu de chefe dá uma parte dos pontos dele para a barra dos Encantos (bronze 10%, prata 30%, ouro 60%)"><div class="top"><span>✨ Pontos de troféu dos chefes</span><b>${fmt(ganhos)}/${fmt(max)}</b></div>${barra(ganhos, max)}<div class="st" style="margin-top:2px">bronze com 1 vitória, prata com 5 e ouro com 15 — as vitórias vêm dos contratos do Tom</div></div>`
           + filtros(false) + porArea(fl, linhaChefe);
       }
+    }
+
+    // ---------- 🏆 janela dos Troféus (abre ao clicar numa linha de Troféus das Conquistas) ----------
+    // Mostra as plaquinhas como o jogo desenha: moldura de bronze, prata ou ouro com o monstro, o espólio ou o chefe,
+    // o escudo das masmorras e as estatuetas das áreas; o que falta fica apagado. Tudo vem dos dados do jogo, sem trocar de tela.
+    const ABAS_TROF = [
+      { id: 'areas', nome: '🏛️ Áreas', guia: 'servico-trofeus-das-areas', dica: 'Coloque no ouro tudo de uma área: os monstros, os espólios e o chefe dela' },
+      { id: 'bestiario', nome: '🐾 Bestiário', guia: 'aba-conquistas-bestiario', dica: 'Bronze, prata e ouro em cada monstro, pelos abates' },
+      { id: 'colecao', nome: '🧺 Coleção', guia: 'servico-colecao', dica: 'Bronze, prata e ouro em cada espólio doado ao Tom' },
+      { id: 'masmorras', nome: '🗝️ Masmorras', guia: 'aba-conquistas-dungeons', dica: 'O troféu de cada masmorra vem na primeira vitória; a cor é a do modo mais difícil vencido' },
+      { id: 'chefes', nome: '👹 Chefes', guia: 'aba-conquistas-chefes', dica: 'O troféu de cada chefe, pelas vitórias nos contratos do Tom' },
+      { id: 'eventos', nome: '🎄 Eventos', guia: 'servico-trofeus-de-eventos', dica: 'Os troféus dos eventos e os monstros de cada um' },
+    ];
+    let janelaTrof = null, abrindoTrof = false, abaTrof = 'areas', filtroTrof = 'todos', trofAberto = null, desenhouTrof = '', heroiTrof = null;
+    const HTML_JANELA_TROF = `<style>.jt{font:13px/1.35 system-ui,sans-serif;color:#f3e9d2;background:#2a2118;padding:10px;box-sizing:border-box;min-height:100%}.jt h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;cursor:move}.jt h4{margin:12px 0 4px;font-size:12px;color:#c9b48a;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #8a6a2f55;padding-bottom:2px}.jt h4 b{color:#ffd36b;white-space:nowrap}.jt button{font:inherit;cursor:pointer}.jt .x{background:none;border:0;color:inherit;font-size:15px;padding:0 4px}.jt .abas,.jt .fl{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.jt .abas button,.jt .fl button,.jt .ab{flex:1 0 auto;border:1px solid #8a6a2f;border-radius:6px;background:#1a140e;color:#c9b48a;font-size:12px;padding:5px 6px}.jt .abas{display:grid;grid-template-columns:repeat(3,1fr)}.jt .fl button{font-size:11px;padding:3px 5px;border-color:#8a6a2f66}.jt .abas button.on,.jt .fl button.on{background:#3a2c1a;color:#ffd36b;border-color:#ffb347}.jt .st{margin-top:6px;font-size:11px;opacity:.75;text-align:center}.jt .gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px 6px}.jt .cd{background:none;border:1px solid transparent;border-radius:8px;color:inherit;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}.jt .cd:hover,.jt .cd:focus-visible{background:#3a2c1a;border-color:#8a6a2f}.jt .cd .n{font-size:11px;line-height:1.15;overflow-wrap:anywhere}.jt .cd .p{font-size:10px;opacity:.75}.jt .falta .n{opacity:.7}.jt .bar{display:block;width:62px;height:4px;background:#1a140e;border-radius:3px;overflow:hidden}.jt .bar i{display:block;height:100%;background:#c9a04a}
+  .jt .pl{position:relative;display:block;width:62px;aspect-ratio:6/7;flex:none}.jt .pl .m{position:absolute;inset:0;padding:8%;display:grid;border-radius:46% 46% 12% 12%/30% 30% 8% 8%;box-shadow:0 0 0 1px #2a1606,0 3px 5px #0008;background:linear-gradient(160deg,#7a7064 0%,#4a433b 50%,#2f2a25 100%)}.jt .pl .f{position:relative;overflow:hidden;border-radius:44% 44% 9% 9%/28% 28% 6% 6%;box-shadow:inset 0 0 6px #000b;background:#2b2019}.jt .pl img{position:absolute;object-fit:contain;width:84%;height:82%;top:10%;left:8%;filter:brightness(0) opacity(.5)}.jt .pl.esp img{width:64%;height:60%;top:24%;left:18%}
+  .jt .bronze .m{background:linear-gradient(160deg,#ffd9b0 0%,#c47a3c 28%,#6e3a14 55%,#e09a5a 78%,#7a4418 100%)}.jt .prata .m{background:linear-gradient(160deg,#fff 0%,#c9ced8 28%,#5f646e 55%,#e4e8f0 78%,#7a7f8a 100%)}.jt .ouro .m{background:linear-gradient(160deg,#fff1a8 0%,#e2b24a 28%,#8a5a12 55%,#f3cf6b 78%,#9a6a1c 100%);box-shadow:0 0 0 1px #2a1606,0 0 8px #ffd65a99}.jt .pl:not(.bloqueado) .f{background:radial-gradient(at 50% 32%,#ffd68c4d,#0000 62%),repeating-linear-gradient(90deg,#6b3d1c 0 7%,#5a3216 7% 10%,#74431f 10% 17%,#603519 17% 22%)}.jt .pl:not(.bloqueado) img{filter:drop-shadow(0 2px 1px #000a)}
+  .jt .es{width:62px;height:72px;object-fit:contain;filter:drop-shadow(0 0 6px #ffd25a66) drop-shadow(0 3px 3px #000c)}.jt .es.bloqueado{filter:grayscale(1) brightness(.48) contrast(1.2) drop-shadow(0 2px 2px #000c)}
+  .jt .dg{position:relative;display:block;width:62px;aspect-ratio:6/7;flex:none}.jt .dg i{position:absolute;clip-path:polygon(0 0,100% 0,100% 58%,93% 75%,76% 89%,50% 100%,24% 89%,7% 75%,0 58%)}.jt .dg .b1{inset:0 0 6%;background:linear-gradient(160deg,#7a7064 0%,#4a433b 50%,#2f2a25 100%)}.jt .dg .b2{inset:6% 6% 12%;overflow:hidden;background:radial-gradient(at 50% 40%,#2e2724 0%,#171311 100%)}.jt .dg.normal .b1{background:linear-gradient(160deg,#fff1a8 0%,#e2b24a 28%,#8a5a12 55%,#f3cf6b 78%,#9a6a1c 100%)}.jt .dg.dificil .b1{background:linear-gradient(160deg,#fff 0%,#c9ced6 28%,#6b7280 55%,#eef0f3 78%,#7c828c 100%)}.jt .dg.pesadelo .b1{background:linear-gradient(160deg,#ffc2b0 0%,#d4382a 28%,#5a0a06 55%,#ee6a4a 78%,#6a0f08 100%)}.jt .dg:not(.bloqueado) .b2{background:radial-gradient(at 50% 40%,#a3221a 0%,#5c0f0b 60%,#2a0705 100%)}.jt .dg img{position:absolute;width:82%;height:72%;left:9%;top:5%;object-fit:contain}.jt .dg u{position:absolute;inset:0 0 14%;display:grid;place-items:center;text-decoration:none;font-size:28px;font-weight:700;color:#8d8174}
+  .jt .dt{position:relative;margin-top:8px;padding:10px;border:1px solid #c9a04a88;border-radius:8px;background:#3a2c1a66;display:flex;gap:12px;align-items:center}.jt .dt .pl,.jt .dt .dg{width:104px}.jt .dt .es{width:104px;height:120px}.jt .dt .dg u{font-size:46px}.jt .dt .i{flex:1;min-width:0;font-size:12px}.jt .dt .i b{display:block;font-size:15px;color:#ffd36b;padding-right:18px}.jt .dt .bar{width:100%;height:6px;margin:4px 0}.jt .dt .x{position:absolute;top:4px;right:4px}</style>
+      <div class="jt"><h3><span style="display:flex;align-items:center;gap:6px"><img src="${IMG_CONQ}" alt="" style="width:26px;height:26px;object-fit:contain;image-rendering:pixelated">Troféus</span><span><button class="x" data-jt="atualizar" title="Atualizar">↻</button><button class="x" data-jt="fechar" title="Fechar">✕</button></span></h3><div class="abas">${ABAS_TROF.map((a) => `<button data-jt-aba="${a.id}">${a.nome}</button>`).join('')}</div><div data-jt="corpo"></div></div>`;
+    async function abrirJanelaTrofeus(aba) {
+      if (aba && aba !== abaTrof) { abaTrof = aba; trofAberto = null; }
+      if (abrindoTrof) return;
+      if (!janelaTrof) {
+        abrindoTrof = true;
+        // sempre dentro da página: a janela separada do navegador é uma só, e as Conquistas podem estar nela
+        try { janelaTrof = await criarJanela('bot-calibia-janela-trofeus', 460, 620, HTML_JANELA_TROF, () => { janelaTrof = null; }, { naPagina: true }); } finally { abrindoTrof = false; }
+        janelaTrof.raiz.addEventListener('click', (e) => {
+          const bt = e.target.closest('button'); if (!bt) return;
+          const d = bt.dataset;
+          if (d.jtAba) { abaTrof = d.jtAba; trofAberto = null; janelaTrof.raiz.scrollTop = 0; } else if (d.jtF) filtroTrof = d.jtF;
+          else if (d.jtVer) { trofAberto = d.jtVer; janelaTrof.raiz.scrollTop = 0; } else if (d.jt === 'soltar') trofAberto = null;
+          else if (d.jt === 'fechar') return fecharJanelaTrofeus();
+          else if (d.jt === 'atualizar') return atualizarColecaoConq(0);
+          else if (d.jt === 'ler') return acaoConquistas(null, true);
+          else if (d.jt === 'jogo') return acaoConquistas(ABAS_TROF.find((a) => a.id === abaTrof).guia);
+          renderJanelaTrofeus();
+        });
+      }
+      try { if (janelaConq?.win) window.focus(); } catch {}
+      desenhouTrof = ''; renderJanelaTrofeus();
+    }
+    function fecharJanelaTrofeus() { if (!janelaTrof) return; janelaTrof.raiz.remove(); janelaTrof = null; }
+    // os troféus de cada aba: [{ titulo, itens: [{ id, nome, tier, tem, meta, img, forma, linhas }] }], ou { falta } quando ainda não dá para saber
+    function trofeusDaAba(aba) {
+      const p = heroiTrof, F = fichaJogo, CL = colecaoJogo?.lista, CH0 = chefesJogo?.lista;
+      if (!p) return { falta: colecaoJogo?.erro ? '❌ ' + esc(colecaoJogo.erro) : 'lendo os troféus do jogo…' };
+      const data = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR') : ''), semLeitura = { falta: 'o Bestiário ainda não foi lido <button class="ab" data-jt="ler">ler agora (o bot abre a tela do jogo uma vez)</button>' };
+      const ouroEm = new Map((p.trofeus || []).map((x) => [x.monstro, x.em])), peso = F?.etapasTrofeu;
+      const monstros = (stats.bestiario?.monstros || []).map((m) => {
+        const id = (m.img.match(/\/monstros\/([^/.]+)\./) || [])[1] || m.nome, tem = p.bestiario?.[id] ?? m.tem, n = (peso && avancarTrofeu(m, tem, peso)) || m;
+        return { ...n, id, area: String(m.area || '').replace(/\s*\d+\s*de\s*\d+\s*no ouro\s*$/i, ''), unidade: 'abates', linhas: [ouroEm.get(id) ? `no ouro desde ${data(ouroEm.get(id))}` : ''] };
+      });
+      const areasLidas = new Set(monstros.map((m) => m.area)); // as áreas que já abriram no jogo (os dados já trazem as próximas)
+      const liberado = (x) => !areasLidas.size || areasLidas.has(x.area);
+      const espolios = CL?.filter(liberado).map((i) => ({ ...i, tem: i.doado, img: imgItemJogo(i.id), forma: 'esp', unidade: 'doados', linhas: [i.chefe ? `prêmio do chefe ${i.chefe}` : '', i.naMochila ? `${fmt(i.naMochila)} na mochila` : ''] }));
+      const chefes = CH0?.filter(liberado).map((x) => ({ ...x, tem: x.vit, unidade: 'vitórias', linhas: [x.area, p.chefes?.[x.id]?.primeiraVitoria ? `primeira vitória em ${data(p.chefes[x.id].primeiraVitoria)}` : '', x.contrato ? '📜 contrato aceito' : '', x.trancado ? `🔒 a partir do nível ${x.nivel}` : ''] }));
+      const porArea = (l) => { const g = new Map(); for (const x of l) g.set(x.area, [...(g.get(x.area) || []), x]); return [...g].map(([titulo, itens]) => ({ titulo, itens })); };
+      if (aba === 'bestiario') return monstros.length ? porArea(monstros) : semLeitura;
+      if (aba === 'colecao') return espolios ? porArea(espolios) : { falta: '❌ ' + esc(colecaoJogo?.erro || 'não consegui ler a coleção do jogo') };
+      if (aba === 'chefes') return chefes ? [{ titulo: '', itens: chefes }] : { falta: '❌ ' + esc(chefesJogo?.erro || 'não consegui ler os chefes do jogo') };
+      if (aba === 'areas') {
+        if (!monstros.length) return semLeitura;
+        if (!espolios || !chefes) return { falta: '❌ não consegui ler a coleção e os chefes do jogo' };
+        const idArea = new Map([...espolios, ...chefes].map((x) => [x.area, x.areaId]));
+        const itens = [...areasLidas].map((area) => {
+          const partes = [...monstros, ...espolios, ...chefes].filter((x) => x.area === area), tem = partes.filter((x) => x.tier === 'ouro').length, id = idArea.get(area);
+          return { id: id || area, nome: area, forma: 'area', img: id ? `/assets/trofeus-das-areas/${id}.webp` : IMG_CONQ, tier: tem === partes.length ? 'ouro' : 'bloqueado', tem, meta: partes.length, unidade: 'no ouro', partes, cacou: partes.some((x) => x.unidade === 'abates' && x.tem > 0), linhas: [] };
+        });
+        return [{ titulo: 'Onde você já caçou', itens: itens.filter((x) => x.cacou) }, { titulo: 'Outras áreas', itens: itens.filter((x) => !x.cacou) }].filter((g) => g.itens.length);
+      }
+      if (aba === 'masmorras') {
+        const NOMES = { normal: 'Normal', dificil: 'Difícil', pesadelo: 'Pesadelo' }, abertas = new Map(dungeonsConhecidas.map((d) => [d.id.replace(/^masmorra-/, ''), d]));
+        const ds = (F?.dungeons || []).filter((d) => p.dungeons?.[d.id]?.vitorias > 0 || !abertas.size || (abertas.has(d.id) && !abertas.get(d.id).chega)); // "chega em 12/01": ainda não abriu
+        if (!ds.length) return { falta: '❌ não consegui ler as masmorras do jogo' };
+        return [{ titulo: '', itens: ds.map((d) => {
+          const s = p.dungeons?.[d.id] || {}, ganho = s.primeiraVitoria != null, modo = !ganho ? 'bloqueado' : s.porModo?.pesadelo > 0 ? 'pesadelo' : s.porModo?.dificil > 0 ? 'dificil' : 'normal';
+          return { id: d.id, nome: d.nome, forma: 'dungeon', modo, tier: ganho ? 'ouro' : 'bloqueado', img: ganho && d.chefe?.arte ? imgMonstro(d.chefe.arte) : '', tem: +s.vitorias || 0, meta: 0, unidade: 'vitórias', etapa: ganho ? NOMES[modo] : '',
+            linhas: ganho ? [d.chefe?.nome ? `chefe: ${d.chefe.nome}` : '', `primeira vitória em ${data(s.primeiraVitoria)}`, s.porModo ? Object.keys(NOMES).map((k) => `${NOMES[k]}: ${fmt(+s.porModo[k] || 0)}`).join(' · ') : ''] : ['vença a masmorra uma vez para ganhar o troféu', `a partir do nível ${d.nivelMinimo}`] };
+        }) }];
+      }
+      // eventos: só os que já abriram ou em que você já caçou
+      const metas = F?.etapasEvento; if (!F?.eventos?.length || !metas) return { falta: '❌ não consegui ler os eventos do jogo' };
+      const evs = F.eventos.map((ev) => ({ titulo: ev.nome, abre: ev.abre, itens: [
+        ...ev.trofeus.filter((x) => p.medalhas?.[x.id]?.tem >= 1).map((x) => ({ id: x.id, nome: x.nome, forma: 'esp', img: `/assets/ui/medalha-${x.id}.webp`, tier: 'ouro', tem: 0, meta: 0, unidade: '', linhas: ['troféu da loja do evento'] })),
+        ...ev.monstros.map((x) => { const tem = +p.bestiario?.[`fantasia:${x.id}`] || 0, n = metas.filter((m) => tem >= m).length; return { id: x.id, nome: x.nome, img: imgMonstro(x.id), tier: n ? ETAPAS_TROFEU[n - 1] : 'bloqueado', tem, meta: n < 3 ? metas[n] : 0, unidade: 'abates', linhas: ['os abates continuam no evento do ano seguinte'] }; }),
+      ] })).filter((g) => Date.now() >= g.abre || g.itens.some((x) => x.tem > 0));
+      return evs.length ? evs : { falta: 'nenhum evento com troféus por enquanto' };
+    }
+    function renderJanelaTrofeus() {
+      if (!janelaTrof) return;
+      const corpo = janelaTrof.raiz.querySelector('[data-jt="corpo"]'); if (!corpo) return;
+      if (!lendoColecaoJogo && (!colecaoJogo || Date.now() - colecaoJogo.em > 30000)) atualizarColecaoConq(); // a cada 30 s com a janela aberta
+      const aba = ABAS_TROF.find((a) => a.id === abaTrof), grupos = trofeusDaAba(abaTrof);
+      const imagem = (x) => (x.img ? `<img src="${esc(urlJogo(x.img))}" alt="" loading="lazy">` : '');
+      const desenho = (x) => (x.forma === 'area' ? `<img class="es ${x.tier}" src="${esc(urlJogo(x.img))}" alt="" loading="lazy">`
+        : x.forma === 'dungeon' ? `<span class="dg ${x.modo}"><i class="b1"></i><i class="b2">${imagem(x)}</i>${x.tier === 'bloqueado' ? '<u>?</u>' : ''}</span>`
+          : `<span class="pl ${x.tier}${x.forma === 'esp' ? ' esp' : ''}"><span class="m"><span class="f">${imagem(x)}</span></span></span>`);
+      const barra = (x) => (x.meta && x.tier !== 'ouro' ? `<span class="bar"><i style="width:${Math.min(100, (x.tem / x.meta) * 100)}%"></i></span>` : '');
+      const conta = (x) => (x.meta && x.tier !== 'ouro' ? `${fmt(x.tem)}/${fmt(x.meta)}` : x.forma === 'dungeon' ? (x.etapa || 'sem vitória') : '✓ completo');
+      const cartao = (x) => `<button type="button" class="cd${x.tier === 'bloqueado' ? ' falta' : ''}" data-jt-ver="${esc(x.id)}" title="${esc(x.nome)}">${desenho(x)}<span class="n">${esc(x.nome)}</span>${barra(x)}<span class="p">${conta(x)}</span></button>`;
+      let html = '';
+      if (grupos.falta) html = `<div class="st">${grupos.falta}</div>`;
+      else {
+        const base = abaTrof === 'areas' ? grupos.filter((g) => g.itens[0].cacou) : grupos; // o jogo conta as áreas em que você já caçou
+        const todos = grupos.flatMap((g) => g.itens), contados = base.flatMap((g) => g.itens), ganhos = contados.filter((x) => x.tier !== 'bloqueado');
+        const porCor = ['bestiario', 'colecao', 'chefes', 'eventos'].includes(abaTrof) ? ` · 🥇 ${ganhos.filter((x) => x.tier === 'ouro').length} · 🥈 ${ganhos.filter((x) => x.tier === 'prata').length} · 🥉 ${ganhos.filter((x) => x.tier === 'bronze').length}` : '';
+        html += `<div class="st" style="font-size:12px;opacity:1"><b style="color:#ffd36b">${ganhos.length} de ${contados.length}</b> troféus${porCor}</div><div class="st">${esc(aba.dica)}</div>`;
+        const ab = trofAberto && todos.find((x) => x.id === trofAberto);
+        if (ab) {
+          const etapa = ab.etapa || (ab.forma === 'area' ? (ab.tier === 'ouro' ? 'Troféu ganho' : 'Falta completar') : { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', bloqueado: 'Sem troféu' }[ab.tier]);
+          html += `<div class="dt">${desenho(ab)}<div class="i"><b>${esc(ab.nome)}</b>${esc(etapa)}${ab.unidade ? `<br>${ab.meta && ab.tier !== 'ouro' ? `${fmt(ab.tem)} de ${fmt(ab.meta)} ${ab.unidade}${ab.forma === 'area' ? '' : ` para o próximo (${PROX_TIER[ab.tier].toLowerCase()})`}` : `${fmt(ab.tem)} ${ab.unidade}`}` : ''}${barra(ab)}${ab.linhas.filter(Boolean).map((l) => `<br><span style="opacity:.8">${esc(l)}</span>`).join('')}</div><button class="x" data-jt="soltar" title="Fechar o detalhe">✕</button></div>`;
+          const faltam = ab.partes?.filter((x) => x.tier !== 'ouro');
+          if (faltam?.length) html += `<h4><span>Falta para o troféu de ${esc(ab.nome)}</span><b>${faltam.length}</b></h4><div class="gd">${faltam.map((x) => cartao(x).replace(/ data-jt-ver="[^"]*"/, '').replace('<button type="button"', '<span').replace(/<\/button>$/, '</span>')).join('')}</div>`;
+        }
+        html += `<div class="fl">${[['todos', 'Todos'], ['ganhos', 'Conquistados'], ['faltam', 'Faltam']].map(([k, n]) => `<button data-jt-f="${k}" class="${filtroTrof === k ? 'on' : ''}">${n}</button>`).join('')}<button data-jt="jogo" title="Abre esta tela no jogo">↗ abrir no jogo</button></div>`;
+        let lista = '';
+        for (const g of grupos) {
+          const itens = g.itens.filter((x) => filtroTrof === 'todos' || (filtroTrof === 'ganhos') === (x.tier !== 'bloqueado')); if (!itens.length) continue;
+          lista += (g.titulo ? `<h4><span>${esc(g.titulo)}</span><b>${g.itens.filter((x) => x.tier !== 'bloqueado').length}/${g.itens.length}</b></h4>` : '<div style="height:8px"></div>') + `<div class="gd">${itens.map(cartao).join('')}</div>`;
+        }
+        html += lista || '<div class="st">nada com esse filtro</div>';
+      }
+      if (html + abaTrof === desenhouTrof) return; desenhouTrof = html + abaTrof;
+      for (const b of janelaTrof.raiz.querySelectorAll('[data-jt-aba]')) b.classList.toggle('on', b.dataset.jtAba === abaTrof);
+      corpo.innerHTML = html;
     }
 
     // ---------- pausar, horário, derrotas, avisos, estatísticas e backup ----------
@@ -4402,19 +4532,52 @@
       if (aberto && antes && !antes.aberto) { status(`🎉 evento aberto: ${nome}`); avisar('🎉 Evento aberto', `${nome}: ${info}`); }
       persistir();
     }
+    // 🎁 prêmio com escolha: marco de 30 dias (e dia 28 do calendário novo). Devolve as opções que o jogo oferece hoje, ou [] se não há escolha
+    function opcoesDaDiaria(d) {
+      const ops = !d?.disponivel ? [] : d.calendario ? (d.calendario.dia === 28 ? d.calendario.opcoesDoFinal : []) : (d.marco?.proximo ? d.marco.opcoes : []);
+      return ops?.length > 1 ? ops.map((o) => o.escolha) : [];
+    }
+    const NOMES_PREMIO_DIARIA = { safira: 'Safira', ametista: 'Ametista', diamante: 'Diamante', ouro: 'Ouro' };
+    let avisouPremioDiaria = '';
+    function pedirEscolhaDaDiaria(motivo) {
+      const hoje = new Date().toDateString();
+      if (avisouPremioDiaria !== hoje) { avisouPremioDiaria = hoje; avisar('🎁 Escolha o prêmio da recompensa diária', motivo); }
+      return `🎁 diária: ${motivo}`;
+    }
+    // a janela "Recompensa diária" que o jogo abre sozinho: o bot pega o prêmio pelo Menu, e ela ficava aberta por cima
+    function fecharJanelaDaDiaria() { $$('.diaria-janela').filter(visivel).forEach((j) => j.querySelector(':scope > button')?.click()); }
+    // na tela da recompensa diária (Menu): escolhe o prêmio, se o jogo pedir, pega e confere se o jogo confirmou
+    async function pegarDiaria() {
+      const tela = () => telaAtual() || document, botao = () => $('[data-guia="diaria-resgatar"]', tela());
+      if (!(await esperar(() => visivel(botao()), 4000))) return 'diária: botão de pegar não apareceu';
+      let escolhido = '';
+      if ($('[data-guia^="marco-"]', tela())) {
+        const op = $(`[data-guia="marco-${CONFIG.premioDiaria}"]`, tela());
+        if (!clicavel(op)) return pedirEscolhaDaDiaria(CONFIG.premioDiaria === 'perguntar' ? 'escolha o prêmio no Menu do jogo' : `${NOMES_PREMIO_DIARIA[CONFIG.premioDiaria] || CONFIG.premioDiaria} não está entre as opções de hoje; escolha no Menu do jogo`);
+        op.click(); escolhido = NOMES_PREMIO_DIARIA[CONFIG.premioDiaria] || '';
+        if (!(await esperar(() => $(`[data-guia="marco-${CONFIG.premioDiaria}"][aria-pressed="true"]`, tela()) && clicavel(botao()), 3000))) return 'diária: o jogo não aceitou a escolha do prêmio';
+      }
+      if (!clicavel(botao())) return 'diária: botão de pegar indisponível';
+      botao().click();
+      const erro = () => $$('.diaria .mensagem-erro', tela()).find(visivel);
+      await esperar(() => $('.diaria__recebido', tela()) || erro(), 10000);
+      estadoJogoEm = 0; // o próximo pedido lê do servidor
+      if (!$('.diaria__recebido', tela())) return `diária: o prêmio não veio${erro() ? ` (${erro().innerText.trim()})` : ''}`;
+      fecharJanelaDaDiaria();
+      return `recompensa diária resgatada 🎁${escolhido ? ` (${escolhido})` : ''}`;
+    }
     async function cuidarDoDia() {
       const msgs = [];
       await verEventosPelaApi().catch(() => {});
       const p = (await lerEstadoDoJogo().catch(() => null))?.personagem;
       if (CONFIG.resgatarDiaria && p?.diaria && !p.diaria.disponivel) msgs.push('diária já resgatada'); // 📡 nada a pegar: nem abre o Menu
+      else if (CONFIG.resgatarDiaria && CONFIG.premioDiaria === 'perguntar' && opcoesDaDiaria(p?.diaria).length) msgs.push(pedirEscolhaDaDiaria('hoje o prêmio tem escolha; pegue no Menu do jogo ou marque um em ⚙️')); // nem abre o Menu
       else if (CONFIG.resgatarDiaria) {
         const card = await abrirCardDoMenu('card-diaria');
         if (/Volte amanhã|já pegou/i.test(card.innerText)) msgs.push('diária já resgatada');
         else {
           card.click(); await sleep(1000);
-          const b = $$('button', telaAtual() || document).filter(clicavel).find((x) => /Pegar|Resgatar|Receber|Coletar|Ganhar|Abrir/i.test(x.innerText) && !x.classList.contains('botao-voltar'));
-          if (b) { b.click(); await sleep(1500); await confirmarAvisos(); await fecharResultados(); if (clicavel(g('fechar-abertura'))) g('fechar-abertura').click(); msgs.push('recompensa diária resgatada 🎁'); }
-          else msgs.push('diária: botão de pegar não apareceu');
+          msgs.push(await pegarDiaria());
           await sairDeSubtelas();
         }
       }
@@ -5583,6 +5746,9 @@
               const itensA = [...t.slice(ia2, t.indexOf(']]', ia2) + 2).matchAll(/\[`([\w-]+)`,/g)].map((x) => x[1]);
               const ids = [...t.slice(is2, is2 + 200000).matchAll(/\{id:`([\w-]+)`,nome:/g)].slice(0, Math.floor(itensA.length / 6)).map((x) => x[1]);
               ids.forEach((area, k) => { if (!areasEspolios.some((a) => a.area === area)) areasEspolios.push({ area, itens: itensA.slice(k * 6, k * 6 + 6) }); });
+              // a meta do bronze delas vem pela raridade ({comum:2390,incomum:260,raro:130}), não espólio por espólio
+              const mb = t.match(new RegExp(`=\\{comum:([\\de.]+),incomum:([\\de.]+),raro:([\\de.]+)\\},[\\w$]+=Object\\.fromEntries\\(${rx(ma[1])}\\.flatMap\\(e=>[\\w$]+\\[e\\.id\\]\\.espolios`));
+              if (mb) itensA.forEach((id, k) => { bronzeColecao[id] ??= +mb[k % 6 < 3 ? 1 : k % 6 < 5 ? 2 : 3]; });
             }
           } catch {}
           // loja do Chefe do Mundo (Tesouros, por Insígnias): os estilhaços das recompensas saem dela
@@ -5607,7 +5773,19 @@
             const m = nT && t.match(new RegExp(`[,;\\s]${re(nT)}=(\\{[^{}]*\\})`));
             if (m) for (const x of m[1].matchAll(/"?([\w-]+)"?:`([\w-]+)`/g)) arteMonstro[x[1]] = x[2];
           } catch {}
-          fichaJogo = { R, tz, especialDoTom, etapasTrofeu, etapasChefes, arteMonstro, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
+          // eventos com monstros (Natal…): nome, quando abre, os monstros, os troféus do evento e as metas de bronze, prata e ouro
+          const eventos = []; let etapasEvento = null;
+          try {
+            const mt = t.match(/([\w$]+)=\{bronze:([\de.]+),prata:([\de.]+),ouro:([\de.]+)\},[\w$]+=\1\.bronze/);
+            etapasEvento = mt ? [+mt[2], +mt[3], +mt[4]] : null;
+            for (const m of t.matchAll(/fantasias:\[((?:\{id:`[\w-]+`,nome:`[^`]+`\},?)+)\]/g)) {
+              const cab = [...t.slice(Math.max(0, m.index - 20000), m.index).matchAll(/\{id:`[\w-]+`,nome:l\(`([^`]+)`,`[^`]*`\),tema:`([\w-]+)`,anuncioEm:.{0,60}?abreEm:[\w$]+\((\d+),(\d+),(\d+)/g)].pop(); if (!cab) continue;
+              const monstros = [...m[1].matchAll(/id:`([\w-]+)`,nome:`([^`]+)`/g)].map((x) => ({ id: x[1], nome: x[2] })), abre = Date.UTC(+cab[3], cab[4] - 1, +cab[5], 3), ja = eventos.find((e) => e.tema === cab[2]);
+              if (ja) { ja.abre = Math.min(ja.abre, abre); for (const x of monstros) if (!ja.monstros.some((y) => y.id === x.id)) ja.monstros.push(x); } else eventos.push({ tema: cab[2], nome: cab[1], abre, monstros, trofeus: [] });
+            }
+            for (const m of t.matchAll(/\{id:`([\w-]+)`,tema:`([\w-]+)`,ano:\d+,nome:l\(`([^`]+)`,/g)) eventos.find((e) => e.tema === m[2])?.trofeus.push({ id: m[1], nome: m[3] });
+          } catch {}
+          fichaJogo = { R, eventos, etapasEvento, tz, especialDoTom, etapasTrofeu, etapasChefes, arteMonstro, chefes, dungeons, bronzeColecao: Object.keys(bronzeColecao).length ? bronzeColecao : null, areasEspolios, lojaMundo, recompensasInfo, nomesAstral };
         } catch (e) { fichaJogo = { erro: e.message, etapasTrofeu }; }
         lendoFicha = null;
         return fichaJogo;
@@ -8320,7 +8498,7 @@
     // ainda não tenha lugar aparece em "Outros", então nada some.
     const ABAS_CFG = [
       ['geral', '⚙️ Geral', [['📍 Onde caçar', ['areaFixa', 'areaPorNivel', 'areaNivelFolga', 'areaFixaMissoes', 'cacarSempre', 'areaManualMin']], ['Funcionamento', ['horarioAtivo', 'horarioInicio', 'vigiarOutroBot', 'retomarOutraSessaoMin']], ['Avisos', ['notificar', 'pedirDoacao', 'pedirAmizade', 'mostrarOnline']], ['Ritmo das leituras', ['checarMochilaACadaMs', 'conquistasACadaMin', 'acompanharACadaMin']]]],
-      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao', 'elixirFolgaNivel']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
+      ['caca', '🎯 Caça e missões', [['🎯 Prioridade', ['ordemAreas']], ['Dia a dia', ['resgatarDiaria', 'premioDiaria', 'passeBatalha', 'missaoDeCaca', 'cacarBestiario', 'cacarColecao']], ['💎 Encantos', ['encantoArea', 'encantoChefe']], ['👥 Grupo', ['missaoGrupo', 'grupoACadaMin']], ['🧪 Poções', ['comprarPocoes', 'pocoesVida', 'pocoesMana', 'pocaoTipo', 'pocoesAntesDaLuta']], ['🧴 Elixir do Caçador', ['elixirCacador', 'elixirReserva', 'elixirDuracao', 'elixirFolgaNivel']], ['❤️ Segurança', ['pararHpPct', 'voltarHpPct']]]],
       ['venda', '💰 Venda e Mercado', [['Venda', ['vendaACadaMin', 'espolioACadaMin', 'colecaoACadaMin', 'mochilaMinLivres', 'reservaPorClasse']], ['🛡️ Nunca vender', ['rotulo-protegidos', 'espoliosProtegidos']], ['🏷️ Mercado', ['anunciarMercado', 'mercadoFator', 'mercadoVagasLivres', 'mercadoBaixarHoras', 'mercadoBaixarPct']]]],
       ['equip', '⚒️ Equipamento', [['Equipar', ['equiparMelhor', 'equiparJoias']], ['Ferreiro', ['desmancharSobras', 'forjarSobras']]]],
       ['luta', '⚔️ Masmorras e chefes', [['Masmorras', ['masmorraACadaMin', 'chaveACadaMin', 'chavesGuardar', 'chavesDeReserva', 'lutaMaxMin', 'descerAposDerrota', 'pausaAposDerrotaMin']], ['Contratos de chefes', ['contratoACadaMin', 'chefeDoDia', 'chefePularOuro']], ['🌍 Chefe do Mundo', ['chefeMundo', 'devoradorAtacar']]]],
@@ -9192,7 +9370,7 @@
       if (nav) cfgOrganizada.querySelector('[data-nav]').append(...nav.children);
       cfgOrganizada.remove(); janelaCfg.raiz.remove(); janelaCfg = null;
     }
-    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); aplicarImagensJogo(); vigiarOutroBot(); vigiarOutraSessao(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
+    timerRelogio = setInterval(() => { try { extrasTick(); diaTick(); lerTelaAcomp(); atualizarAtalhoAcomp(); renderJanelaAcomp(); lerChatDoJogo(); manterChatAberto(); manterChatDoJogoFixo(); marcarDetalheItem(); verDoacao(); verAmizade(); renderJanelaInfo(); aplicarSkin(); aplicarJoiasVisuais(); aplicarImagensJogo(); vigiarOutroBot(); vigiarOutraSessao(); vigiarVida(); vigiarPocoes(); vigiarPasse(); vigiarFaltaChave(); vigiarEncanto(); atualizarAtalhoSkins(); atualizarAtalhoArea(); renderJanelaArea(); renderJanelaSkins(); atualizarAtalhoChat(); renderJanelaChat(); atualizarAnunciosMercado(); } catch (e) { console.error("[bot-calibia]", e); } agendador(); render(); lerTelaTom(); lerTelaConquistas(); lerTelaBestiario(); atualizarAtalhoConq(); lerTelaContratos(); lerTelaChaves(); lerTelaMasmorras(); atualizarAtalhoTom(); atualizarAtalhoChefes(); atualizarAtalhoChaves(); atualizarAtalhoMasmorras(); renderJanelaTom(); renderJanelaConquistas(); renderJanelaTrofeus(); renderJanelaChefes(); renderJanelaChaves(); renderJanelaMasmorras(); }, 1000);
     render();
 
     // religa o que estava ligado da última vez
